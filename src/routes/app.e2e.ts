@@ -164,7 +164,7 @@ test('home page shows recently used tools with their metrics', async ({ page }) 
 	await expect(recent).toContainText(/Failed\s*1/);
 	await expect(recent).toContainText(/Accuracy\s*0%/);
 	await expect(recent).toContainText(/Day streak\s*1/);
-	await expect(recent.getByRole('listitem').filter({ hasText: /^[^(]+\(easy\)$/ })).toHaveCount(1);
+	await expect(recent.getByRole('listitem').filter({ hasText: /\S\s+Easy\s*$/ })).toHaveCount(1);
 });
 
 test('color mode can be light, dark or follow the system', async ({ page }) => {
@@ -477,8 +477,10 @@ test('today lists failed topics first', async ({ page }) => {
 	await page.goto('/');
 	const first = page.getByRole('region', { name: 'Today' }).getByRole('listitem').first();
 	await expect(first).toContainText('Hamming code');
-	await expect(first).toContainText('(easy)');
-	await expect(first).toContainText('9 topics left');
+	await expect(first).toContainText('Easy');
+	await expect(
+		page.getByRole('region', { name: 'Today' }).getByRole('listitem').nth(1)
+	).toContainText(/Hamming code\s*8\s+topics left/);
 });
 
 test('course pages sum up the progress of all tools', async ({ page }) => {
@@ -488,7 +490,7 @@ test('course pages sum up the progress of all tools', async ({ page }) => {
 	const overview = page.getByRole('region', { name: 'Progress' });
 	await expect(overview).toContainText(/In progress\s*1\s*\(<1%\)/);
 	await expect(overview).toContainText(/Attempts\s*1/);
-	await expect(overview.getByRole('link', { name: /\(easy\)/ })).toHaveAttribute(
+	await expect(overview.getByRole('link', { name: /Easy/ })).toHaveAttribute(
 		'href',
 		/hamming-trainer/
 	);

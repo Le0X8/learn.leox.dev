@@ -58,26 +58,26 @@
 
 {#if shown.length}
 	<section aria-labelledby="today">
-		<div class="mb-3 flex flex-wrap items-baseline gap-x-3">
+		<div class="mb-4 flex flex-wrap items-baseline gap-x-3">
 			<h2 id="today" class="text-2xl font-semibold tracking-tight">Today</h2>
 			<p class="text-muted-foreground">
 				{formatLongDay(today)}
 			</p>
 		</div>
 
-		<div class="space-y-3">
+		<div class="space-y-4">
 			{#each shown as { course, progress } (course.slug)}
 				<TodayCourse {course} {progress} reason={reason(course.slug)} />
 			{/each}
 		</div>
 
 		{#if hasSchedule}
-			<ol aria-label="Next days" class="mt-3 grid grid-cols-7 gap-1 text-center text-sm sm:gap-2">
+			<ol aria-label="Next days" class="mt-4 grid grid-cols-7 gap-1 text-center text-sm sm:gap-2">
 				{#each days as { day, courses, exams } (day)}
 					<li
 						aria-current={day === today ? 'date' : undefined}
 						class={[
-							'flex flex-wrap content-start items-center justify-center gap-x-1.5 rounded-md border p-1',
+							'flex flex-wrap content-start items-center justify-center gap-x-1.5 rounded-md border px-1 py-1.5',
 							day === today && 'border-primary'
 						]}
 					>
@@ -99,7 +99,7 @@
 				{/each}
 			</ol>
 		{:else}
-			<p class="mt-3 text-sm text-muted-foreground">
+			<p class="mt-4 text-sm text-muted-foreground">
 				Open a course to choose its learning days and exam date.
 			</p>
 		{/if}

@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { tools, type Course } from '#lib/catalog/index.js';
 	import CourseMastery from '#lib/components/CourseMastery.svelte';
+	import DifficultyBadge from '#lib/components/DifficultyBadge.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import type { CourseProgress } from '#lib/course-progress.js';
@@ -17,15 +18,53 @@
 
 	const shortList = 5;
 	let expanded = $state(false);
-	let shown = $derived(expanded ? progress.open : progress.open.slice(0, shortList));
-	let hidden = $derived(progress.open.length - shown.length);
+	/** Failing topics first, then the tools with other topics that aren't mastered. */
+	let rows = $derived([
+		...progress.open.flatMap(({ tool, weakAreas }) =>
+			weakAreas.map((area) => ({ tool, key: `${tool} ${area.name} ${area.difficulty}`, area }))
+		),
+		...progress.open
+			.map(({ tool, weakAreas, solid, total }) => ({
+				tool,
+				key: tool,
+				left: total - solid - weakAreas.length
+			}))
+			.filter(({ left }) => left > 0)
+	]);
+	let hidden = $derived(rows.length - shortList);
 </script>
 
-<Card.Root size="sm" class="ring-2 ring-primary">
-	<Card.Content class="grid gap-x-10 gap-y-4 md:grid-cols-2">
+{#snippet list(shown: typeof rows, className: string)}
+	<ul class={className}>
+		{#each shown as row (row.key)}
+			{@const { icon: Icon, title } = tools[row.tool]}
+			<li class="flex h-5 items-center gap-x-2">
+				<Icon class="size-4 shrink-0 text-primary" />
+				<a
+					href={resolve('/[course]/[tool]', { course: course.slug, tool: row.tool })}
+					class="truncate font-medium underline-offset-4 outline-none hover:underline focus-visible:underline"
+				>
+					{'area' in row ? row.area.name : title}
+				</a>
+				{#if 'area' in row}
+					<DifficultyBadge difficulty={row.area.difficulty} />
+					<span class="ml-auto shrink-0 pl-2 text-muted-foreground max-sm:sr-only">{title}</span>
+				{:else}
+					<span class="ml-auto shrink-0 pl-2 text-muted-foreground tabular-nums">
+						{row.left}
+						{row.left === 1 ? 'topic' : 'topics'} left
+					</span>
+				{/if}
+			</li>
+		{/each}
+	</ul>
+{/snippet}
+
+<Card.Root class="ring-2 ring-primary ring-inset">
+	<Card.Content class="grid gap-x-12 gap-y-6 md:grid-cols-2">
 		<div>
-			<p class="text-muted-foreground">{reason}</p>
-			<h3 class="mb-1 text-lg leading-snug font-medium">
+			<p class="flex min-h-6 items-center text-muted-foreground">{reason}</p>
+			<h3 class="mt-1 mb-5 text-xl leading-7 font-medium">
 				<a
 					href={resolve('/[course]', { course: course.slug })}
 					lang="de"
@@ -37,11 +76,11 @@
 			<CourseMastery {progress} />
 		</div>
 
-		{#if shown.length}
+		{#if rows.length}
 			<div class="min-w-0">
 				<div class="flex h-6 items-center justify-between gap-x-4">
-					<h4 class="font-medium">Needs practice</h4>
-					{#if hidden > 0 || expanded}
+					<h4 class="text-base font-medium">Needs practice</h4>
+					{#if hidden > 0}
 						<Button
 							variant="outline"
 							size="xs"
@@ -52,30 +91,15 @@
 						</Button>
 					{/if}
 				</div>
-				<ul class="mt-2 space-y-1.5">
-					{#each shown as { tool, weakAreas, solid, total } (tool)}
-						{@const Icon = tools[tool].icon}
-						{@const left = total - solid}
-						<li class="flex items-start gap-x-2">
-							<Icon class="mt-0.5 size-4 shrink-0 text-primary" />
-							<!-- One line per tool; the full list of topics shows up when expanded. -->
-							<p class={['min-w-0 flex-1', !expanded && 'truncate']} title={weakAreas.join(', ')}>
-								<a
-									href={resolve('/[course]/[tool]', { course: course.slug, tool })}
-									class="font-medium underline-offset-4 outline-none hover:underline focus-visible:underline"
-								>
-									{tools[tool].title}
-								</a>
-								<span class="ml-1 text-muted-foreground">{weakAreas.join(', ')}</span>
-							</p>
-							<span class="shrink-0 text-muted-foreground tabular-nums" title="Not mastered yet">
-								{left}
-								{left === 1 ? 'topic' : 'topics'} left
-							</span>
-						</li>
-					{/each}
-				</ul>
+				{@render list(rows.slice(0, shortList), 'mt-4 space-y-2.5')}
 			</div>
+			{#if expanded && hidden > 0}
+				<!-- Uses both columns, and leaves the button where it is. -->
+				{@render list(
+					rows.slice(shortList),
+					'grid gap-x-12 gap-y-2.5 border-t pt-6 md:col-span-2 md:grid-cols-2'
+				)}
+			{/if}
 		{:else}
 			<p>Everything is mastered. Keep it that way with a few exercises.</p>
 		{/if}

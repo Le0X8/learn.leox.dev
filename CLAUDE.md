@@ -110,6 +110,8 @@ a base path.
   addresses and prefixes inside prose in mono, at 0.8em to match the size of the serif letters.
 - Outcome colors (user's choice): `correct` lime-600, `slow` yellow-600, `failed` red-600, for graph fills and
   icons, not for text. Use `bg-slow-striped` next to `bg-correct`: the two hues look alike when color-blind.
+- A difficulty next to a topic is a `DifficultyBadge` (colored icon and name), never text in brackets. Its colors `easy`,
+  `medium` and `hard` differ from the outcome colors on purpose.
 - Every tool has its own fitting `icon` in `tools.ts`; no generic file icons.
 - Icons: `@lucide/svelte/icons/<name>` (the user asked for lucide-svelte, which is deprecated in favor of it).
 - Confirmations use `ConfirmDialog.svelte`, feedback uses `toast` from `svelte-sonner`.

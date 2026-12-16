@@ -6,6 +6,7 @@
 	import { resolve } from '$app/paths';
 	import { tools, type Course } from '#lib/catalog/index.js';
 	import CourseMastery from '#lib/components/CourseMastery.svelte';
+	import DifficultyBadge from '#lib/components/DifficultyBadge.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import type { CourseProgress } from '#lib/course-progress.js';
@@ -36,7 +37,7 @@
 	]);
 	let weakAreas = $derived(
 		(progress?.open ?? []).flatMap(({ tool, weakAreas }) =>
-			weakAreas.map((area) => ({ tool, area }))
+			weakAreas.map((area) => ({ tool, ...area }))
 		)
 	);
 	let hidden = $derived(weakAreas.length - shownAreas);
@@ -59,30 +60,31 @@
 		</div>
 
 		<!-- As tall as the full list, so that nothing moves when it fills. -->
-		<div class="min-h-44">
+		<div class="min-h-46">
 			<h2 class="font-medium">Failing topics</h2>
 			{#if !progress}
 				<div class="mt-2 space-y-2">
 					{#each { length: 3 }, index (index)}<Skeleton class="h-5 w-4/5" />{/each}
 				</div>
 			{:else if weakAreas.length}
-				<ul class="mt-2 space-y-1 text-sm">
-					{#each weakAreas.slice(0, shownAreas) as { tool, area } (tool + area)}
+				<ul class="mt-2 space-y-1.5 text-sm">
+					{#each weakAreas.slice(0, shownAreas) as { tool, name, difficulty } (tool + name + difficulty)}
 						{@const Icon = tools[tool].icon}
 						<li>
 							<a
 								href={resolve('/[course]/[tool]', { course: course.slug, tool })}
-								title="{tools[tool].title}: {area}"
+								title="{tools[tool].title}: {name}"
 								class="flex items-center gap-2 rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
 							>
 								<Icon class="size-4 shrink-0 text-primary" />
-								<span class="truncate">{area}</span>
+								<span class="truncate">{name}</span>
+								<DifficultyBadge {difficulty} />
 							</a>
 						</li>
 					{/each}
 				</ul>
 				{#if hidden > 0}
-					<p class="mt-1 pl-6 text-sm text-muted-foreground">and {hidden} more</p>
+					<p class="mt-1.5 pl-6 text-sm text-muted-foreground">and {hidden} more</p>
 				{/if}
 			{:else}
 				<p class="mt-1 text-sm text-muted-foreground">

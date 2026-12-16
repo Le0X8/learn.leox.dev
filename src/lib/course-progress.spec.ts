@@ -3,13 +3,13 @@ import type { ToolSlug } from './catalog';
 import { courseProgress, mostStruggling } from './course-progress';
 import { noAttempts } from './practice';
 
-const tool = (slug: ToolSlug, solid: number, total: number, weakAreas: string[] = []) => ({
+const tool = (slug: ToolSlug, solid: number, total: number, weakNames: string[] = []) => ({
 	tool: slug,
 	summarize: () => ({
 		counts: noAttempts,
 		streak: 0,
-		weakAreas,
-		areas: { solid, inProgress: weakAreas.length, total },
+		weakAreas: weakNames.map((name) => ({ name, difficulty: 'easy' as const })),
+		areas: { solid, inProgress: weakNames.length, total },
 		days: { '2027-01-13': { correct: 2, slow: 0, failed: 1, times: [] } }
 	})
 });

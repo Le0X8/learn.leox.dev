@@ -1,3 +1,5 @@
+import type { Difficulty } from './trainer/exercise';
+
 /**
  * Adaptive practice, shared by all tools: areas the user keeps failing come up more often
  * until their recent attempts are mostly correct again.
@@ -38,12 +40,18 @@ export function accuracy(counts: Counts): string {
 	return `${Math.round((1 - counts.failed / totalAttempts(counts)) * 100)}%`;
 }
 
+export interface WeakArea {
+	/** Display name of the exercise kind. */
+	name: string;
+	difficulty: Difficulty;
+}
+
 /** What an exercise tool reports about itself outside its own page, e.g. on the home page. */
 export interface PracticeSummary {
 	counts: Counts;
 	streak: number;
-	/** Display names of the areas rated weak, the most failed first. */
-	weakAreas: string[];
+	/** Areas rated weak, the most failed first. */
+	weakAreas: WeakArea[];
 	/** In progress means tried, but not (or no longer) rated solid. Includes the weak areas. */
 	areas: { solid: number; inProgress: number; total: number };
 	days: Days;

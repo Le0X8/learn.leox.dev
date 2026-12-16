@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { tools, type Course, type ToolSlug } from '#lib/catalog/index.js';
 	import DailyChart from '#lib/components/DailyChart.svelte';
+	import DifficultyBadge from '#lib/components/DifficultyBadge.svelte';
 	import MetricGrid from '#lib/components/MetricGrid.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import {
@@ -71,9 +72,9 @@
 				{#if summary.weakAreas.length}
 					<div class="text-sm">
 						<p class="font-medium">Needs practice</p>
-						<ul class="mt-1 list-disc space-y-0.5 pl-5 marker:text-muted-foreground">
-							{#each summary.weakAreas.slice(0, shownWeakAreas) as area (area)}
-								<li>{area}</li>
+						<ul class="mt-1 list-disc space-y-1 pl-5 marker:text-muted-foreground">
+							{#each summary.weakAreas.slice(0, shownWeakAreas) as { name, difficulty } (name + difficulty)}
+								<li>{name} <DifficultyBadge {difficulty} class="ml-1 align-middle" /></li>
 							{/each}
 						</ul>
 						{#if hiddenWeakAreas > 0}

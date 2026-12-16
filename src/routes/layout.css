@@ -85,6 +85,10 @@
 	--color-correct: var(--color-lime-600);
 	--color-slow: var(--color-yellow-600);
 	--color-failed: var(--color-red-600);
+	/* Difficulties: icons only. Hues that can't be mistaken for outcomes. */
+	--color-easy: var(--color-sky-600);
+	--color-medium: var(--color-violet-500);
+	--color-hard: var(--color-pink-600);
 	--color-sidebar-ring: var(--sidebar-ring);
 	--color-sidebar-border: var(--sidebar-border);
 	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);

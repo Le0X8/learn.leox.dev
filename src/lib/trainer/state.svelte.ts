@@ -138,7 +138,8 @@ export class TrainerState<Kind extends string, Visual> {
 		const { streak, scores, recent, times, days } = this.progress;
 		const areas = levels.flatMap((difficulty) =>
 			this.allKinds.map((kind) => ({
-				name: `${this.definition.kinds[kind]} (${difficulty})`,
+				name: this.definition.kinds[kind],
+				difficulty,
 				recent: recent[difficulty][kind]
 			}))
 		);
@@ -148,7 +149,7 @@ export class TrainerState<Kind extends string, Visual> {
 			weakAreas: areas
 				.filter((area) => rate(area.recent) === 'weak')
 				.sort((a, b) => failureRate(b.recent) - failureRate(a.recent))
-				.map((area) => area.name),
+				.map(({ name, difficulty }) => ({ name, difficulty })),
 			areas: {
 				solid: areas.filter((area) => rate(area.recent) === 'solid').length,
 				inProgress: areas.filter((area) => area.recent.length && rate(area.recent) !== 'solid')

@@ -1,5 +1,12 @@
 import { courseTools, loadSummarize, type Course, type ToolSlug } from './catalog';
-import { sumCounts, sumDays, type Counts, type Days, type PracticeSummary } from './practice';
+import {
+	sumCounts,
+	sumDays,
+	type Counts,
+	type Days,
+	type PracticeSummary,
+	type WeakArea
+} from './practice';
 
 /** How far the user is with all tools of a course. */
 export interface CourseProgress {
@@ -10,7 +17,7 @@ export interface CourseProgress {
 	counts: Counts;
 	days: Days;
 	/** Tools with areas that aren't mastered, those with the most failing areas first. */
-	open: { tool: ToolSlug; weakAreas: string[]; solid: number; total: number }[];
+	open: { tool: ToolSlug; weakAreas: WeakArea[]; solid: number; total: number }[];
 }
 
 export interface CourseSummaries {
