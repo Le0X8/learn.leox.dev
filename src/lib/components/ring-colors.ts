@@ -1,0 +1,25 @@
+import type { RingStyle } from '#lib/achievements.js';
+
+/** Colors of the gradient along the daily ring. */
+export const ringColors: Record<RingStyle, readonly string[]> = {
+	teal: ['[stop-color:var(--color-primary)]'],
+	ocean: ['[stop-color:var(--color-sky-400)]', '[stop-color:var(--color-blue-700)]'],
+	ember: ['[stop-color:var(--color-amber-400)]', '[stop-color:var(--color-red-600)]'],
+	aurora: [
+		'[stop-color:var(--color-emerald-400)]',
+		'[stop-color:var(--color-cyan-500)]',
+		'[stop-color:var(--color-violet-600)]'
+	],
+	gold: [
+		'[stop-color:var(--color-yellow-300)]',
+		'[stop-color:var(--color-amber-600)]',
+		'[stop-color:var(--color-yellow-400)]'
+	],
+	prism: [
+		'[stop-color:var(--color-rose-500)]',
+		'[stop-color:var(--color-amber-400)]',
+		'[stop-color:var(--color-emerald-500)]',
+		'[stop-color:var(--color-sky-500)]',
+		'[stop-color:var(--color-violet-600)]'
+	]
+};

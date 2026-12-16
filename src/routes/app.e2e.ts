@@ -520,7 +520,7 @@ test('pages are prerendered and keep their layout while loading', async ({ page,
 	});
 	page.on('pageerror', (error) => problems.push(error.message));
 	await bookmarkRvs(page);
-	for (const path of ['/', '/rvs', '/rvs/tcp-trainer']) {
+	for (const path of ['/', '/rvs', '/rvs/tcp-trainer', '/achievements']) {
 		await page.goto(path);
 		await expect(page.getByRole('link', { name: 'RvS', exact: true })).toBeVisible();
 		const shift = await page.evaluate(
@@ -716,14 +716,17 @@ test('quests stay the same all day, and only ask for their topic', async ({ page
 	// A quest with a known solution
 	await page.evaluate(() => {
 		const quests = JSON.parse(localStorage.getItem('zzl:quests')!) as { items: unknown[] };
-		quests.items[1] = {
-			type: 'flawless',
+		const topic = {
 			tool: 'cidr-trainer',
 			kind: 'prefix-to-mask',
 			name: 'Prefix → subnet mask',
-			difficulty: 'medium',
-			done: false
+			difficulty: 'medium'
 		};
+		quests.items = [
+			{ type: 'row', count: 0, done: false },
+			{ type: 'flawless', topic, count: 0, done: false },
+			{ type: 'focus', tool: 'cidr-trainer', count: 0, done: false }
+		];
 		localStorage.setItem('zzl:quests', JSON.stringify(quests));
 	});
 	await page.reload();
@@ -746,7 +749,55 @@ test('quests stay the same all day, and only ask for their topic', async ({ page
 	await expect(banner).toBeHidden();
 	await page.goto('/');
 	await expect(quests.nth(1)).toContainText('Done');
+	await expect(quests.nth(0)).toContainText('3 of 10 correct in a row');
 	await expect(quests.nth(0)).not.toContainText('Done');
+	await expect(quests.nth(2)).toContainText('CIDR & subnet trainer: 3 of 10 exercises');
+});
+
+test('achievements earn stars, which unlock ring styles', async ({ page }) => {
+	await bookmarkRvs(page);
+	// Progress from before there were achievements
+	await page.addInitScript(() => {
+		if (localStorage.getItem('zzl:hamming-trainer:progress')) return;
+		localStorage.setItem(
+			'zzl:hamming-trainer:progress',
+			JSON.stringify({ scores: { encode: { correct: 499, slow: 0, failed: 0 } }, streak: 49 })
+		);
+	});
+	await page.goto('/');
+	const link = page.getByRole('link', { name: 'Achievements', exact: true });
+	await expect(link).toContainText('New ones');
+	await link.click();
+	const card = (name: string) =>
+		page.getByRole('listitem').filter({ has: page.getByRole('heading', { name }) });
+	// 100 exercises, and 25 in a row: 5 and 5 + 10 stars
+	const stars = page.getByRole('region', { name: 'Stars' });
+	await expect(stars).toContainText(/20\s*stars/);
+	await expect(card('Workhorse')).toContainText('499 of 500');
+	await expect(card('Workhorse')).toContainText('New');
+	await expect(link).not.toContainText('New ones');
+	await expect(stars.getByRole('radio', { name: /Ocean, unlocked with 50/ })).toBeDisabled();
+
+	// Any answer is the 500th exercise, and the first one of an explored topic.
+	await page.goto('/rvs/hamming-trainer');
+	await expect(page.getByRole('group', { name: 'Daily goal' })).toContainText('/25');
+	await page.getByRole('button', { name: 'Show solution' }).click();
+	const toasts = page.getByRole('region', { name: /Notifications/ });
+	await expect(toasts).toContainText('Workhorse');
+	await expect(toasts).toContainText('500 exercises finished, +10 stars');
+
+	await page.evaluate(() => {
+		const key = 'zzl:achievements';
+		const stored = JSON.parse(localStorage.getItem(key)!) as { earned: Record<string, number> };
+		stored.earned.mastered = 4;
+		localStorage.setItem(key, JSON.stringify(stored));
+	});
+	await page.goto('/achievements');
+	await stars.getByRole('radio', { name: 'Ocean' }).click();
+	await page.reload();
+	await expect(stars.getByRole('radio', { name: 'Ocean' })).toBeChecked();
+	// Kept, even though no topic is mastered now
+	await expect(card('Gem collector')).toContainText('platinum, level 4 of 5');
 });
 
 test('an exam date starts a countdown with a suggested pace', async ({ page }) => {

@@ -62,17 +62,25 @@ a base path.
 - `src/lib/pacing.ts`: suggested topics and exercises per learning day, so that everything is mastered the day before the
   exam, including repetitions of what fades until then. Shown with the countdowns (days and learning days left) on the
   course page (`ExamCountdown.svelte`) if an exam date is set. The exam day itself doesn't count as a learning day.
-- Motivation ("get myself hooked", the user's request). It rewards mastering topics, not answering a lot, so there are no
-  XP or levels, no leaderboards, and no lives that would stop the user from practicing. Nothing is shown for mistakes.
+- Motivation ("get myself hooked", the user's request). It mainly rewards mastering topics and regularity. There are no
+  leaderboards, and no lives that would stop the user from practicing. Nothing is shown for mistakes.
   - `src/lib/habit.ts` (pure) and `habit.svelte.ts` (saved): exercises per day, daily goal, learning day streak. 10 exercises
     are the minimum that keeps the streak; the full goal is the suggested pace of today's exams, or else 25. Free days and
     exam days never break the streak. Every 7 learning days in a row earn a freeze, which saves one missed day. Past days are
     settled when the site is opened, so changing the learning days later doesn't change them.
-  - `src/lib/quests.ts` (pure): three quests per day from real gaps (fix a failing topic, refresh one before it fades, flawless
-    set, something new). They are picked once and stay the same all day. A quest links to `?quest=<number>`: `Trainer.svelte`
-    then only asks for its topic until it is done. Quests also count when they are fulfilled without the link.
-  - `src/lib/daily.svelte.ts`: today's courses, goal and quests, and `finishExercise`, which returns what an exercise achieved
-    (tier, goal, streak, quest). `celebrate.ts` shows that as one animated toast. A tool without `Trainer` has to call both.
+  - `src/lib/quests.ts` (pure): three quests per day from 14 types, one of each group: what is urgent, a step ahead, a
+    challenge. They are picked once, stay the same all day, and avoid the types of the last time. Quests about a tool link to
+    `?quest=<number>`; if it is about a topic, `Trainer.svelte` only asks for that one until it is done. Quests also count when
+    they are fulfilled without the link. New types only need an entry in `questTypes`, a group, candidates, a rule in
+    `advanceQuest` and an icon.
+  - `src/lib/achievements.ts` (pure) and `achievements.svelte.ts` (saved): 17 achievements with five levels (bronze to diamond)
+    and five secret ones, shown on `/achievements`. The user wants them to be worth grinding for, so the last levels take
+    months. Reached levels are saved and never lost, even if topics fade. Most numbers come from the progress of the tools;
+    the rest is counted in `Stats`.
+  - Stars: 1 per quest, 2 more for all three, 5 to 80 per level, 25 per secret. They are never spent. They unlock styles of the
+    daily ring (`ringStyles`, colors in `components/ring-colors.ts`), the only place with colors other than the theme's.
+  - `src/lib/daily.svelte.ts`: today's courses, goal and quests, and `finishExercise`, which returns what an exercise earned
+    (tier, goal, streak, quest, achievement). `celebrate.ts` shows that as one animated toast. A tool without `Trainer` has to call both.
   - Shown in `DailyCard.svelte` (home page) and `DailyStatus.svelte` (tool pages, which load the goal after the page).
 - `src/lib/recents.svelte.ts`: recently used tools, shown as a card slider (`RecentTools.svelte`) on the home page. Tools with scores
   register `loadProgress` in `tools.ts`, a module exporting `summarize()`, so their card and their entry on the course page (`ToolStats.svelte`) show metrics.
@@ -89,7 +97,7 @@ a base path.
   values are included automatically, so their `parse` must tolerate old or invalid data.
 - `src/lib/favorites.svelte.ts`: bookmarked courses, shown in the top bar without icons (too much teal otherwise). The user
   replaced the star with a bookmark; the storage key is still `favorite-courses`, so that nothing is lost.
-- Routes: `/` (courses), `/[course]` (groups and tools), `/[course]/[tool]`. Groups are not in the URL, so
+- Routes: `/` (courses), `/achievements` (so no course can have that slug), `/[course]` (groups and tools), `/[course]/[tool]`. Groups are not in the URL, so
   regrouping never breaks links.
 
 ## Adding things

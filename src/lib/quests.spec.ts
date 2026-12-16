@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { isFulfilled, pickQuests, type TopicSummary } from './quests';
+import { newTopic } from './mastery';
+import {
+	advanceQuest,
+	pickQuests,
+	questTypes,
+	type ExerciseEvent,
+	type Quest,
+	type QuestTool,
+	type QuestType,
+	type TopicSummary
+} from './quests';
 
 const today = 100;
 const topic = (kind: string, changes: Partial<TopicSummary> = {}): TopicSummary => ({
@@ -10,63 +20,150 @@ const topic = (kind: string, changes: Partial<TopicSummary> = {}): TopicSummary 
 	weak: false,
 	practicedToday: false,
 	flawlessToday: false,
+	flawlessDays: 0,
+	missing: 3,
 	...changes
 });
+const tool = (slug: QuestTool['tool'], ...topics: TopicSummary[]): QuestTool => ({
+	tool: slug,
+	topics,
+	timed: false
+});
+
+/** Everything that can come up. */
+function possible(tools: QuestTool[]) {
+	const found = new Map<QuestType, Set<string | undefined>>();
+	for (let i = 0; i < 500; i++)
+		for (const quest of pickQuests(tools, today))
+			found.set(
+				quest.type,
+				(found.get(quest.type) ?? new Set()).add(quest.topic?.kind ?? quest.tool)
+			);
+	return found;
+}
 
 describe('picking', () => {
-	it('starts with what needs it the most', () => {
-		const quests = pickQuests(
-			[
-				{ tool: 'tcp-trainer', topics: [topic('a'), topic('b', { tier: 'progress', weak: true })] },
-				{ tool: 'http-quiz', topics: [topic('c', { tier: 'solid', lastDay: today + 1 })] },
-				{ tool: 'cidr-trainer', topics: [topic('d', { tier: 'progress', lastDay: today + 20 })] }
-			],
-			today
-		);
-		expect(quests.map(({ type, kind }) => [type, kind])).toEqual([
-			['fix', 'b'],
-			['rescue', 'c'],
-			['flawless', 'd']
-		]);
-	});
-
-	it('has three different easy tasks for a new user', () => {
-		const topics = ['a', 'b', 'c'].flatMap((kind) => [
-			topic(kind),
-			topic(kind, { difficulty: 'hard' })
-		]);
-		for (let i = 0; i < 20; i++) {
-			const quests = pickQuests(
-				[
-					{ tool: 'tcp-trainer', topics },
-					{ tool: 'http-quiz', topics }
-				],
-				today
-			);
-			expect(quests.map(({ type }) => type)).toEqual(['flawless', 'try', 'flawless']);
-			expect(quests.every(({ difficulty }) => difficulty === 'easy')).toBe(true);
-			expect(new Set(quests.map(({ tool, kind }) => tool + kind)).size).toBe(3);
-			expect(quests[0].tool).not.toBe(quests[1].tool);
-		}
-	});
-
-	it('leaves mastered topics alone until they are about to fade', () => {
-		const mastered = (lastDay: number) => [
-			{ tool: 'tcp-trainer' as const, topics: [topic('a', { tier: 'mastered', lastDay })] }
+	it('has three different quests for new users, without anything they cannot do yet', () => {
+		const tools = [
+			tool('tcp-trainer', topic('a'), topic('a', { difficulty: 'hard' })),
+			tool('http-quiz', topic('b')),
+			tool('cidr-trainer', topic('c'))
 		];
-		expect(pickQuests(mastered(today + 10), today)).toEqual([]);
-		expect(pickQuests(mastered(today + 3), today)).toMatchObject([{ type: 'rescue' }]);
+		for (let i = 0; i < 100; i++) {
+			const quests = pickQuests(tools, today);
+			expect(new Set(quests.map(({ type }) => type)).size).toBe(3);
+			for (const quest of quests) expect(quest.topic?.difficulty ?? 'easy').toBe('easy');
+		}
+		expect([...possible(tools).keys()].sort()).toEqual(
+			['flawless', 'row', 'try', 'variety', 'volume'].sort()
+		);
+	});
+
+	it('uses every type, each for fitting topics and tools', () => {
+		const found = possible([
+			tool(
+				'tcp-trainer',
+				topic('failing', { tier: 'progress', weak: true }),
+				topic('fading', { tier: 'mastered', lastDay: today + 3 }),
+				topic('lasting', { tier: 'mastered', lastDay: today + 4 })
+			),
+			tool(
+				'http-quiz',
+				topic('almost-solid', { tier: 'progress', missing: 12 }),
+				topic('far-from-solid', { tier: 'progress', missing: 13, flawlessToday: true }),
+				topic('almost-mastered', { tier: 'solid', flawlessDays: 2 }),
+				topic('almost-mastered', { tier: 'new', difficulty: 'medium' })
+			),
+			{ ...tool('cidr-trainer', topic('new')), timed: true, lastUsed: today - 7 },
+			{
+				...tool(
+					'hamming-trainer',
+					topic('hard', { difficulty: 'hard', tier: 'progress', weak: true })
+				),
+				lastUsed: today - 6
+			}
+		]);
+		const of = (type: QuestType) => [...(found.get(type) ?? [])].sort();
+		expect([...found.keys()].sort()).toEqual(Object.keys(questTypes).sort());
+		expect(of('fix')).toEqual(['failing', 'hard']);
+		expect(of('rescue')).toEqual(['fading']);
+		expect(of('solidify')).toEqual(['almost-solid']);
+		expect(of('master')).toEqual(['almost-mastered']);
+		expect(of('flawless')).toEqual(['almost-mastered', 'almost-solid']);
+		expect(of('try')).toEqual(['new']);
+		expect(of('stepUp')).toEqual(['almost-mastered']);
+		expect(of('dust')).toEqual(['cidr-trainer']);
+		expect(of('quick')).toEqual(['cidr-trainer']);
+	});
+
+	it('avoids the types of the last time', () => {
+		const tools = ['tcp-trainer', 'http-quiz', 'cidr-trainer'].map((slug) =>
+			tool(slug as QuestTool['tool'], topic(slug))
+		);
+		for (let i = 0; i < 50; i++) {
+			const types = pickQuests(tools, today, ['variety', 'row']).map(({ type }) => type);
+			expect(types).toContain('volume');
+		}
 	});
 });
 
-it('recognizes fulfilled quests', () => {
-	const review = { day: today, interval: 7 };
-	const weak = { review, recent: [false, true], flawlessDays: [] };
-	const good = { review, recent: [false, true, true, true], flawlessDays: [today - 1] };
-	expect(isFulfilled('fix', weak, today)).toBe(false);
-	expect(isFulfilled('fix', good, today)).toBe(true);
-	expect(isFulfilled('rescue', good, today + 1)).toBe(false);
-	expect(isFulfilled('try', weak, today)).toBe(true);
-	expect(isFulfilled('flawless', good, today)).toBe(false);
-	expect(isFulfilled('flawless', good, today - 1)).toBe(true);
+describe('advancing', () => {
+	const quest = (type: QuestType, changes: Partial<Quest> = {}): Quest => ({
+		type,
+		count: 0,
+		done: false,
+		...changes
+	});
+	const event = (changes: Partial<ExerciseEvent> = {}): ExerciseEvent => ({
+		tool: 'tcp-trainer',
+		kind: 'a',
+		difficulty: 'easy',
+		correct: true,
+		quick: false,
+		topic: newTopic,
+		tier: 'progress',
+		...changes
+	});
+	const run = (start: Quest, ...events: Partial<ExerciseEvent>[]) =>
+		events.reduce((current, changes) => advanceQuest(current, event(changes), today), start);
+
+	it('only looks at its topic', () => {
+		const about = { tool: 'tcp-trainer', kind: 'a', name: 'A', difficulty: 'easy' } as const;
+		const trying = quest('try', { topic: about });
+		expect(run(trying, { kind: 'b' }, { difficulty: 'hard' }, { tool: 'http-quiz' }).done).toBe(
+			false
+		);
+		expect(run(trying, { correct: false }).done).toBe(false);
+		expect(run(trying, {}).done).toBe(true);
+	});
+
+	it('looks at the state of the topic', () => {
+		const recent = (...recent: boolean[]) => ({ topic: { ...newTopic, recent } });
+		expect(run(quest('fix'), recent(false, true)).done).toBe(false);
+		expect(run(quest('fix'), recent(false, true, true, true)).done).toBe(true);
+		expect(run(quest('solidify'), { tier: 'solid' }).done).toBe(true);
+		expect(run(quest('master'), { tier: 'solid' }).done).toBe(false);
+		expect(run(quest('master'), { tier: 'mastered' }).done).toBe(true);
+		const flawless = (day: number) => ({ topic: { ...newTopic, flawlessDays: [day] } });
+		expect(run(quest('flawless'), flawless(today - 1)).done).toBe(false);
+		expect(run(quest('flawless'), flawless(today)).done).toBe(true);
+	});
+
+	it('counts', () => {
+		const times = (count: number, changes: Partial<ExerciseEvent> = {}) =>
+			Array.from({ length: count }, () => changes);
+		expect(run(quest('row'), ...times(9), { correct: false }, ...times(9))).toMatchObject({
+			count: 9,
+			done: false
+		});
+		expect(run(quest('row'), ...times(10)).done).toBe(true);
+		expect(run(quest('volume'), ...times(20, { correct: false })).done).toBe(true);
+		expect(run(quest('hard'), ...times(9), ...times(4, { difficulty: 'hard' })).count).toBe(4);
+		expect(run(quest('quick'), ...times(3), {}, { quick: true }).count).toBe(1);
+		expect(
+			run(quest('variety'), {}, {}, { tool: 'http-quiz' }, { tool: 'cidr-trainer' })
+		).toMatchObject({ count: 3, done: true });
+		const finished = quest('volume', { count: 20, done: true });
+		expect(run(finished, {})).toBe(finished);
+	});
 });

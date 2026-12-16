@@ -2,9 +2,11 @@
 	import './layout.css';
 	import { onMount } from 'svelte';
 	import HouseIcon from '@lucide/svelte/icons/house';
+	import TrophyIcon from '@lucide/svelte/icons/trophy';
 	import { ModeWatcher } from 'mode-watcher';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { achievements } from '#lib/achievements.svelte.js';
 	import favicon from '#lib/assets/favicon.svg';
 	import DataControls from '#lib/components/DataControls.svelte';
 	import ModeMenu from '#lib/components/ModeMenu.svelte';
@@ -20,6 +22,7 @@
 	let { children }: LayoutProps = $props();
 
 	let { course, tool } = $derived(page.params);
+	let onAchievements = $derived(page.route.id === '/achievements');
 
 	onMount(() => {
 		saved.load();
@@ -49,7 +52,7 @@
 		<Breadcrumb.Root aria-label="Path" class="min-w-0 font-mono">
 			<Breadcrumb.List class="flex-nowrap whitespace-nowrap">
 				<Breadcrumb.Item class="min-w-0">
-					{#if course}
+					{#if course || onAchievements}
 						<Breadcrumb.Link
 							href={resolve('/')}
 							aria-label="All courses"
@@ -63,6 +66,12 @@
 						</Breadcrumb.Page>
 					{/if}
 				</Breadcrumb.Item>
+				{#if onAchievements}
+					<Breadcrumb.Separator>/</Breadcrumb.Separator>
+					<Breadcrumb.Item>
+						<Breadcrumb.Page class="px-1 py-1.5">achievements</Breadcrumb.Page>
+					</Breadcrumb.Item>
+				{/if}
 				{#if course}
 					<Breadcrumb.Separator>/</Breadcrumb.Separator>
 					<Breadcrumb.Item>
@@ -101,6 +110,21 @@
 					{/each}
 				</nav>
 			{/if}
+			<Button
+				href={resolve('/achievements')}
+				variant={onAchievements ? 'secondary' : 'ghost'}
+				size="icon"
+				class="relative"
+				aria-label="Achievements"
+				title="Achievements"
+			>
+				<TrophyIcon />
+				{#if achievements.unseen.length}
+					<span class="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary">
+						<span class="sr-only">New ones</span>
+					</span>
+				{/if}
+			</Button>
 			<ModeMenu />
 		</div>
 	</div>

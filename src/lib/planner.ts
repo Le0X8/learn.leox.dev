@@ -38,6 +38,9 @@ export const dayNumber = (date: Date) =>
 
 export const currentDay = () => dayNumber(new Date());
 
+/** 0 to 23 */
+export const currentHour = () => new Date().getHours();
+
 /** For YYYY-MM-DD; undefined if there is no such day. */
 export function parseDay(text: string): number | undefined {
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return undefined;

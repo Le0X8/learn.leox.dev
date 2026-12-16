@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import FolderIcon from '@lucide/svelte/icons/folder';
 	import { resolve } from '$app/paths';
+	import { achievements } from '#lib/achievements.svelte.js';
 	import { courses, courseTools } from '#lib/catalog/index.js';
 	import BookmarkButton from '#lib/components/BookmarkButton.svelte';
 	import HomeSkeleton from '#lib/components/HomeSkeleton.svelte';
@@ -16,6 +18,10 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+
+	$effect(() => {
+		if (saved.ready) untrack(() => achievements.update(data.summaries));
+	});
 
 	let bookmarked = $derived(data.summaries.filter(({ course }) => favorites.has(course.slug)));
 	let recent = $derived(

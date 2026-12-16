@@ -1,32 +1,37 @@
 <script lang="ts">
 	import FlameIcon from '@lucide/svelte/icons/flame';
-	import TargetIcon from '@lucide/svelte/icons/target';
+	import MedalIcon from '@lucide/svelte/icons/medal';
+	import PaletteIcon from '@lucide/svelte/icons/palette';
+	import ScrollTextIcon from '@lucide/svelte/icons/scroll-text';
 	import TrophyIcon from '@lucide/svelte/icons/trophy';
 	import XIcon from '@lucide/svelte/icons/x';
+	import { medalColors } from '#lib/components/achievement-icons.js';
 	import { tierStyles } from '#lib/components/tiers.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import type { Achievement } from '#lib/daily.svelte.js';
+	import type { Reward } from '#lib/daily.svelte.js';
 
-	let { achievements, closeToast }: { achievements: Achievement[]; closeToast?: () => void } =
-		$props();
+	let { rewards, closeToast }: { rewards: Reward[]; closeToast?: () => void } = $props();
 
 	const icons = {
 		mastered: tierStyles.mastered.Icon,
 		solid: tierStyles.solid.Icon,
 		goal: TrophyIcon,
 		streak: FlameIcon,
-		quest: TargetIcon
+		quest: ScrollTextIcon,
+		achievement: MedalIcon,
+		ring: PaletteIcon
 	};
 	const sparks = 10;
 	/** Only for the big ones. */
-	const hasSparks = (type: Achievement['type']) => type === 'mastered' || type === 'goal';
+	const hasSparks = (type: Reward['type']) =>
+		['mastered', 'goal', 'achievement', 'ring'].includes(type);
 </script>
 
 <div
 	class="relative w-full rounded-xl border bg-popover p-4 pr-12 font-sans text-popover-foreground shadow-lg"
 >
 	<ul role="list" class="space-y-3">
-		{#each achievements as { type, title, description }, index (index)}
+		{#each rewards as { type, title, description, medal }, index (index)}
 			{@const Icon = icons[type]}
 			<li class="flex items-center gap-3" style:--delay="{index * 250}ms">
 				<span class="relative grid size-10 shrink-0 place-items-center">
@@ -40,7 +45,10 @@
 						{/each}
 					{/if}
 					<span
-						class="pop grid size-10 place-items-center rounded-full bg-primary text-primary-foreground"
+						class={[
+							'pop grid size-10 place-items-center rounded-full',
+							medal ? medalColors[medal] : 'bg-primary text-primary-foreground'
+						]}
 					>
 						<Icon class="size-5" aria-hidden="true" />
 					</span>

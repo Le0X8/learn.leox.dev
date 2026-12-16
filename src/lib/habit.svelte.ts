@@ -99,6 +99,12 @@ export const habit = {
 			count,
 			learningDay,
 			goalReached: goalReached === today,
+			/** Most exercises on one day. */
+			bestDay: Math.max(0, ...Object.values(counts)),
+			/** Last day with an exercise before today. */
+			lastDay: Object.keys(counts)
+				.map(Number)
+				.findLast((day) => day < today),
 			streak: withToday(streak, today, learningDay, count)
 		};
 	},

@@ -7,6 +7,8 @@ import {
 	lastDayOnTier,
 	parseTopic,
 	remaining,
+	roundsDone,
+	roundsForSolid,
 	tierOf,
 	weight,
 	type QuestionSet,
@@ -57,6 +59,15 @@ interface Progress<Kind extends string> {
 	/** Durations of recent correct first attempts, recorded while time tracking is on. */
 	times: Record<Difficulty, Record<Kind, readonly number[]>>;
 	days: Days;
+}
+
+export interface TopicState {
+	/** After fading. */
+	topic: Topic;
+	set: QuestionSet;
+	tier: Tier;
+	/** See `lastDayOnTier`. */
+	lastDay?: number;
 }
 
 const asRecord = (value: unknown) =>
@@ -110,10 +121,16 @@ export class TrainerState<Kind extends string, Visual> {
 	}
 
 	/** The topic as it is known today, after fading. */
-	topic(kind: Kind, difficulty: Difficulty): { topic: Topic; set: QuestionSet; tier: Tier } {
+	topic(kind: Kind, difficulty: Difficulty): TopicState {
 		const set = setOf(this.definition, kind, difficulty);
-		const topic = fade(this.progress.topics[difficulty][kind], set, currentDay());
-		return { topic, set, tier: tierOf(topic, set) };
+		const stored = this.progress.topics[difficulty][kind];
+		const topic = fade(stored, set, currentDay());
+		return {
+			topic,
+			set,
+			tier: tierOf(topic, set),
+			lastDay: lastDayOnTier(stored, set, currentDay())
+		};
 	}
 
 	nextExercise(
@@ -198,7 +215,7 @@ export class TrainerState<Kind extends string, Visual> {
 				new: count('new')
 			},
 			remaining: areas.map(({ topic, set }) => remaining(topic, set, currentDay())),
-			topics: areas.map(({ kind, name, difficulty, topic, set, tier }) => ({
+			topics: areas.map(({ kind, name, difficulty, topic, set, tier, lastDay }) => ({
 				kind,
 				name,
 				difficulty,
@@ -206,7 +223,9 @@ export class TrainerState<Kind extends string, Visual> {
 				weak: isWeak(topic),
 				practicedToday: topic.review?.day === currentDay(),
 				flawlessToday: topic.flawlessDays.includes(currentDay()),
-				lastDay: lastDayOnTier(this.progress.topics[difficulty][kind], set, currentDay())
+				flawlessDays: topic.flawlessDays.length,
+				missing: roundsForSolid * set.questions - roundsDone(topic, set),
+				lastDay
 			})),
 			days,
 			medianTime: median(Object.values<readonly number[]>(times[this.settings.difficulty]).flat())

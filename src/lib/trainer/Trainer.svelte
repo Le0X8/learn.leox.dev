@@ -21,6 +21,7 @@
 	import { tierStyles } from '#lib/components/tiers.js';
 	import { daysForMastery, isWeak, roundsDone, roundsForSolid, runToday } from '#lib/mastery.js';
 	import { currentDay } from '#lib/planner.js';
+	import { questTool } from '#lib/quests.js';
 	import { median, totalAttempts } from '#lib/practice.js';
 	import { recordVisit } from '#lib/recents.svelte.js';
 	import { formatDuration } from '#lib/stopwatch.js';
@@ -69,22 +70,27 @@
 	}
 
 	const isKind = (kind: string): kind is Kind => allKinds.some((other) => other === kind);
-	const topicOf = (kind: string, difficulty: Difficulty) =>
-		isKind(kind) ? trainer.topic(kind, difficulty).topic : undefined;
 
-	/** Opened from a quest: `?quest=1` is the first one of today. Only its topic comes up until it is done. */
+	/**
+	 * Opened from a quest: `?quest=1` is the first one of today. If it is about a topic, only that
+	 * one comes up until it is done.
+	 */
 	let questNumber = $state(Number(page.url.searchParams.get('quest')));
 	let quest = $derived.by(() => {
 		const quest = quests.on(currentDay())[questNumber - 1];
-		if (quest?.tool !== definition.slug || !isKind(quest.kind)) return undefined;
-		return { ...quest, kind: quest.kind };
+		return quest && questTool(quest) === definition.slug ? quest : undefined;
 	});
+	let questTopic = $derived(
+		quest?.topic && isKind(quest.topic.kind)
+			? { kind: quest.topic.kind, difficulty: quest.topic.difficulty }
+			: undefined
+	);
 	untrack(() => {
 		if (quest?.done) questNumber = 0;
-		else if (quest) trainer.updateSettings({ difficulty: quest.difficulty });
+		else if (questTopic) trainer.updateSettings({ difficulty: questTopic.difficulty });
 	});
 
-	const nextExercise = () => trainer.nextExercise(quest?.done ? undefined : quest?.kind);
+	const nextExercise = () => trainer.nextExercise(quest?.done ? undefined : questTopic?.kind);
 
 	let exercise = $state.raw(untrack(nextExercise));
 	let times = $derived(progress.times[settings.difficulty]);
@@ -92,28 +98,29 @@
 
 	function recordResult(correct: boolean, time: number) {
 		const { kind, difficulty } = exercise;
-		const before = trainer.topic(kind, difficulty).tier;
-		trainer.record(exercise, correct, trackTime ? time : undefined);
-		const after = trainer.topic(kind, difficulty).tier;
+		const tracked = trackTime ? time : undefined;
+		const before = trainer.topic(kind, difficulty);
+		trainer.record(exercise, correct, tracked);
+		const quick = correct && tracked !== undefined && tracked <= targetTime(definition, exercise);
 		celebrate(
 			finishExercise(
-				definition.slug as ToolSlug,
+				{ tool: definition.slug as ToolSlug, kind, difficulty, correct, quick },
 				definition.kinds[kind],
-				{ before, after },
-				topicOf
+				before,
+				trainer.topic(kind, difficulty)
 			)
 		);
 		if (page.params.course) recordVisit(definition.slug, page.params.course);
 	}
 
 	function setDifficulty(difficulty: Difficulty) {
-		questNumber = 0;
+		if (questTopic) questNumber = 0;
 		trainer.updateSettings({ difficulty });
 		exercise = nextExercise();
 	}
 
 	function setKinds(enabled: Kind[]) {
-		questNumber = 0;
+		if (questTopic) questNumber = 0;
 		trainer.updateSettings({ kinds: enabled });
 		if (!enabled.includes(exercise.kind)) exercise = nextExercise();
 	}
@@ -131,7 +138,7 @@
 		{#if quest}
 			<QuestBanner
 				{quest}
-				state={trainer.topic(quest.kind, quest.difficulty)}
+				state={questTopic && trainer.topic(questTopic.kind, questTopic.difficulty)}
 				onstop={() => (questNumber = 0)}
 			/>
 		{/if}

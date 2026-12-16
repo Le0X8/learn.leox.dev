@@ -85,6 +85,12 @@
 	--color-correct: var(--color-lime-600);
 	--color-slow: var(--color-yellow-600);
 	--color-failed: var(--color-red-600);
+	/* Levels of achievements. */
+	--color-bronze: var(--color-amber-700);
+	--color-silver: var(--color-zinc-400);
+	--color-gold: var(--color-yellow-500);
+	--color-platinum: var(--color-cyan-400);
+	--color-diamond: var(--color-violet-600);
 	/* Difficulties: icons only. Hues that can't be mistaken for outcomes. */
 	--color-easy: var(--color-sky-600);
 	--color-medium: var(--color-violet-500);

@@ -1,9 +1,12 @@
 <!--
 	@component
-	Fills up with the exercises of today. The gap marks the minimum goal.
+	Fills up with the exercises of today, in the style the user unlocked. The gap marks the minimum goal.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { RingStyle } from '#lib/achievements.js';
+	import { achievements } from '#lib/achievements.svelte.js';
+	import { ringColors } from '#lib/components/ring-colors.js';
 	import { minimumGoal } from '#lib/habit.js';
 
 	interface Props {
@@ -12,11 +15,16 @@
 		done: boolean;
 		/** Relative to the size of the ring. */
 		strokeWidth?: number;
+		/** The chosen one if it is missing. */
+		look?: RingStyle;
 		class?: string;
 		children?: Snippet;
 	}
 
-	let { count, goal, done, strokeWidth = 9, class: className, children }: Props = $props();
+	let { count, goal, done, strokeWidth = 9, look, class: className, children }: Props = $props();
+
+	const id = $props.id();
+	let colors = $derived(ringColors[look ?? achievements.ring]);
 
 	let radius = $derived((100 - strokeWidth) / 2);
 	let share = $derived(done ? 1 : Math.min(1, count / goal));
@@ -24,7 +32,17 @@
 </script>
 
 <div class={['relative grid shrink-0 place-items-center', className]}>
-	<svg viewBox="0 0 100 100" fill="none" class="absolute inset-0 -rotate-90" aria-hidden="true">
+	<svg
+		viewBox="0 0 100 100"
+		fill="none"
+		class="absolute inset-0 size-full -rotate-90"
+		aria-hidden="true"
+	>
+		<linearGradient id="{id}-colors" x1="0" y1="0" x2="1" y2="1">
+			{#each colors as color, index (color)}
+				<stop offset={colors.length > 1 ? index / (colors.length - 1) : 0} class={color} />
+			{/each}
+		</linearGradient>
 		<circle cx="50" cy="50" r={radius} stroke-width={strokeWidth} class="stroke-border" />
 		<circle
 			cx="50"
@@ -34,7 +52,8 @@
 			pathLength="1"
 			stroke-dasharray="1 1"
 			stroke-dashoffset={1 - share}
-			class="stroke-primary transition-[stroke-dashoffset] duration-700 motion-reduce:transition-none"
+			stroke="url(#{id}-colors)"
+			class="transition-[stroke-dashoffset] duration-700 motion-reduce:transition-none"
 		/>
 		{#if goal > minimumGoal && !done}
 			<line

@@ -7,8 +7,10 @@
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import FlameIcon from '@lucide/svelte/icons/flame';
 	import SnowflakeIcon from '@lucide/svelte/icons/snowflake';
+	import StarIcon from '@lucide/svelte/icons/star';
 	import { resolve } from '$app/paths';
-	import { coursesLinking } from '#lib/catalog/index.js';
+	import { achievements } from '#lib/achievements.svelte.js';
+	import { coursesLinking, tools } from '#lib/catalog/index.js';
 	import DifficultyBadge from '#lib/components/DifficultyBadge.svelte';
 	import GoalRing from '#lib/components/GoalRing.svelte';
 	import { questIcons } from '#lib/components/quest-icons.js';
@@ -17,7 +19,7 @@
 	import { favorites } from '#lib/favorites.svelte.js';
 	import { minimumGoal } from '#lib/habit.js';
 	import { habit } from '#lib/habit.svelte.js';
-	import { questTitles } from '#lib/quests.js';
+	import { questTarget, questTool, questTypes, type Quest } from '#lib/quests.js';
 
 	interface Props {
 		today: number;
@@ -44,10 +46,14 @@
 		return learningDay ? undefined : 'Free day, your streak is safe';
 	});
 
-	const courseOf = (tool: (typeof items)[number]['tool']) => {
-		const courses = coursesLinking(tool);
-		return (courses.find(({ slug }) => favorites.has(slug)) ?? courses[0]).slug;
-	};
+	/** Quests about anything lead to the course, the others to their tool. */
+	function targetOf(quest: Quest) {
+		const tool = questTool(quest);
+		const linking = tool ? coursesLinking(tool) : favorites.courses;
+		return { tool, course: (linking.find(({ slug }) => favorites.has(slug)) ?? linking[0]).slug };
+	}
+
+	let { stars } = $derived(achievements);
 </script>
 
 <Card.Root role="group" aria-label="Daily goal">
@@ -96,28 +102,49 @@
 		</div>
 
 		<div class="min-w-0">
-			<h3 class="text-base font-medium">Quests of the day</h3>
+			<div class="flex items-center justify-between gap-x-4">
+				<h3 class="text-base font-medium">Quests of the day</h3>
+				<a
+					href={resolve('/achievements')}
+					title="Each quest earns a star, and all three earn two more. Stars unlock ring styles."
+					class="flex shrink-0 items-center gap-1 rounded-sm font-medium tabular-nums underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+				>
+					<StarIcon class="size-4 fill-gold text-gold" aria-hidden="true" />
+					{stars}
+					{stars === 1 ? 'star' : 'stars'}
+				</a>
+			</div>
 			{#if items.length}
 				<ol class="mt-3 space-y-2">
-					{#each items as { type, tool, kind, name, difficulty, done }, index (tool + kind + difficulty)}
+					{#each items as quest, index (quest.type)}
+						{@const { type, topic, count, done } = quest}
 						{@const Icon = done ? CircleCheckIcon : questIcons[type]}
+						{@const target = questTarget(type)}
+						{@const { course, tool } = targetOf(quest)}
 						<li class="flex items-start gap-x-2.5">
 							<Icon class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
 							<div class="min-w-0 flex-1">
 								<a
-									href="{resolve('/[course]/[tool]', { course: courseOf(tool), tool })}{done
-										? ''
-										: `?quest=${index + 1}`}"
+									href="{tool
+										? resolve('/[course]/[tool]', { course, tool })
+										: resolve('/[course]', { course })}{tool && !done ? `?quest=${index + 1}` : ''}"
 									class={[
 										'block truncate leading-5 font-medium underline-offset-4 outline-none hover:underline focus-visible:underline',
 										done && 'text-muted-foreground line-through'
 									]}
 								>
-									{questTitles[type]}
+									{questTypes[type].title}
 								</a>
 								<p class="flex h-5 items-center gap-x-2 text-muted-foreground">
-									<span class="truncate">{name}</span>
-									<DifficultyBadge {difficulty} />
+									{#if topic}
+										<span class="truncate">{topic.name}</span>
+										<DifficultyBadge difficulty={topic.difficulty} />
+									{:else if target}
+										<span class="truncate tabular-nums">
+											{quest.tool ? `${tools[quest.tool].title}: ` : ''}{count} of {target.target}
+											{target.unit}
+										</span>
+									{/if}
 									{#if done}<span class="sr-only">Done</span>{/if}
 								</p>
 							</div>
