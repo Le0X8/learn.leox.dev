@@ -9,6 +9,7 @@
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import type { Course } from '#lib/catalog/index.js';
 	import type { CourseProgress } from '#lib/course-progress.js';
+	import { daysForMastery } from '#lib/mastery.js';
 	import { suggestPace } from '#lib/pacing.js';
 	import { currentDay, formatDay, formatLongDay, planDays, toGermanDate } from '#lib/planner.js';
 	import { lastDays, noAttempts, totalAttempts } from '#lib/practice.js';
@@ -30,7 +31,7 @@
 	let attempts = $derived(progress && isLearningDay ? lastDays(progress.days, 1)[0] : noAttempts);
 	let pace = $derived(
 		progress && exam !== undefined
-			? suggestPace(progress.states, learningDays, exam - 1, attempts)
+			? suggestPace(progress.remaining, learningDays, exam - 1, attempts)
 			: undefined
 	);
 
@@ -92,8 +93,12 @@
 					</p>
 					<p class="mt-1 text-muted-foreground">
 						{#if pace.exercises}
-							At least {plural(pace.exercises, 'exercise')} a day, with repetitions, to have everything
-							mastered the day before the exam.
+							At least {plural(pace.exercises, 'exercise')} a day, with repetitions.
+							{#if pace.reachable}
+								This way, everything is mastered the day before the exam.
+							{:else}
+								Mastering a topic takes {daysForMastery} days, so aim for solid.
+							{/if}
 						{:else}
 							Nothing has to be repeated before the exam.
 						{/if}

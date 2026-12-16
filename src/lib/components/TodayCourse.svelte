@@ -24,10 +24,10 @@
 			weakAreas.map((area) => ({ tool, key: `${tool} ${area.name} ${area.difficulty}`, area }))
 		),
 		...progress.open
-			.map(({ tool, weakAreas, solid, total }) => ({
+			.map(({ tool, weakAreas, left }) => ({
 				tool,
 				key: tool,
-				left: total - solid - weakAreas.length
+				left: left - weakAreas.length
 			}))
 			.filter(({ left }) => left > 0)
 	]);

@@ -63,7 +63,7 @@
 	function reason(slug: string) {
 		const exam = examText(slug);
 		if (fallback) {
-			const weak = fallback.progress.areas.weak > 0;
+			const weak = fallback.progress.weak > 0;
 			const why = weak ? 'you struggle with this the most' : 'this has the most left to master';
 			return `Nothing planned: ${why}`;
 		}

@@ -37,11 +37,15 @@ a base path.
   snippets (`visual` for figure/hint/solution, `customField` for own inputs such as the DNS diagram).
 - `src/lib/persisted.svelte.ts`: `Persisted`, reactive localStorage value. Use it for all saved state,
   with keys like `<tool-slug>:settings`. Progress belongs to the tool, not to the course it was opened from.
-- `src/lib/practice.ts`: adaptive practice (rating, weighting, `pickArea`). Every exercise tool should use it
-  so failed areas are repeated until they are solid. Track attempts per area and difficulty.
-  Knowledge fades (the user asked for it, `rateNow`, `addReview`): solid areas are due after 7 days, then they are only in
-  progress, and 28 days later they count as not started. Repeating them in time lengthens the interval, up to 60 days.
-  Only the rating changes; scores and days are never lost.
+- `src/lib/practice.ts`: shared pieces of adaptive practice (recent attempts, review intervals, `pickArea`) and statistics.
+- `src/lib/mastery.ts`: tiers of a topic (exercise kind × difficulty), as the user defined them:
+  - In progress: tried. Solid: every question answered correctly 3 times. Mastered: the whole set answered without a
+    mistake on 3 different days. Exercises with random values count as one question, with 3 exercises as the set.
+  - One mistake makes a mastered topic solid (one more flawless set brings it back); more than 2 of the last 8 put it in progress.
+  - Knowledge fades (`fade`): after the review interval (7 to 60 days, longer with each spaced repetition) one tier is
+    lost, then another one every 28 days. Only tiers change; scores and days are never lost.
+  - Icons and colors are in `components/tiers.ts`: gem, thumbs-up, person-running, circle-question-mark (the user's choice).
+  - Progress of quizzes is stored by the position of the question, so add new questions at the end of a list.
 - `src/lib/planner.ts` (pure, tested) and `src/lib/schedule.svelte.ts` (saved settings): learning days per weekday and one
   exam date per course, set on the course page (`CourseSchedule.svelte`). The home page shows the result above the recent
   tools (`Today.svelte`, `TodayCourse.svelte`). Rules the user asked for:
@@ -53,9 +57,8 @@ a base path.
   - Days without a plan show the course the user struggles with the most (`mostStruggling`).
   - Only bookmarked courses are planned or suggested, and only they can have learning days and an exam date. Removing the bookmark keeps
     the settings. Without a bookmarked course, the "Today" section is hidden.
-- `src/lib/course-progress.ts`: share of mastered topics of a course. A topic is one exercise kind of a tool on one
-  difficulty, and it is mastered when it is rated solid. It is in progress when it was tried but isn't
-  solid (anymore). `CourseMastery.svelte` shows these numbers on the home page and in the overview of the course page (`CourseOverview.svelte`).
+- `src/lib/course-progress.ts`: topics of a course by tier. `CourseMastery.svelte` shows them on the home page and in the
+  overview of the course page (`CourseOverview.svelte`).
 - `src/lib/pacing.ts`: suggested topics and exercises per learning day, so that everything is mastered the day before the
   exam, including repetitions of what fades until then. Shown with the countdowns (days and learning days left) on the
   course page (`ExamCountdown.svelte`) if an exam date is set. The exam day itself doesn't count as a learning day.

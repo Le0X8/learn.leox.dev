@@ -3,14 +3,19 @@ import type { ToolSlug } from './catalog';
 import { courseProgress, mostStruggling } from './course-progress';
 import { noAttempts } from './practice';
 
-const tool = (slug: ToolSlug, solid: number, total: number, weakNames: string[] = []) => ({
+const tool = (slug: ToolSlug, mastered: number, total: number, weakNames: string[] = []) => ({
 	tool: slug,
 	summarize: () => ({
 		counts: noAttempts,
 		streak: 0,
 		weakAreas: weakNames.map((name) => ({ name, difficulty: 'easy' as const })),
-		areas: { solid, inProgress: weakNames.length, total },
-		states: [],
+		tiers: {
+			mastered,
+			solid: 0,
+			progress: weakNames.length,
+			new: total - mastered - weakNames.length
+		},
+		remaining: [],
 		days: { '2027-01-13': { correct: 2, slow: 0, failed: 1, times: [] } }
 	})
 });
@@ -23,7 +28,11 @@ it('counts the areas of all tools and lists the failing ones first', () => {
 			tool('hamming-trainer', 1, 6, ['a', 'b'])
 		]
 	});
-	expect(progress.areas).toEqual({ solid: 8, inProgress: 2, weak: 2, total: 21 });
+	expect(progress).toMatchObject({
+		tiers: { mastered: 8, solid: 0, progress: 2, new: 11 },
+		total: 21,
+		weak: 2
+	});
 	expect(progress.mastered).toBe(38);
 	expect(progress.days['2027-01-13']).toMatchObject({ correct: 6, failed: 3 });
 	expect(progress.open.map(({ tool }) => tool)).toEqual(['hamming-trainer', 'cidr-trainer']);

@@ -18,7 +18,10 @@
 	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
-	import { median, recentLimit, totalAttempts } from '#lib/practice.js';
+	import { tierStyles } from '#lib/components/tiers.js';
+	import { daysForMastery, isWeak, roundsDone, roundsForSolid, runToday } from '#lib/mastery.js';
+	import { currentDay } from '#lib/planner.js';
+	import { median, totalAttempts } from '#lib/practice.js';
 	import { recordVisit } from '#lib/recents.svelte.js';
 	import { formatDuration } from '#lib/stopwatch.js';
 	import ExerciseCard from './ExerciseCard.svelte';
@@ -42,13 +45,25 @@
 	let settings = $derived(trainer.settings);
 	let progress = $derived(trainer.progress);
 
-	const ratings = {
-		weak: { label: 'Needs practice', variant: 'destructive' },
-		solid: { label: 'Solid', variant: 'default' },
-		due: { label: 'Repeat', variant: 'secondary' },
-		forgotten: { label: 'Start again', variant: 'outline' },
-		unrated: { label: 'Not rated yet', variant: 'outline' }
+	const tierVariants = {
+		mastered: 'default',
+		solid: 'secondary',
+		progress: 'outline',
+		new: 'outline'
 	} as const;
+
+	/** What to do for the next tier. */
+	function nextStep({ topic, set, tier }: ReturnType<typeof trainer.topic>) {
+		if (tier === 'mastered') return 'Repeat it now and then to keep it';
+		if (tier !== 'solid')
+			return `${roundsDone(topic, set)} of ${roundsForSolid * set.questions} correct answers for solid`;
+		const today = currentDay();
+		const days = `day ${topic.flawlessDays.length} of ${daysForMastery} done`;
+		return topic.flawlessDays.includes(today)
+			? `Flawless set: ${days}, continue tomorrow`
+			: `Flawless set: ${runToday(topic, today).length} of ${set.size} today, ${days}`;
+	}
+
 	let exercise = $state.raw(untrack(() => trainer.nextExercise()));
 	let times = $derived(progress.times[settings.difficulty]);
 	let summary = $derived(trainer.summarize());
@@ -137,9 +152,10 @@
 		<Field.Set class="gap-4">
 			<Field.Legend>Exercises</Field.Legend>
 			<Field.Description class="font-serif text-base">
-				Weak areas come up more often until you rarely fail them. Ratings use your last {recentLimit}
-				first attempts on {settings.difficulty}; counts include all difficulties. Solid areas have
-				to be repeated after a week, and less often each time you do.
+				Topics you fail come up more often. Answer every question correctly {roundsForSolid} times to
+				make a topic solid, and complete its set without a mistake on {daysForMastery} different days
+				to master it. Without practice, topics lose their tier again. Tiers are for {settings.difficulty};
+				counts include all difficulties.
 				{#if trackTime}
 					An answer is slow if it is correct but over the target time, which grows with the
 					difficulty. Times are the median of your recent correct first attempts.
@@ -150,7 +166,8 @@
 					{@const score = progress.scores[kind]}
 					{@const enabled = settings.kinds.includes(kind)}
 					{@const time = median(times[kind])}
-					{@const rating = ratings[trainer.rating(kind, settings.difficulty)]}
+					{@const state = trainer.topic(kind, settings.difficulty)}
+					{@const { label, Icon, title } = tierStyles[state.tier]}
 					<li>
 						<Field.Field orientation="horizontal">
 							<Checkbox
@@ -163,7 +180,12 @@
 								<div
 									class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-sm tabular-nums"
 								>
-									<Badge variant={rating.variant}>{rating.label}</Badge>
+									<span class="flex flex-wrap gap-1">
+										<Badge variant={tierVariants[state.tier]} {title}><Icon /> {label}</Badge>
+										{#if isWeak(state.topic)}
+											<Badge variant="destructive">Needs practice</Badge>
+										{/if}
+									</span>
 									{#if totalAttempts(score)}
 										<span class="flex items-center gap-1 text-muted-foreground">
 											<CheckIcon class="size-3.5 text-correct" aria-hidden="true" />
@@ -182,6 +204,7 @@
 										</span>
 									{/if}
 								</div>
+								<p class="text-sm text-muted-foreground tabular-nums">{nextStep(state)}</p>
 							</Field.Content>
 						</Field.Field>
 					</li>

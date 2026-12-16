@@ -30,7 +30,7 @@
 	const shownWeakAreas = 3;
 	let hiddenWeakAreas = $derived((summary?.weakAreas.length ?? 0) - shownWeakAreas);
 
-	function metricsOf({ counts, days, streak, areas }: PracticeSummary) {
+	function metricsOf({ counts, days, streak, tiers, remaining }: PracticeSummary) {
 		const attempts = totalAttempts(counts);
 		return [
 			{ label: 'Accuracy', title: 'First attempts that were correct', value: accuracy(counts) },
@@ -39,9 +39,9 @@
 			{ label: 'Streak', title: 'Correct first attempts in a row', value: streak },
 			{ label: 'Day streak', title: 'Days in a row with practice', value: dayStreak(days) },
 			{
-				label: 'Solid areas',
-				title: 'Exercise types you rarely fail, counted per difficulty',
-				value: `${areas.solid}/${areas.total}`
+				label: 'Mastered',
+				title: 'Topics: exercise types, counted per difficulty',
+				value: `${tiers.mastered}/${remaining.length}`
 			}
 		];
 	}

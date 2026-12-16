@@ -1,21 +1,16 @@
+import type { Remaining } from './mastery';
 import { addReview, type Counts, type Review, totalAttempts } from './practice';
 
-/** What is left to do for one area. */
-export interface AreaState {
-	/** Correct attempts until it is solid again; 0 if it is. */
-	missing: number;
-	/** Missing if it was never tried. */
-	review?: Review;
-}
-
 export interface Pace {
-	/** Areas to master per learning day. */
+	/** Topics to practice per learning day. Each one comes up on several days until it is mastered. */
 	topics: number;
 	/** Exercises per learning day if all answers are correct, including repetitions. */
 	exercises: number;
+	/** False if there aren't enough days left to master everything. */
+	reachable: boolean;
 }
 
-/** Repetitions until `goal` if each one happens on the last day before the area fades. */
+/** Repetitions until `goal` if each one happens on the last day before the topic fades. */
 function repetitions(review: Review, goal: number): number {
 	let count = 0;
 	for (let { day, interval } = review; day + interval < goal; count++)
@@ -24,26 +19,33 @@ function repetitions(review: Review, goal: number): number {
 }
 
 /**
- * How much to do on each learning day, so that every area is solid on the day `goal`. Assumes that
- * new areas are spread evenly over the learning days; those mastered early have to be repeated.
+ * How much to do on each learning day, so that every topic is mastered on the day `goal`. Assumes
+ * that new topics are spread evenly over the learning days; those mastered early have to be repeated.
  */
 export function suggestPace(
-	areas: readonly AreaState[],
+	topics: readonly Remaining[],
 	learningDays: readonly number[],
 	goal: number,
 	/** Attempts that were already made today, if it is a learning day. Keeps the goal of the day stable. */
 	today: Counts
 ): Pace | undefined {
-	if (!learningDays.length) return undefined;
-	const open = areas.filter(({ missing }) => missing > 0);
-	const perDay = (count: number) => Math.ceil(count / learningDays.length);
+	const count = learningDays.length;
+	if (!count) return undefined;
+	const open = topics.filter(({ days }) => days > 0);
 
 	let exercises = totalAttempts(today);
-	for (const { missing, review } of areas)
-		if (!missing && review) exercises += repetitions(review, goal);
-	for (const [index, { missing, review }] of open.entries()) {
-		const day = learningDays[Math.floor((index * learningDays.length) / open.length)];
-		exercises += missing + repetitions(addReview(review, true, day), goal);
+	let sessions = 0;
+	for (const { days, review } of topics)
+		if (!days && review) exercises += repetitions(review, goal);
+	for (const [index, { answers, days, review }] of open.entries()) {
+		const start = Math.floor((index * count) / open.length);
+		const mastered = learningDays[Math.min(count - 1, start + days - 1)];
+		exercises += answers + repetitions(addReview(review, true, mastered), goal);
+		sessions += days;
 	}
-	return { topics: perDay(open.length), exercises: perDay(exercises) };
+	return {
+		topics: Math.min(open.length, Math.ceil(sessions / count)),
+		exercises: Math.ceil(exercises / count),
+		reachable: open.every(({ days }) => days <= count)
+	};
 }

@@ -1,4 +1,4 @@
-import type { AreaState } from './pacing';
+import type { Remaining, Tier } from './mastery';
 import type { Difficulty } from './trainer/exercise';
 
 /**
@@ -51,27 +51,19 @@ export interface WeakArea {
 export interface PracticeSummary {
 	counts: Counts;
 	streak: number;
-	/** Areas rated weak, the most failed first. */
+	/** Areas with many recent mistakes, the most failed first. */
 	weakAreas: WeakArea[];
-	/** In progress means tried, but not (or no longer) solid. Includes the weak areas, not the forgotten ones. */
-	areas: { solid: number; inProgress: number; total: number };
-	/** All areas, to calculate how much is left to do. */
-	states: AreaState[];
+	/** How many topics are on which tier. */
+	tiers: Record<Tier, number>;
+	/** What is left to do for each topic. */
+	remaining: Remaining[];
 	days: Days;
 	/** Median of recent correct first attempts in milliseconds, if any were timed. */
 	medianTime?: number;
 }
 
-export type Rating = 'unrated' | 'weak' | 'solid';
-
 /** Only this many attempts count, so old failures don't haunt an area forever. */
 export const recentLimit = 8;
-
-/** Highest share of recent failures that still counts as solid (1 of 5 to 8). */
-const toleratedFailures = 0.2;
-
-/** Failure-free attempts needed before an area is trusted. */
-const minAttempts = 3;
 
 export function addAttempt(recent: Recent, correct: boolean): Recent {
 	return [...recent, correct].slice(-recentLimit);
@@ -86,30 +78,18 @@ export function failureRate(recent: Recent): number {
 	return recent.length ? recent.filter((correct) => !correct).length / recent.length : 0;
 }
 
-export function rate(recent: Recent): Rating {
-	if (failureRate(recent) > toleratedFailures) return 'weak';
-	return recent.length < minAttempts ? 'unrated' : 'solid';
-}
-
-/** Correct attempts in a row until the area is solid. */
-export function attemptsUntilSolid(recent: Recent): number {
-	let count = 0;
-	for (let next = recent; rate(next) !== 'solid'; next = addAttempt(next, true)) count++;
-	return count;
-}
-
-/** When an area was practiced last, and how long it stays solid from then on. Both in days. */
+/** When an area was practiced last, and how long it keeps its tier from then on. Both in days. */
 export interface Review {
 	/** As in `planner.ts`. */
 	day: number;
 	interval: number;
 }
 
-/** A solid area is due for repetition after a week at first, and after two months at the latest. */
+/** Knowledge lasts a week at first, and two months at most. */
 export const firstInterval = 7;
 export const maxInterval = 60;
 
-/** Days without practice until an area that isn't solid (anymore) counts as not started. */
+/** After that, another tier is lost every four weeks without practice. See `mastery.ts`. */
 export const forgottenAfter = 28;
 
 /**
@@ -129,25 +109,6 @@ export function parseReview(stored: unknown): Review | undefined {
 		day: day as number,
 		interval: Math.min(maxInterval, Math.max(firstInterval, interval as number))
 	};
-}
-
-/** Solid areas become due, and everything is forgotten in the end. The attempts stay stored. */
-export function rateNow(
-	recent: Recent,
-	review: Review | undefined,
-	today: number
-): Rating | 'due' | 'forgotten' {
-	const rating = rate(recent);
-	if (!recent.length || !review) return rating;
-	const overdue = today - review.day - (rating === 'solid' ? review.interval : 0);
-	if (overdue > forgottenAfter) return 'forgotten';
-	return rating === 'solid' && overdue > 0 ? 'due' : rating;
-}
-
-/** Relative chance of being asked: solid 1, weak from about 3 up to 8, anything else 3. */
-export function weight(recent: Recent, rating: ReturnType<typeof rateNow> = rate(recent)): number {
-	if (rating === 'weak') return 2 + 6 * failureRate(recent);
-	return rating === 'solid' ? 1 : 3;
 }
 
 /** Picks an area at random, favouring the ones that need practice. */

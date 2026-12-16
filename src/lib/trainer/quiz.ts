@@ -1,8 +1,10 @@
 import {
+	int,
 	pick,
 	shuffle,
 	type Difficulty,
 	type Field,
+	type Generator,
 	type Rng,
 	type TrainerDefinition
 } from './exercise';
@@ -34,21 +36,6 @@ type AnyQuestion = Question | MultipleQuestion;
 /** Questions with random values are functions. */
 export type QuestionSource = AnyQuestion | ((rng: Rng) => AnyQuestion);
 
-/** Deals all questions in random order before any of them comes up again. */
-function createDeck(sources: readonly QuestionSource[]) {
-	let remaining: QuestionSource[] = [];
-	let last: QuestionSource | undefined;
-	return (rng: Rng): AnyQuestion => {
-		if (!remaining.length) {
-			remaining = shuffle(rng, sources);
-			// Questions are taken from the end.
-			if (remaining.at(-1) === last) remaining.reverse();
-		}
-		last = remaining.pop()!;
-		return typeof last === 'function' ? last(rng) : last;
-	};
-}
-
 function answerField(rng: Rng, question: AnyQuestion): Field {
 	const field = { id: 'answer', label: 'Answer' };
 	if ('answer' in question) {
@@ -60,25 +47,33 @@ function answerField(rng: Rng, question: AnyQuestion): Field {
 	return { ...field, format, answer: format.normalize(correct.join('\n'))! };
 }
 
+/** Progress is stored by position, so add new questions at the end of a list. */
 export function quizGenerators<Kind extends string>(
 	questions: Record<Kind, Record<Difficulty, readonly QuestionSource[]>>
 ): TrainerDefinition<Kind, never>['generators'] {
 	const generatorFor = (pools: Record<Difficulty, readonly QuestionSource[]>) => {
-		const decks = {
-			easy: createDeck(pools.easy),
-			medium: createDeck(pools.medium),
-			hard: createDeck(pools.hard)
-		};
-		return (rng: Rng, difficulty: Difficulty) => {
-			const question = decks[difficulty](rng);
+		const generator: Generator<Kind, never> = (
+			rng,
+			difficulty,
+			questionIndex = int(rng, 0, pools[difficulty].length - 1)
+		) => {
+			const source = pools[difficulty][questionIndex];
+			const question = typeof source === 'function' ? source(rng) : source;
 			const { text, code, why } = question;
 			return {
+				questionIndex,
 				question: text,
 				code,
 				fields: [answerField(rng, question)],
 				explanation: [why]
 			};
 		};
+		generator.questions = {
+			easy: pools.easy.length,
+			medium: pools.medium.length,
+			hard: pools.hard.length
+		};
+		return generator;
 	};
 	return Object.fromEntries(
 		Object.entries<Record<Difficulty, readonly QuestionSource[]>>(questions).map(

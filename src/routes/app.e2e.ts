@@ -48,7 +48,7 @@ test('CIDR trainer: wrong answer, retry, next', async ({ page }) => {
 	await answer.fill('abc');
 	await answer.press('Enter');
 	await expect(page.getByText('Enter a prefix length from /0 to /32.')).toBeVisible();
-	await expect(score).toContainText('Not rated yet');
+	await expect(score).toContainText('Not started');
 
 	await answer.fill('/1');
 	await answer.press('Enter');
@@ -552,35 +552,75 @@ test('tall exercises start at the question on phones', async ({ page }) => {
 	await expect(question).toBeInViewport();
 });
 
-test('mastered topics have to be repeated', async ({ page }) => {
-	await bookmarkRvs(page);
-	await page.clock.setFixedTime(new Date(2027, 0, 6, 10));
+test('topics are mastered with flawless sets on three days, and fade without practice', async ({
+	page
+}) => {
+	// Only one kind, saved by a version without tiers.
 	await page.addInitScript(() => {
-		if (localStorage.getItem('zzl:hamming-trainer:progress')) return;
+		if (localStorage.getItem('zzl:cidr-trainer:progress')) return;
 		localStorage.setItem(
-			'zzl:hamming-trainer:progress',
+			'zzl:cidr-trainer:progress',
 			JSON.stringify({
-				scores: { encode: { correct: 3, slow: 0, failed: 0 } },
-				recent: { easy: { encode: [true, true, true] } },
-				days: { '2027-01-06': { correct: 3, slow: 0, failed: 0, times: [] } }
+				scores: { 'prefix-to-mask': { correct: 2, slow: 0, failed: 0 } },
+				recent: { easy: { 'prefix-to-mask': [true, true] } },
+				days: { '2027-01-05': { correct: 2, slow: 0, failed: 0, times: [] } }
 			})
 		);
 	});
-	const overview = page.getByRole('region', { name: 'Progress' });
-	await page.goto('/rvs');
-	await expect(overview).toContainText(/Mastered\s*1\s.*In progress\s*0\s/s);
+	const overview = page.getByRole('region', { name: 'Progress', exact: true });
+	const sidebar = page.getByRole('complementary', { name: 'Settings and progress' });
+	const item = sidebar.getByRole('listitem').filter({ hasText: 'Prefix → subnet mask' });
 
-	await page.clock.setFixedTime(new Date(2027, 0, 14, 10));
+	const answer = async (correct: boolean) => {
+		const prefix = Number((await page.locator('form').innerText()).match(/\/(\d+)/)![1]);
+		const mask = [0, 8, 16, 24].map((start) => {
+			const ones = Math.min(8, Math.max(0, prefix - start));
+			return 256 - 2 ** (8 - ones);
+		});
+		const field = page.locator('form input');
+		await field.fill(
+			correct ? mask.join('.') : mask.join('.') === '255.0.0.0' ? '255.255.0.0' : '255.0.0.0'
+		);
+		await field.press('Enter');
+		if (!correct) await page.getByRole('button', { name: 'Show solution' }).click();
+		await page.getByRole('button', { name: 'Next exercise' }).click();
+	};
+
+	await page.clock.setFixedTime(new Date(2027, 0, 6, 10));
+	await page.goto('/rvs/cidr-trainer');
+	await expect(item).toContainText('In progress');
+	await expect(item).toContainText('2 of 3 correct answers for solid');
+	const others = sidebar.getByRole('listitem').filter({ hasNotText: 'Prefix → subnet mask' });
+	for (const other of await others.all()) await other.getByRole('checkbox').click();
+
+	for (let i = 0; i < 3; i++) await answer(true);
+	await expect(item).toContainText('Solid');
+	await expect(item).toContainText('day 1 of 3 done, continue tomorrow');
+	await page.clock.setFixedTime(new Date(2027, 0, 7, 10));
 	await page.reload();
-	await expect(overview).toContainText(/Mastered\s*0\s.*In progress\s*1\s/s);
-	await page.goto('/rvs/hamming-trainer');
-	await expect(page.getByText('Repeat', { exact: true })).toBeVisible();
+	for (let i = 0; i < 3; i++) await answer(true);
+	await expect(item).toContainText('day 2 of 3 done, continue tomorrow');
+	await page.clock.setFixedTime(new Date(2027, 0, 8, 10));
+	await page.reload();
+	await answer(true);
+	await expect(item).toContainText('Flawless set: 1 of 3 today');
+	for (let i = 0; i < 2; i++) await answer(true);
+	await expect(item).toContainText('Mastered');
+	await answer(false);
+	await expect(item).toContainText('Solid');
+	for (let i = 0; i < 3; i++) await answer(true);
+	await expect(item).toContainText('Mastered');
 
-	await page.clock.setFixedTime(new Date(2027, 2, 14, 10));
 	await page.goto('/rvs');
-	await expect(overview).toContainText(/Mastered\s*0\s.*In progress\s*0\s/s);
+	await expect(overview).toContainText(/Mastered\s*1\s.*Solid\s*0\s.*In progress\s*0\s/s);
+	await page.clock.setFixedTime(new Date(2027, 0, 20, 10));
+	await page.reload();
+	await expect(overview).toContainText(/Mastered\s*0\s.*Solid\s*1\s.*In progress\s*0\s/s);
+	await page.clock.setFixedTime(new Date(2027, 5, 20, 10));
+	await page.reload();
+	await expect(overview).toContainText(/Solid\s*0\s.*In progress\s*0\s.*Not started\s*216\s/s);
 	// The attempts themselves are never lost.
-	await expect(overview).toContainText(/Attempts\s*3/);
+	await expect(overview).toContainText(/Attempts\s*15/);
 });
 
 test('the dice open a tool of the course of today', async ({ page }) => {
@@ -607,12 +647,12 @@ test('an exam date starts a countdown with a suggested pace', async ({ page }) =
 	// Training from 11 to 24 January
 	await expect(countdown).toContainText(/14\s*learning days left/);
 	await expect(countdown).toContainText('Next learning day: Monday, 11. January 2027');
-	// 216 topics in 14 days
-	await expect(countdown).toContainText('16 topics per learning day');
+	// 216 topics on 3 days each, in 14 days
+	await expect(countdown).toContainText('47 topics per learning day');
 
 	await page.getByRole('button', { name: 'Wednesday' }).click();
 	await expect(countdown).toContainText(/15\s*learning days left\s*including today/);
-	await expect(countdown).toContainText('15 topics per learning day');
+	await expect(countdown).toContainText('44 topics per learning day');
 	await expect(countdown).toContainText(/Today: 0 of \d+ exercises done/);
 
 	await page.clock.setFixedTime(new Date(2027, 0, 25, 8));

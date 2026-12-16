@@ -9,14 +9,12 @@ const question = (text: string): Question => ({
 	why: 'because'
 });
 
-it('asks every question once before repeating any, and never twice in a row', () => {
+it('asks the given question, and knows how many there are', () => {
 	const pool = ['1', '2', '3', '4'].map(question);
-	const { topic } = quizGenerators({ topic: { easy: pool, medium: pool, hard: pool } });
-	const asked = Array.from({ length: 400 }, () => topic(Math.random, 'easy').question);
-	for (let start = 0; start < asked.length; start += 4)
-		expect(new Set(asked.slice(start, start + 4)).size).toBe(4);
-	for (let index = 1; index < asked.length; index++)
-		expect(asked[index]).not.toBe(asked[index - 1]);
+	const { topic } = quizGenerators({ topic: { easy: pool, medium: pool, hard: pool.slice(1) } });
+	expect(topic.questions).toEqual({ easy: 4, medium: 4, hard: 3 });
+	expect(topic(Math.random, 'easy', 2)).toMatchObject({ question: '3', questionIndex: 2 });
+	expect(topic(Math.random, 'hard', 2)).toMatchObject({ question: '4', questionIndex: 2 });
 });
 
 it('only accepts exactly the correct options of a multiple choice question', () => {

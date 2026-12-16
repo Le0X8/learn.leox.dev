@@ -7,7 +7,7 @@
 	let stats = $derived([
 		{ label: 'Accuracy', value: accuracy(summary.counts) },
 		{ label: 'Attempts', value: attempts },
-		{ label: 'Solid areas', value: `${summary.areas.solid}/${summary.areas.total}` }
+		{ label: 'Mastered', value: `${summary.tiers.mastered}/${summary.remaining.length}` }
 	]);
 </script>
 

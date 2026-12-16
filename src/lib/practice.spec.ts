@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-	addAttempt,
 	addReview,
 	addToDay,
-	attemptsUntilSolid,
 	dayStreak,
 	firstInterval,
-	forgottenAfter,
 	lastDays,
 	maxInterval,
 	median,
@@ -14,75 +11,10 @@ import {
 	parseRecent,
 	parseReview,
 	pickArea,
-	rate,
-	rateNow,
-	recentLimit,
-	weight,
-	type Recent
+	recentLimit
 } from './practice';
 
-const attempts = (pattern: string): Recent => [...pattern].map((char) => char === '+');
-
-describe('rating', () => {
-	it.each([
-		['', 'unrated'],
-		['++', 'unrated'],
-		['+++', 'solid'],
-		['-', 'weak'],
-		['-+++', 'weak'],
-		['-++++', 'solid'],
-		['+++++++-', 'solid'],
-		['++++++--', 'weak']
-	])('rates "%s" as %s', (pattern, expected) => {
-		expect(rate(attempts(pattern))).toBe(expected);
-	});
-
-	it('recovers from a fully failed history', () => {
-		let recent = attempts('-'.repeat(recentLimit));
-		for (let i = 0; i < recentLimit - 1; i++) {
-			expect(rate(recent)).toBe('weak');
-			recent = addAttempt(recent, true);
-		}
-		expect(rate(recent)).toBe('solid');
-		expect(recent).toHaveLength(recentLimit);
-	});
-
-	it.each([
-		['', 3],
-		['++', 1],
-		['+++', 0],
-		['-', 4],
-		['-'.repeat(recentLimit), 7]
-	])('counts the attempts until "%s" is solid', (pattern, expected) => {
-		expect(attemptsUntilSolid(attempts(pattern))).toBe(expected);
-	});
-
-	it('weighs every weak area above unrated, and unrated above solid', () => {
-		expect(weight(attempts('++++++--'))).toBeGreaterThan(weight([]));
-		expect(weight([])).toBeGreaterThan(weight(attempts('+++')));
-		expect(weight(attempts('--'))).toBeGreaterThan(weight(attempts('+-')));
-	});
-});
-
 describe('repetition', () => {
-	const solid = attempts('+++');
-
-	it('lets solid areas become due and then forgotten', () => {
-		const review = { day: 100, interval: 7 };
-		expect(rateNow(solid, review, 107)).toBe('solid');
-		expect(rateNow(solid, review, 108)).toBe('due');
-		expect(rateNow(solid, review, 107 + forgottenAfter)).toBe('due');
-		expect(rateNow(solid, review, 108 + forgottenAfter)).toBe('forgotten');
-	});
-
-	it('forgets areas in progress, but not how untried ones are rated', () => {
-		const review = { day: 100, interval: 7 };
-		expect(rateNow(attempts('--'), review, 100 + forgottenAfter)).toBe('weak');
-		expect(rateNow(attempts('--'), review, 101 + forgottenAfter)).toBe('forgotten');
-		expect(rateNow([], undefined, 500)).toBe('unrated');
-		expect(rateNow(solid, undefined, 500)).toBe('solid');
-	});
-
 	it('lasts longer with every spaced repetition', () => {
 		let review = addReview(undefined, true, 100);
 		expect(review).toEqual({ day: 100, interval: firstInterval });
@@ -95,10 +27,6 @@ describe('repetition', () => {
 		expect(addReview(review, false, 110)).toEqual({ day: 110, interval: firstInterval });
 	});
 
-	it('asks for due areas more often than for solid ones', () => {
-		expect(weight(solid, 'due')).toBeGreaterThan(weight(solid, 'solid'));
-	});
-
 	it('drops invalid stored values', () => {
 		for (const value of [undefined, null, 'x', {}, { day: 1.5, interval: 7 }, { day: 3 }])
 			expect(parseReview(value)).toBeUndefined();
@@ -107,7 +35,7 @@ describe('repetition', () => {
 });
 
 describe('pickArea', () => {
-	const history = { weak: attempts('--------'), solid: attempts('++++++++') };
+	const weights = { weak: 8, solid: 1 };
 	const areas = ['solid', 'weak'] as const;
 
 	it('picks in proportion to the weights', () => {
@@ -115,7 +43,7 @@ describe('pickArea', () => {
 		const picks = Array.from({ length: steps }, (_, i) =>
 			pickArea(
 				areas,
-				(area) => weight(history[area]),
+				(area) => weights[area],
 				() => i / steps
 			)
 		);

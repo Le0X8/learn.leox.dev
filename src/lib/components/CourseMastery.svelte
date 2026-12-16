@@ -1,45 +1,27 @@
 <!--
 	@component
-	How many topics of a course are mastered, in progress and not started. Without `progress`, a
+	How many topics of a course are on which tier. Without `progress`, a
 	skeleton of the same size.
 -->
 <script lang="ts">
 	import type { CourseProgress } from '#lib/course-progress.js';
+	import { tiers } from '#lib/mastery.js';
+	import { tierStyles } from '#lib/components/tiers.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 
 	let { progress }: { progress?: CourseProgress } = $props();
 
-	let parts = $derived.by(() => {
-		const { solid, inProgress, total } = progress?.areas ?? { solid: 0, inProgress: 0, total: 0 };
-		return [
-			{
-				label: 'Mastered',
-				count: solid,
-				fill: 'bg-primary',
-				title: 'Rated solid, and not due for repetition'
-			},
-			{
-				label: 'In progress',
-				count: inProgress,
-				fill: 'bg-primary/40',
-				title: 'Not mastered yet, or due for repetition'
-			},
-			{
-				label: 'Not started',
-				count: total - solid - inProgress,
-				fill: 'bg-border',
-				title: 'Never tried, or not for a long time'
-			}
-		];
-	});
+	let parts = $derived(
+		tiers.map((tier) => ({ ...tierStyles[tier], count: progress?.tiers[tier] ?? 0 }))
+	);
 	/** Rounded down like the headline, but never 0% for something. */
 	const percent = (count: number) => {
-		const share = (count / (progress?.areas.total || 1)) * 100;
+		const share = (count / (progress?.total || 1)) * 100;
 		return share > 0 && share < 1 ? '<1%' : `${Math.floor(share)}%`;
 	};
 </script>
 
-<div>
+<div class="@container">
 	<div class="flex h-8 items-baseline justify-between gap-x-4">
 		{#if progress}
 			<p>
@@ -49,7 +31,7 @@
 				class="text-sm text-muted-foreground"
 				title="Every exercise type counts once per difficulty"
 			>
-				{progress.areas.total} topics
+				{progress.total} topics
 			</p>
 		{:else}
 			<Skeleton class="h-6 w-32" />
@@ -66,11 +48,11 @@
 		{#if !progress}<Skeleton class="h-full w-full" />{/if}
 	</div>
 
-	<dl class="mt-3 flex justify-between gap-x-2 whitespace-nowrap sm:grid sm:grid-cols-3">
-		{#each parts as { label, count, fill, title } (label)}
+	<dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 whitespace-nowrap @[26rem]:grid-cols-4">
+		{#each parts as { label, Icon, count, color, title } (label)}
 			<div {title}>
 				<dt class="flex items-center gap-1.5 text-sm text-muted-foreground">
-					<span class={['size-2.5 shrink-0 rounded-full', fill]} aria-hidden="true"></span>
+					<Icon class={['size-4 shrink-0', color]} aria-hidden="true" />
 					{label}
 				</dt>
 				<dd class="flex h-6 items-baseline gap-x-1.5 tabular-nums">

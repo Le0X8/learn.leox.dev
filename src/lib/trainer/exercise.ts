@@ -1,5 +1,7 @@
 /** Building blocks for exercise tools: what an exercise is, and how answers are checked. */
 
+import { randomSet, type QuestionSet } from '#lib/mastery.js';
+
 export const levels = ['easy', 'medium', 'hard'] as const;
 export type Difficulty = (typeof levels)[number];
 
@@ -51,6 +53,8 @@ export interface ExerciseTable {
 export interface Exercise<Kind extends string = string, Visual = unknown> {
 	kind: Kind;
 	difficulty: Difficulty;
+	/** Which one of a fixed list of questions this is. Missing for exercises with random values. */
+	questionIndex?: number;
 	question: string;
 	/** Values the question refers to, shown large. */
 	given?: string[];
@@ -116,19 +120,38 @@ export interface TrainerDefinition<Kind extends string = string, Visual = unknow
 	difficulties: Record<Difficulty, string>;
 	/** Seconds a correct answer may take on easy before it counts as slow; includes typing. */
 	targetSeconds: Record<Kind, number>;
-	generators: Record<
-		Kind,
-		(rng: Rng, difficulty: Difficulty) => Omit<Exercise<Kind, Visual>, 'kind' | 'difficulty'>
-	>;
+	generators: Record<Kind, Generator<Kind, Visual>>;
+}
+
+export interface Generator<Kind extends string = string, Visual = unknown> {
+	(
+		rng: Rng,
+		difficulty: Difficulty,
+		/** For fixed questions: which one to ask. Any if it is missing. */
+		questionIndex?: number
+	): Omit<Exercise<Kind, Visual>, 'kind' | 'difficulty'>;
+	/** Number of questions, if there is a fixed list of them. */
+	questions?: Record<Difficulty, number>;
+}
+
+/** The questions that have to be known to master a topic. */
+export function setOf<Kind extends string, Visual>(
+	{ generators }: Pick<TrainerDefinition<Kind, Visual>, 'generators'>,
+	kind: Kind,
+	difficulty: Difficulty
+): QuestionSet {
+	const questions = generators[kind].questions?.[difficulty];
+	return questions ? { questions, size: questions } : randomSet;
 }
 
 export function generate<Kind extends string, Visual>(
 	definition: TrainerDefinition<Kind, Visual>,
 	kind: Kind,
 	difficulty: Difficulty,
-	rng: Rng = Math.random
+	rng: Rng = Math.random,
+	questionIndex?: number
 ): Exercise<Kind, Visual> {
-	return { kind, difficulty, ...definition.generators[kind](rng, difficulty) };
+	return { kind, difficulty, ...definition.generators[kind](rng, difficulty, questionIndex) };
 }
 
 const targetFactor: Record<Difficulty, number> = { easy: 1, medium: 1.5, hard: 2 };

@@ -1,10 +1,20 @@
 import { Persisted } from '#lib/persisted.svelte.js';
 import {
-	addAttempt,
-	addReview,
+	answer,
+	chooseQuestion,
+	fade,
+	isWeak,
+	parseTopic,
+	remaining,
+	tierOf,
+	weight,
+	type QuestionSet,
+	type Tier,
+	type Topic
+} from '#lib/mastery.js';
+import {
 	addTime,
 	addToDay,
-	attemptsUntilSolid,
 	countAttempt,
 	failureRate,
 	median,
@@ -14,20 +24,17 @@ import {
 	firstInterval,
 	parseTimes,
 	pickArea,
-	rateNow,
 	sumCounts,
 	type Counts,
 	type Days,
 	type Outcome,
-	type PracticeSummary,
-	type Recent,
-	type Review,
-	weight
+	type PracticeSummary
 } from '#lib/practice.js';
 import { currentDay, parseDay } from '#lib/planner.js';
 import {
 	generate,
 	levels,
+	setOf,
 	targetTime,
 	type Difficulty,
 	type Exercise,
@@ -44,10 +51,8 @@ interface Progress<Kind extends string> {
 	streak: number;
 	/** All-time first attempts, across difficulties. */
 	scores: Record<Kind, Counts>;
-	/** Basis for adaptive practice. Per difficulty: being solid on easy says little about hard. */
-	recent: Record<Difficulty, Record<Kind, Recent>>;
-	/** Areas without attempts have none. */
-	reviews: Record<Difficulty, Record<Kind, Review | undefined>>;
+	/** Per difficulty: knowing a topic on easy says little about hard. As of the last attempt. */
+	topics: Record<Difficulty, Record<Kind, Topic>>;
 	/** Durations of recent correct first attempts, recorded while time tracking is on. */
 	times: Record<Difficulty, Record<Kind, readonly number[]>>;
 	days: Days;
@@ -78,6 +83,7 @@ export class TrainerState<Kind extends string, Visual> {
 	readonly allKinds: Kind[];
 	readonly #settings: Persisted<Settings<Kind> & { known: Kind[] }>;
 	readonly #progress: Persisted<Progress<Kind>>;
+	#last: Exercise<Kind, Visual> | undefined;
 
 	constructor(definition: TrainerDefinition<Kind, Visual>) {
 		this.definition = definition;
@@ -102,47 +108,49 @@ export class TrainerState<Kind extends string, Visual> {
 		this.#settings.current = { ...this.#settings.current, ...changes };
 	}
 
-	/** Takes into account how long ago the area was practiced. */
-	rating(kind: Kind, difficulty: Difficulty) {
-		const { recent, reviews } = this.progress;
-		return rateNow(recent[difficulty][kind], reviews[difficulty][kind], currentDay());
+	/** The topic as it is known today, after fading. */
+	topic(kind: Kind, difficulty: Difficulty): { topic: Topic; set: QuestionSet; tier: Tier } {
+		const set = setOf(this.definition, kind, difficulty);
+		const topic = fade(this.progress.topics[difficulty][kind], set, currentDay());
+		return { topic, set, tier: tierOf(topic, set) };
 	}
 
 	nextExercise(): Exercise<Kind, Visual> {
 		const { kinds, difficulty } = this.settings;
-		const recent = this.progress.recent[difficulty];
-		return generate(
-			this.definition,
-			pickArea(kinds, (kind) => weight(recent[kind], this.rating(kind, difficulty))),
-			difficulty
-		);
+		const today = currentDay();
+		const kind = pickArea(kinds, (kind) => {
+			const { topic, set } = this.topic(kind, difficulty);
+			return weight(topic, set, today);
+		});
+		const { topic, set } = this.topic(kind, difficulty);
+		const last = this.#last?.kind === kind ? this.#last.questionIndex : undefined;
+		const question = chooseQuestion(topic, set, today, last);
+		this.#last = generate(this.definition, kind, difficulty, Math.random, question);
+		return this.#last;
 	}
 
 	record(
-		{ kind, difficulty }: Pick<Exercise<Kind>, 'kind' | 'difficulty'>,
+		{
+			kind,
+			difficulty,
+			questionIndex = 0
+		}: Pick<Exercise, 'difficulty' | 'questionIndex'> & { kind: Kind },
 		correct: boolean,
 		/** Milliseconds, if time tracking is on. */
 		time?: number
 	) {
-		const { streak, scores, recent, reviews, times, days } = this.progress;
+		const { streak, scores, topics, times, days } = this.progress;
 		const slow = time !== undefined && time > targetTime(this.definition, { kind, difficulty });
 		const outcome: Outcome = !correct ? 'failed' : slow ? 'slow' : 'correct';
-		const attempts = recent[difficulty];
-		// Old attempts say nothing about what was forgotten. The scores keep them.
-		const known = this.rating(kind, difficulty) === 'forgotten' ? [] : attempts[kind];
-		const lastReview = known.length ? reviews[difficulty][kind] : undefined;
+		const { topic, set } = this.topic(kind, difficulty);
 		this.#progress.current = {
 			streak: correct ? streak + 1 : 0,
 			scores: { ...scores, [kind]: countAttempt(scores[kind], outcome) },
-			recent: {
-				...recent,
-				[difficulty]: { ...attempts, [kind]: addAttempt(known, correct) }
-			},
-			reviews: {
-				...reviews,
+			topics: {
+				...topics,
 				[difficulty]: {
-					...reviews[difficulty],
-					[kind]: addReview(lastReview, correct, currentDay())
+					...topics[difficulty],
+					[kind]: answer(topic, set, questionIndex, correct, currentDay())
 				}
 			},
 			times:
@@ -160,35 +168,29 @@ export class TrainerState<Kind extends string, Visual> {
 	}
 
 	summarize(): PracticeSummary {
-		const { streak, scores, recent, reviews, times, days } = this.progress;
+		const { streak, scores, times, days } = this.progress;
 		const areas = levels.flatMap((difficulty) =>
 			this.allKinds.map((kind) => ({
 				name: this.definition.kinds[kind],
 				difficulty,
-				recent: recent[difficulty][kind],
-				review: reviews[difficulty][kind],
-				rating: this.rating(kind, difficulty)
+				...this.topic(kind, difficulty)
 			}))
 		);
+		const count = (tier: Tier) => areas.filter((area) => area.tier === tier).length;
 		return {
 			counts: sumCounts(Object.values(scores)),
 			streak,
 			weakAreas: areas
-				.filter((area) => area.rating === 'weak')
-				.sort((a, b) => failureRate(b.recent) - failureRate(a.recent))
+				.filter(({ topic }) => isWeak(topic))
+				.sort((a, b) => failureRate(b.topic.recent) - failureRate(a.topic.recent))
 				.map(({ name, difficulty }) => ({ name, difficulty })),
-			areas: {
-				solid: areas.filter((area) => area.rating === 'solid').length,
-				inProgress: areas.filter(
-					({ recent, rating }) => recent.length && rating !== 'solid' && rating !== 'forgotten'
-				).length,
-				total: areas.length
+			tiers: {
+				mastered: count('mastered'),
+				solid: count('solid'),
+				progress: count('progress'),
+				new: count('new')
 			},
-			states: areas.map(({ recent, review, rating }) => {
-				if (rating === 'forgotten') return { missing: attemptsUntilSolid([]) };
-				// One correct answer is enough to refresh a solid area.
-				return { missing: rating === 'due' ? 1 : attemptsUntilSolid(recent), review };
-			}),
+			remaining: areas.map(({ topic, set }) => remaining(topic, set, currentDay())),
 			days,
 			medianTime: median(Object.values<readonly number[]>(times[this.settings.difficulty]).flat())
 		};
@@ -214,7 +216,7 @@ export class TrainerState<Kind extends string, Visual> {
 	}
 
 	#parseProgress(stored: unknown): Progress<Kind> {
-		const { streak, scores, recent, reviews, times, days: storedDays } = asRecord(stored);
+		const { streak, scores, topics, times, days: storedDays, ...older } = asRecord(stored);
 		const days = parseDays(storedDays);
 		// Older versions didn't store when an area was practiced, so it counts as the tool's last day.
 		const lastDay = parseDay(Object.keys(days).at(-1) ?? '') ?? currentDay();
@@ -223,18 +225,17 @@ export class TrainerState<Kind extends string, Visual> {
 		return {
 			streak: asCount(streak),
 			scores: this.#byKind((kind) => parseCounts(asRecord(scores)[kind])),
-			recent: byDifficulty((difficulty) =>
-				this.#byKind((kind) => parseRecent(entry(recent, difficulty, kind)))
-			),
-			reviews: byDifficulty((difficulty) =>
-				this.#byKind((kind) =>
-					parseRecent(entry(recent, difficulty, kind)).length
-						? (parseReview(entry(reviews, difficulty, kind)) ?? {
-								day: lastDay,
-								interval: firstInterval
-							})
-						: undefined
-				)
+			topics: byDifficulty((difficulty) =>
+				this.#byKind((kind) => {
+					const topic = asRecord(entry(topics, difficulty, kind));
+					// Older versions stored these two on their own, and the oldest one no reviews at all.
+					const recent = parseRecent(topic.recent ?? entry(older.recent, difficulty, kind));
+					const review = parseReview(topic.review ?? entry(older.reviews, difficulty, kind)) ?? {
+						day: lastDay,
+						interval: firstInterval
+					};
+					return parseTopic(topic, setOf(this.definition, kind, difficulty), recent, review);
+				})
 			),
 			times: byDifficulty((difficulty) =>
 				this.#byKind((kind) => parseTimes(entry(times, difficulty, kind)))
