@@ -1,4 +1,6 @@
 <script lang="ts">
+	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
+	import { resolve } from '$app/paths';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { Switch } from '#lib/components/ui/switch/index.js';
 	import { saved } from '#lib/persisted.svelte.js';
@@ -15,6 +17,13 @@
 	<title>{data.title} · {data.course.short}</title>
 </svelte:head>
 
+<a
+	href={resolve('/[course]', { course: data.course.slug })}
+	class="mb-2 flex w-fit items-center gap-1.5 rounded-sm text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+>
+	<ArrowLeftIcon class="size-4 shrink-0" aria-hidden="true" />
+	<span>Back to <span lang="de">{data.course.title}</span></span>
+</a>
 <div class="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
 	<h1 class="text-2xl font-semibold tracking-tight text-balance">{data.title}</h1>
 	<div class="flex items-center gap-2">

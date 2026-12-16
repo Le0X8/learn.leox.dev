@@ -76,17 +76,18 @@
 				{#each days as { day, courses, exams } (day)}
 					<li
 						aria-current={day === today ? 'date' : undefined}
-						class={[
-							'flex flex-wrap content-start items-center justify-center gap-x-1.5 rounded-md border px-1 py-1.5',
-							day === today && 'border-primary'
-						]}
+						class="group flex flex-wrap content-start items-center justify-center gap-x-1.5 rounded-md border px-1 py-1.5"
 					>
-						<span class="w-full text-muted-foreground lg:w-auto">
+						<span
+							class="w-full text-muted-foreground group-aria-[current=date]:font-medium group-aria-[current=date]:text-primary lg:w-auto"
+						>
 							{formatDay(day, { weekday: 'short' })}
 							<span class="hidden sm:inline">{formatDay(day, { day: 'numeric' })}</span>
 						</span>
 						{#each courses as slug (slug)}
-							<span class="flex flex-wrap items-center justify-center gap-x-1 font-medium">
+							<span
+								class="flex flex-wrap items-center justify-center gap-x-1 group-aria-[current=date]:font-bold"
+							>
 								{shortName(slug)}
 								{#if exams.includes(slug)}
 									<GraduationCapIcon class="size-4 shrink-0 text-primary" aria-label="Exam" />

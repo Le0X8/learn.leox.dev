@@ -1,6 +1,7 @@
 <script lang="ts">
 	import './layout.css';
 	import { onMount } from 'svelte';
+	import HouseIcon from '@lucide/svelte/icons/house';
 	import StarIcon from '@lucide/svelte/icons/star';
 	import { ModeWatcher } from 'mode-watcher';
 	import { resolve } from '$app/paths';
@@ -27,6 +28,11 @@
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
+{#snippet home()}
+	<HouseIcon class="size-4 shrink-0" aria-hidden="true" />
+	<span class="truncate">{page.url.host}</span>
+{/snippet}
+
 <!-- Follows the system's light or dark mode unless the user picks one with ModeMenu. -->
 <ModeWatcher />
 <Toaster />
@@ -41,12 +47,14 @@
 						<Breadcrumb.Link
 							href={resolve('/')}
 							aria-label="All courses"
-							class="truncate px-1 py-1.5"
+							class="flex min-w-0 items-center gap-1.5 px-1 py-1.5"
 						>
-							{page.url.host}
+							{@render home()}
 						</Breadcrumb.Link>
 					{:else}
-						<Breadcrumb.Page class="truncate px-1 py-1.5">{page.url.host}</Breadcrumb.Page>
+						<Breadcrumb.Page class="flex min-w-0 items-center gap-1.5 px-1 py-1.5">
+							{@render home()}
+						</Breadcrumb.Page>
 					{/if}
 				</Breadcrumb.Item>
 				{#if course}

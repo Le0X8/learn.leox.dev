@@ -486,7 +486,7 @@ test('today lists failed topics first', async ({ page }) => {
 test('course pages sum up the progress of all tools', async ({ page }) => {
 	await page.goto('/rvs/hamming-trainer');
 	await page.getByRole('button', { name: 'Show solution' }).click();
-	await page.getByRole('link', { name: 'rvs', exact: true }).click();
+	await page.getByRole('link', { name: 'Back to Rechnernetze und verteilte Systeme' }).click();
 	const overview = page.getByRole('region', { name: 'Progress' });
 	await expect(overview).toContainText(/In progress\s*1\s*\(<1%\)/);
 	await expect(overview).toContainText(/Attempts\s*1/);
