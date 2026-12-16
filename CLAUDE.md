@@ -39,18 +39,23 @@ a base path.
   with keys like `<tool-slug>:settings`. Progress belongs to the tool, not to the course it was opened from.
 - `src/lib/practice.ts`: adaptive practice (rating, weighting, `pickArea`). Every exercise tool should use it
   so failed areas are repeated until they are solid. Track attempts per area and difficulty.
+  Knowledge fades (the user asked for it, `rateNow`, `addReview`): solid areas are due after 7 days, then they are only in
+  progress, and 28 days later they count as not started. Repeating them in time lengthens the interval, up to 60 days.
+  Only the rating changes; scores and days are never lost.
 - `src/lib/planner.ts` (pure, tested) and `src/lib/schedule.svelte.ts` (saved settings): learning days per weekday and one
   exam date per course, set on the course page (`CourseSchedule.svelte`). The home page shows the result above the recent
   tools (`Today.svelte`, `TodayCourse.svelte`). Rules the user asked for:
   - The two weeks before an exam replace all learning days. The exam day and the day before always belong to its course.
   - With several exams close together, courses take turns in blocks of 2 to 3 days, never daily. The plan depends only on
     the dates, so it doesn't change while it is being followed.
+  - The day bar always starts on Monday. The calendar button next to it adds the three following weeks.
+  - The dice open a random tool of today's courses that isn't mastered yet.
   - Days without a plan show the course the user struggles with the most (`mostStruggling`).
   - Only bookmarked courses are planned or suggested, and only they can have learning days and an exam date. Removing the bookmark keeps
     the settings. Without a bookmarked course, the "Today" section is hidden.
 - `src/lib/course-progress.ts`: share of mastered topics of a course. A topic is one exercise kind of a tool on one
   difficulty, and it is mastered when it is rated solid. It is in progress when it was tried but isn't
-  solid. `CourseMastery.svelte` shows these numbers on the home page and in the overview of the course page (`CourseOverview.svelte`).
+  solid (anymore). `CourseMastery.svelte` shows these numbers on the home page and in the overview of the course page (`CourseOverview.svelte`).
 - `src/lib/recents.svelte.ts`: recently used tools, shown as a card slider (`RecentTools.svelte`) on the home page. Tools with scores
   register `loadProgress` in `tools.ts`, a module exporting `summarize()`, so their card and their entry on the course page (`ToolStats.svelte`) show metrics.
   `DailyChart` overlays the median time line on the attempt columns at the user's request; the line has its own

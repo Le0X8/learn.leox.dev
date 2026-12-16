@@ -52,7 +52,7 @@ export interface PracticeSummary {
 	streak: number;
 	/** Areas rated weak, the most failed first. */
 	weakAreas: WeakArea[];
-	/** In progress means tried, but not (or no longer) rated solid. Includes the weak areas. */
+	/** In progress means tried, but not (or no longer) solid. Includes the weak areas, not the forgotten ones. */
 	areas: { solid: number; inProgress: number; total: number };
 	days: Days;
 	/** Median of recent correct first attempts in milliseconds, if any were timed. */
@@ -88,20 +88,65 @@ export function rate(recent: Recent): Rating {
 	return recent.length < minAttempts ? 'unrated' : 'solid';
 }
 
-/** Relative chance of being asked: solid 1, unrated 3, weak from about 3 up to 8. */
-export function weight(recent: Recent): number {
+/** When an area was practiced last, and how long it stays solid from then on. Both in days. */
+export interface Review {
+	/** As in `planner.ts`. */
+	day: number;
+	interval: number;
+}
+
+/** A solid area is due for repetition after a week at first, and after two months at the latest. */
+export const firstInterval = 7;
+export const maxInterval = 60;
+
+/** Days without practice until an area that isn't solid (anymore) counts as not started. */
+export const forgottenAfter = 28;
+
+/**
+ * Spaced repetition: the interval grows by twice the time the knowledge has lasted, so practicing
+ * a lot on one day doesn't help, and repeating an area right when it is due triples it.
+ */
+export function addReview(last: Review | undefined, correct: boolean, today: number): Review {
+	if (!last || !correct) return { day: today, interval: firstInterval };
+	const lasted = Math.min(Math.max(0, today - last.day), last.interval);
+	return { day: today, interval: Math.min(maxInterval, last.interval + 2 * lasted) };
+}
+
+export function parseReview(stored: unknown): Review | undefined {
+	const { day, interval } = (stored ?? {}) as Partial<Record<keyof Review, unknown>>;
+	if (!Number.isSafeInteger(day) || !Number.isSafeInteger(interval)) return undefined;
+	return {
+		day: day as number,
+		interval: Math.min(maxInterval, Math.max(firstInterval, interval as number))
+	};
+}
+
+/** Solid areas become due, and everything is forgotten in the end. The attempts stay stored. */
+export function rateNow(
+	recent: Recent,
+	review: Review | undefined,
+	today: number
+): Rating | 'due' | 'forgotten' {
 	const rating = rate(recent);
+	if (!recent.length || !review) return rating;
+	const overdue = today - review.day - (rating === 'solid' ? review.interval : 0);
+	if (overdue > forgottenAfter) return 'forgotten';
+	return rating === 'solid' && overdue > 0 ? 'due' : rating;
+}
+
+/** Relative chance of being asked: solid 1, weak from about 3 up to 8, anything else 3. */
+export function weight(recent: Recent, rating: ReturnType<typeof rateNow> = rate(recent)): number {
 	if (rating === 'weak') return 2 + 6 * failureRate(recent);
-	return rating === 'unrated' ? 3 : 1;
+	return rating === 'solid' ? 1 : 3;
 }
 
 /** Picks an area at random, favouring the ones that need practice. */
 export function pickArea<T>(
 	areas: readonly T[],
-	recentOf: (area: T) => Recent,
+	weightOf: (area: T) => number,
 	rng: () => number = Math.random
 ): T {
-	const weights = areas.map((area) => weight(recentOf(area)));
+	const weights = areas.map(weightOf);
 	let remaining = rng() * weights.reduce((sum, value) => sum + value, 0);
 	const index = weights.findIndex((value) => (remaining -= value) < 0);
 	return areas.at(index)!;

@@ -3,7 +3,10 @@
 	Slider with the recently used tools: swipe, drag, or use the arrow buttons.
 -->
 <script lang="ts">
+	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
+	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import RecentToolCard from '#lib/components/RecentToolCard.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Carousel from '#lib/components/ui/carousel/index.js';
 	import type { CarouselAPI } from '#lib/components/ui/carousel/context.js';
 	import type { PracticeSummary } from '#lib/practice.js';
@@ -11,15 +14,17 @@
 
 	let { visits }: { visits: (Visit & { summarize?: () => PracticeSummary })[] } = $props();
 
+	let api = $state.raw<CarouselAPI>();
 	let canScroll = $state.raw({ back: false, forward: false });
 
-	/** The component only updates its buttons when scrolling, not when the width changes. */
-	function watch(api: CarouselAPI | undefined) {
-		if (!api) return;
+	/** The carousel's own buttons are round, and don't update when the width changes. */
+	function watch(carousel: CarouselAPI | undefined) {
+		api = carousel;
+		if (!carousel) return;
 		const update = () => {
-			canScroll = { back: api.canScrollPrev(), forward: api.canScrollNext() };
+			canScroll = { back: carousel.canScrollPrev(), forward: carousel.canScrollNext() };
 		};
-		api.on('select', update).on('reInit', update);
+		carousel.on('select', update).on('reInit', update);
 		update();
 	}
 </script>
@@ -35,8 +40,24 @@
 		<h2 id="recent" class="text-2xl font-semibold tracking-tight">Recently used</h2>
 		{#if canScroll.back || canScroll.forward}
 			<div class="flex gap-2">
-				<Carousel.Previous class="static my-0" disabled={!canScroll.back} />
-				<Carousel.Next class="static my-0" disabled={!canScroll.forward} />
+				<Button
+					variant="outline"
+					size="icon"
+					aria-label="Previous slide"
+					disabled={!canScroll.back}
+					onclick={() => api?.scrollPrev()}
+				>
+					<ChevronLeftIcon />
+				</Button>
+				<Button
+					variant="outline"
+					size="icon"
+					aria-label="Next slide"
+					disabled={!canScroll.forward}
+					onclick={() => api?.scrollNext()}
+				>
+					<ChevronRightIcon />
+				</Button>
 			</div>
 		{/if}
 	</div>

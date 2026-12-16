@@ -14,7 +14,7 @@
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import { favorites } from '#lib/favorites.svelte.js';
-	import { dayNumber, formatLongDay, intensiveDays, parseDay } from '#lib/planner.js';
+	import { currentDay, formatLongDay, intensiveDays, parseDay } from '#lib/planner.js';
 	import { saved } from '#lib/persisted.svelte.js';
 	import { schedule } from '#lib/schedule.svelte.js';
 
@@ -29,7 +29,7 @@
 	let examNote = $derived.by(() => {
 		const day = exam && parseDay(exam);
 		if (!day) return 'Replaces the learning days with intensive training in the two weeks before.';
-		const today = dayNumber(new Date());
+		const today = currentDay();
 		if (day < today) return 'This exam is over. Enter the next date when you know it.';
 		const start = day - intensiveDays;
 		return start > today

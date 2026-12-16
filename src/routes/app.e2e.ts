@@ -427,18 +427,23 @@ test('learning days and exams decide what is up today', async ({ page }) => {
 
 	await page.goto('/rvs');
 	await expect(page.getByRole('button', { name: 'Wednesday' })).toBeHidden();
-	await page.getByRole('button', { name: 'Bookmark RvS' }).click();
+	const scheduleBox = page.getByRole('region', { name: 'Schedule' });
+	await scheduleBox.getByRole('button', { name: 'Bookmark RvS' }).click();
 	await page.getByRole('link', { name: 'All courses' }).click();
 	await expect(today).toContainText('Wednesday, 06. January 2027');
 	await expect(today).toContainText('Nothing planned');
 	await expect(today).toContainText(/0% mastered/);
-	await expect(today.getByRole('list', { name: 'Next days' })).toBeHidden();
+	await expect(today.getByRole('list', { name: 'Planned days' })).toBeHidden();
 
 	await today.getByRole('link', { name: 'Rechnernetze und verteilte Systeme' }).click();
 	await page.getByRole('button', { name: 'Wednesday' }).click();
 	await page.getByRole('link', { name: 'All courses' }).click();
 	await expect(today).toContainText('Learning day');
-	const days = today.getByRole('list', { name: 'Next days' }).locator('> li');
+	const days = today.getByRole('list', { name: 'Planned days' }).locator('> li');
+	// Monday to Sunday, not starting today
+	await expect(days).toHaveCount(7);
+	await expect(days.first()).toContainText(/Monday\s*4/);
+	await expect(days.nth(2)).toHaveAttribute('aria-current', 'date');
 	await expect(days.filter({ hasText: 'RvS' })).toHaveCount(1);
 
 	await page.goto('/rvs');
@@ -454,12 +459,20 @@ test('learning days and exams decide what is up today', async ({ page }) => {
 	).toBeVisible();
 	await page.goto('/');
 	await expect(today).toContainText('Learning day · Exam in 19 days');
-	await expect(days.filter({ hasText: 'RvS' })).toHaveCount(3);
+	const moreWeeks = page.getByRole('button', { name: 'Show the next weeks' });
+	await moreWeeks.click();
+	await expect(days).toHaveCount(28);
+	// Two learning days, and the training from 11 to 25 January
+	await expect(days.filter({ hasText: 'RvS' })).toHaveCount(17);
+	await moreWeeks.click();
+	await expect(days).toHaveCount(7);
 
 	await page.clock.setFixedTime(new Date(2027, 0, 24, 10));
 	await page.reload();
 	await expect(today).toContainText('Exam tomorrow');
-	await expect(days.nth(1).getByLabel('Exam')).toBeVisible();
+	// It is Sunday, so the exam is in the next week.
+	await moreWeeks.click();
+	await expect(days.nth(7).getByLabel('Exam')).toBeVisible();
 
 	await page.goto('/rvs');
 	await page.getByRole('button', { name: 'Open calendar' }).click();
@@ -537,4 +550,43 @@ test('tall exercises start at the question on phones', async ({ page }) => {
 	await page.getByRole('button', { name: 'Next exercise' }).click();
 	await expect(page.locator('form input').first()).toBeFocused();
 	await expect(question).toBeInViewport();
+});
+
+test('mastered topics have to be repeated', async ({ page }) => {
+	await bookmarkRvs(page);
+	await page.clock.setFixedTime(new Date(2027, 0, 6, 10));
+	await page.addInitScript(() => {
+		if (localStorage.getItem('zzl:hamming-trainer:progress')) return;
+		localStorage.setItem(
+			'zzl:hamming-trainer:progress',
+			JSON.stringify({
+				scores: { encode: { correct: 3, slow: 0, failed: 0 } },
+				recent: { easy: { encode: [true, true, true] } },
+				days: { '2027-01-06': { correct: 3, slow: 0, failed: 0, times: [] } }
+			})
+		);
+	});
+	const overview = page.getByRole('region', { name: 'Progress' });
+	await page.goto('/rvs');
+	await expect(overview).toContainText(/Mastered\s*1\s.*In progress\s*0\s/s);
+
+	await page.clock.setFixedTime(new Date(2027, 0, 14, 10));
+	await page.reload();
+	await expect(overview).toContainText(/Mastered\s*0\s.*In progress\s*1\s/s);
+	await page.goto('/rvs/hamming-trainer');
+	await expect(page.getByText('Repeat', { exact: true })).toBeVisible();
+
+	await page.clock.setFixedTime(new Date(2027, 2, 14, 10));
+	await page.goto('/rvs');
+	await expect(overview).toContainText(/Mastered\s*0\s.*In progress\s*0\s/s);
+	// The attempts themselves are never lost.
+	await expect(overview).toContainText(/Attempts\s*3/);
+});
+
+test('the dice open a tool of the course of today', async ({ page }) => {
+	await bookmarkRvs(page);
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Open a random tool' }).click();
+	await expect(page).toHaveURL(/\/rvs\/[a-z-]+$/);
+	await expect(page.getByRole('button', { name: 'Check' })).toBeVisible();
 });

@@ -1,6 +1,7 @@
 import { Persisted } from '#lib/persisted.svelte.js';
 import {
 	addAttempt,
+	addReview,
 	addTime,
 	addToDay,
 	countAttempt,
@@ -8,16 +9,21 @@ import {
 	median,
 	parseDays,
 	parseRecent,
+	parseReview,
+	firstInterval,
 	parseTimes,
 	pickArea,
-	rate,
+	rateNow,
 	sumCounts,
 	type Counts,
 	type Days,
 	type Outcome,
 	type PracticeSummary,
-	type Recent
+	type Recent,
+	type Review,
+	weight
 } from '#lib/practice.js';
+import { currentDay, parseDay } from '#lib/planner.js';
 import {
 	generate,
 	levels,
@@ -39,6 +45,8 @@ interface Progress<Kind extends string> {
 	scores: Record<Kind, Counts>;
 	/** Basis for adaptive practice. Per difficulty: being solid on easy says little about hard. */
 	recent: Record<Difficulty, Record<Kind, Recent>>;
+	/** Areas without attempts have none. */
+	reviews: Record<Difficulty, Record<Kind, Review | undefined>>;
 	/** Durations of recent correct first attempts, recorded while time tracking is on. */
 	times: Record<Difficulty, Record<Kind, readonly number[]>>;
 	days: Days;
@@ -93,12 +101,18 @@ export class TrainerState<Kind extends string, Visual> {
 		this.#settings.current = { ...this.#settings.current, ...changes };
 	}
 
+	/** Takes into account how long ago the area was practiced. */
+	rating(kind: Kind, difficulty: Difficulty) {
+		const { recent, reviews } = this.progress;
+		return rateNow(recent[difficulty][kind], reviews[difficulty][kind], currentDay());
+	}
+
 	nextExercise(): Exercise<Kind, Visual> {
 		const { kinds, difficulty } = this.settings;
 		const recent = this.progress.recent[difficulty];
 		return generate(
 			this.definition,
-			pickArea(kinds, (kind) => recent[kind]),
+			pickArea(kinds, (kind) => weight(recent[kind], this.rating(kind, difficulty))),
 			difficulty
 		);
 	}
@@ -109,16 +123,26 @@ export class TrainerState<Kind extends string, Visual> {
 		/** Milliseconds, if time tracking is on. */
 		time?: number
 	) {
-		const { streak, scores, recent, times, days } = this.progress;
+		const { streak, scores, recent, reviews, times, days } = this.progress;
 		const slow = time !== undefined && time > targetTime(this.definition, { kind, difficulty });
 		const outcome: Outcome = !correct ? 'failed' : slow ? 'slow' : 'correct';
 		const attempts = recent[difficulty];
+		// Old attempts say nothing about what was forgotten. The scores keep them.
+		const known = this.rating(kind, difficulty) === 'forgotten' ? [] : attempts[kind];
+		const lastReview = known.length ? reviews[difficulty][kind] : undefined;
 		this.#progress.current = {
 			streak: correct ? streak + 1 : 0,
 			scores: { ...scores, [kind]: countAttempt(scores[kind], outcome) },
 			recent: {
 				...recent,
-				[difficulty]: { ...attempts, [kind]: addAttempt(attempts[kind], correct) }
+				[difficulty]: { ...attempts, [kind]: addAttempt(known, correct) }
+			},
+			reviews: {
+				...reviews,
+				[difficulty]: {
+					...reviews[difficulty],
+					[kind]: addReview(lastReview, correct, currentDay())
+				}
 			},
 			times:
 				correct && time !== undefined
@@ -140,20 +164,22 @@ export class TrainerState<Kind extends string, Visual> {
 			this.allKinds.map((kind) => ({
 				name: this.definition.kinds[kind],
 				difficulty,
-				recent: recent[difficulty][kind]
+				recent: recent[difficulty][kind],
+				rating: this.rating(kind, difficulty)
 			}))
 		);
 		return {
 			counts: sumCounts(Object.values(scores)),
 			streak,
 			weakAreas: areas
-				.filter((area) => rate(area.recent) === 'weak')
+				.filter((area) => area.rating === 'weak')
 				.sort((a, b) => failureRate(b.recent) - failureRate(a.recent))
 				.map(({ name, difficulty }) => ({ name, difficulty })),
 			areas: {
-				solid: areas.filter((area) => rate(area.recent) === 'solid').length,
-				inProgress: areas.filter((area) => area.recent.length && rate(area.recent) !== 'solid')
-					.length,
+				solid: areas.filter((area) => area.rating === 'solid').length,
+				inProgress: areas.filter(
+					({ recent, rating }) => recent.length && rating !== 'solid' && rating !== 'forgotten'
+				).length,
 				total: areas.length
 			},
 			days,
@@ -181,7 +207,10 @@ export class TrainerState<Kind extends string, Visual> {
 	}
 
 	#parseProgress(stored: unknown): Progress<Kind> {
-		const { streak, scores, recent, times, days } = asRecord(stored);
+		const { streak, scores, recent, reviews, times, days: storedDays } = asRecord(stored);
+		const days = parseDays(storedDays);
+		// Older versions didn't store when an area was practiced, so it counts as the tool's last day.
+		const lastDay = parseDay(Object.keys(days).at(-1) ?? '') ?? currentDay();
 		const entry = (source: unknown, difficulty: Difficulty, kind: Kind) =>
 			asRecord(asRecord(source)[difficulty])[kind];
 		return {
@@ -190,10 +219,20 @@ export class TrainerState<Kind extends string, Visual> {
 			recent: byDifficulty((difficulty) =>
 				this.#byKind((kind) => parseRecent(entry(recent, difficulty, kind)))
 			),
+			reviews: byDifficulty((difficulty) =>
+				this.#byKind((kind) =>
+					parseRecent(entry(recent, difficulty, kind)).length
+						? (parseReview(entry(reviews, difficulty, kind)) ?? {
+								day: lastDay,
+								interval: firstInterval
+							})
+						: undefined
+				)
+			),
 			times: byDifficulty((difficulty) =>
 				this.#byKind((kind) => parseTimes(entry(times, difficulty, kind)))
 			),
-			days: parseDays(days)
+			days
 		};
 	}
 }

@@ -36,6 +36,8 @@ const msPerDay = 86_400_000;
 export const dayNumber = (date: Date) =>
 	Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / msPerDay;
 
+export const currentDay = () => dayNumber(new Date());
+
 /** For YYYY-MM-DD; undefined if there is no such day. */
 export function parseDay(text: string): number | undefined {
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return undefined;

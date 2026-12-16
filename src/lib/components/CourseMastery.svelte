@@ -12,18 +12,23 @@
 	let parts = $derived.by(() => {
 		const { solid, inProgress, total } = progress?.areas ?? { solid: 0, inProgress: 0, total: 0 };
 		return [
-			{ label: 'Mastered', count: solid, fill: 'bg-primary', title: 'Rated solid' },
+			{
+				label: 'Mastered',
+				count: solid,
+				fill: 'bg-primary',
+				title: 'Rated solid, and not due for repetition'
+			},
 			{
 				label: 'In progress',
 				count: inProgress,
 				fill: 'bg-primary/40',
-				title: 'Tried, but not (or no longer) mastered'
+				title: 'Not mastered yet, or due for repetition'
 			},
 			{
 				label: 'Not started',
 				count: total - solid - inProgress,
 				fill: 'bg-border',
-				title: 'Never tried'
+				title: 'Never tried, or not for a long time'
 			}
 		];
 	});

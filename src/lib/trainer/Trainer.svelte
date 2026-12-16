@@ -18,7 +18,7 @@
 	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
-	import { median, rate, recentLimit, totalAttempts } from '#lib/practice.js';
+	import { median, recentLimit, totalAttempts } from '#lib/practice.js';
 	import { recordVisit } from '#lib/recents.svelte.js';
 	import { formatDuration } from '#lib/stopwatch.js';
 	import ExerciseCard from './ExerciseCard.svelte';
@@ -45,10 +45,11 @@
 	const ratings = {
 		weak: { label: 'Needs practice', variant: 'destructive' },
 		solid: { label: 'Solid', variant: 'default' },
+		due: { label: 'Repeat', variant: 'secondary' },
+		forgotten: { label: 'Start again', variant: 'outline' },
 		unrated: { label: 'Not rated yet', variant: 'outline' }
 	} as const;
 	let exercise = $state.raw(untrack(() => trainer.nextExercise()));
-	let recent = $derived(progress.recent[settings.difficulty]);
 	let times = $derived(progress.times[settings.difficulty]);
 	let summary = $derived(trainer.summarize());
 
@@ -137,7 +138,8 @@
 			<Field.Legend>Exercises</Field.Legend>
 			<Field.Description class="font-serif text-base">
 				Weak areas come up more often until you rarely fail them. Ratings use your last {recentLimit}
-				first attempts on {settings.difficulty}; counts include all difficulties.
+				first attempts on {settings.difficulty}; counts include all difficulties. Solid areas have
+				to be repeated after a week, and less often each time you do.
 				{#if trackTime}
 					An answer is slow if it is correct but over the target time, which grows with the
 					difficulty. Times are the median of your recent correct first attempts.
@@ -148,7 +150,7 @@
 					{@const score = progress.scores[kind]}
 					{@const enabled = settings.kinds.includes(kind)}
 					{@const time = median(times[kind])}
-					{@const rating = ratings[rate(recent[kind])]}
+					{@const rating = ratings[trainer.rating(kind, settings.difficulty)]}
 					<li>
 						<Field.Field orientation="horizontal">
 							<Checkbox
