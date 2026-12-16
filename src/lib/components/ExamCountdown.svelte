@@ -5,6 +5,7 @@
 	the space for the skeleton.
 -->
 <script lang="ts">
+	import GermanTerm from '#lib/components/GermanTerm.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import type { Course } from '#lib/catalog/index.js';
@@ -79,7 +80,7 @@
 			)}
 			<div class="col-span-2">
 				<h2 class="font-medium">
-					Suggested pace <span lang="de" class="font-normal text-muted-foreground">Lerntempo</span>
+					Suggested pace <GermanTerm term="Lerntempo" />
 				</h2>
 				{#if !pace}
 					<p class="mt-1 text-xl font-semibold">Good luck today!</p>

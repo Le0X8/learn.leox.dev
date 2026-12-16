@@ -631,6 +631,13 @@ test('the dice open a tool of the course of today', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'Check' })).toBeVisible();
 });
 
+test('the course page opens a random tool, also without a bookmark', async ({ page }) => {
+	await page.goto('/rvs');
+	await page.getByRole('button', { name: 'Open a random tool' }).click();
+	await expect(page).toHaveURL(/\/rvs\/[a-z-]+$/);
+	await expect(page.getByRole('button', { name: 'Check' })).toBeVisible();
+});
+
 test('an exam date starts a countdown with a suggested pace', async ({ page }) => {
 	await bookmarkRvs(page);
 	// A Wednesday

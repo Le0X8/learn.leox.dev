@@ -53,7 +53,7 @@ a base path.
   - With several exams close together, courses take turns in blocks of 2 to 3 days, never daily. The plan depends only on
     the dates, so it doesn't change while it is being followed.
   - The day bar always starts on Monday. The calendar button next to it adds the three following weeks.
-  - The dice open a random tool of today's courses that isn't mastered yet.
+  - The dice open a random tool of today's courses that isn't mastered yet. On the course page, they choose from that course.
   - Days without a plan show the course the user struggles with the most (`mostStruggling`).
   - Only bookmarked courses are planned or suggested, and only they can have learning days and an exam date. Removing the bookmark keeps
     the settings. Without a bookmarked course, the "Today" section is hidden.
@@ -124,6 +124,7 @@ a base path.
   icons, not for text. Use `bg-slow-striped` next to `bg-correct`: the two hues look alike when color-blind.
 - A difficulty next to a topic is a `DifficultyBadge` (colored icon and name), never text in brackets. Its colors `easy`,
   `medium` and `hard` differ from the outcome colors on purpose.
+- German terms after an English heading or label use `GermanTerm.svelte`, which keeps enough distance (the user's request).
 - Every tool has its own fitting `icon` in `tools.ts`; no generic file icons.
 - Icons: `@lucide/svelte/icons/<name>` (the user asked for lucide-svelte, which is deprecated in favor of it).
 - Confirmations use `ConfirmDialog.svelte`, feedback uses `toast` from `svelte-sonner`.

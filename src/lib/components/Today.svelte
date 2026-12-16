@@ -4,11 +4,9 @@
 -->
 <script lang="ts">
 	import CalendarDaysIcon from '@lucide/svelte/icons/calendar-days';
-	import DicesIcon from '@lucide/svelte/icons/dices';
 	import GraduationCapIcon from '@lucide/svelte/icons/graduation-cap';
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { courses as allCourses } from '#lib/catalog/index.js';
+	import RandomToolButton from '#lib/components/RandomToolButton.svelte';
 	import TodayCourse from '#lib/components/TodayCourse.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { courseProgress, mostStruggling, type CourseSummaries } from '#lib/course-progress.js';
@@ -39,11 +37,6 @@
 			progress.open.map(({ tool }) => ({ course: course.slug, tool }))
 		)
 	);
-
-	function openRandomTool() {
-		const choice = openTools[Math.floor(Math.random() * openTools.length)];
-		return goto(resolve('/[course]/[tool]', choice));
-	}
 
 	let hasSchedule = $derived(
 		schedule.current.exams.some(({ day }) => day >= today) ||
@@ -82,16 +75,7 @@
 				<h2 id="today" class="text-2xl font-semibold tracking-tight">Today</h2>
 				<p class="text-muted-foreground">{formatLongDay(today)}</p>
 			</div>
-			<Button
-				variant="outline"
-				size="icon"
-				aria-label="Open a random tool"
-				title="Random tool that isn't mastered yet"
-				disabled={!openTools.length}
-				onclick={openRandomTool}
-			>
-				<DicesIcon />
-			</Button>
+			<RandomToolButton tools={openTools} />
 		</div>
 
 		<div class="space-y-4">

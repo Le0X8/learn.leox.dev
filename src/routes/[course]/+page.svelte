@@ -6,6 +6,7 @@
 	import CourseSchedule from '#lib/components/CourseSchedule.svelte';
 	import ExamCountdown from '#lib/components/ExamCountdown.svelte';
 	import BookmarkButton from '#lib/components/BookmarkButton.svelte';
+	import RandomToolButton from '#lib/components/RandomToolButton.svelte';
 	import ToolStats from '#lib/components/ToolStats.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import * as Item from '#lib/components/ui/item/index.js';
@@ -17,6 +18,9 @@
 	let { data }: PageProps = $props();
 	let course = $derived(data.course);
 	let progress = $derived(saved.ready ? courseProgress({ tools: data.tools }) : undefined);
+	let openTools = $derived(
+		(progress?.open ?? []).map(({ tool }) => ({ course: course.slug, tool }))
+	);
 	let summarize = $derived(new Map(data.tools.map((entry) => [entry.tool, entry.summarize])));
 </script>
 
@@ -29,7 +33,10 @@
 		<h1 lang="de" class="text-2xl font-semibold tracking-tight text-balance">{course.title}</h1>
 		<p class="mt-1 text-muted-foreground">{course.titleEn}</p>
 	</div>
-	<BookmarkButton {course} />
+	<div class="flex shrink-0 gap-2">
+		<RandomToolButton tools={openTools} />
+		<BookmarkButton {course} />
+	</div>
 </div>
 
 <div class="mt-6 space-y-4">
@@ -40,8 +47,8 @@
 
 {#each course.groups as group (group.slug)}
 	<section class="mt-8" aria-labelledby="group-{group.slug}">
-		<h2 id="group-{group.slug}" class="flex flex-wrap items-center gap-x-2">
-			<FolderOpenIcon class="size-4 text-primary" aria-hidden="true" />
+		<h2 id="group-{group.slug}" class="flex flex-wrap items-center gap-x-3">
+			<FolderOpenIcon class="-mr-1 size-4 text-primary" aria-hidden="true" />
 			<span class="font-mono font-semibold">{group.slug}/</span>
 			<span lang="de" class="text-sm text-muted-foreground">{group.title}</span>
 		</h2>

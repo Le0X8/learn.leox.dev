@@ -9,6 +9,7 @@
 	import type { Course } from '#lib/catalog/index.js';
 	import DateInput from '#lib/components/DateInput.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import GermanTerm from '#lib/components/GermanTerm.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
@@ -60,7 +61,7 @@
 		{:else}
 			<Field.Set class="gap-2">
 				<Field.Legend variant="label" class="mb-2">
-					Learning days <span lang="de" class="font-normal text-muted-foreground">Lerntage</span>
+					Learning days <GermanTerm term="Lerntage" />
 				</Field.Legend>
 				<ToggleGroup.Root
 					type="multiple"
@@ -88,8 +89,8 @@
 			</Field.Set>
 
 			<Field.Field class="gap-2">
-				<Field.Label for="exam-date">
-					Exam date <span lang="de" class="font-normal text-muted-foreground">Klausurtermin</span>
+				<Field.Label for="exam-date" class="gap-1">
+					Exam date <GermanTerm term="Klausurtermin" />
 				</Field.Label>
 				<div class="flex gap-2">
 					<DateInput
