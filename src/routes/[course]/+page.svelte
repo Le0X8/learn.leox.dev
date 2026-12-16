@@ -1,0 +1,92 @@
+<script lang="ts">
+	import FolderOpenIcon from '@lucide/svelte/icons/folder-open';
+	import { resolve } from '$app/paths';
+	import { coursesLinking, tools } from '#lib/catalog/index.js';
+	import CourseOverview from '#lib/components/CourseOverview.svelte';
+	import CourseSchedule from '#lib/components/CourseSchedule.svelte';
+	import FavoriteButton from '#lib/components/FavoriteButton.svelte';
+	import ToolStats from '#lib/components/ToolStats.svelte';
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import * as Item from '#lib/components/ui/item/index.js';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
+	import { courseProgress } from '#lib/course-progress.js';
+	import { saved } from '#lib/persisted.svelte.js';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+	let course = $derived(data.course);
+	let summarize = $derived(new Map(data.tools.map((entry) => [entry.tool, entry.summarize])));
+</script>
+
+<svelte:head>
+	<title>{course.short} · zufaulzumlernen</title>
+</svelte:head>
+
+<div class="flex items-start justify-between gap-4">
+	<div>
+		<h1 lang="de" class="text-2xl font-semibold tracking-tight text-balance">{course.title}</h1>
+		<p class="mt-1 text-muted-foreground">{course.titleEn}</p>
+	</div>
+	<FavoriteButton {course} />
+</div>
+
+<div class="mt-6 space-y-4">
+	<CourseOverview
+		{course}
+		progress={saved.ready ? courseProgress({ tools: data.tools }) : undefined}
+	/>
+	<CourseSchedule {course} />
+</div>
+
+{#each course.groups as group (group.slug)}
+	<section class="mt-8" aria-labelledby="group-{group.slug}">
+		<h2 id="group-{group.slug}" class="flex flex-wrap items-center gap-x-2">
+			<FolderOpenIcon class="size-4 text-primary" aria-hidden="true" />
+			<span class="font-mono font-semibold">{group.slug}/</span>
+			<span lang="de" class="text-sm text-muted-foreground">{group.title}</span>
+		</h2>
+		<Item.Group class="mt-3 gap-2">
+			{#each group.tools as slug (slug)}
+				{@const Icon = tools[slug].icon}
+				{@const summary = summarize.get(slug)?.()}
+				{@const others = coursesLinking(slug).filter((other) => other.slug !== course.slug)}
+				<div role="listitem">
+					<Item.Root variant="outline">
+						{#snippet child({ props })}
+							<a href={resolve('/[course]/[tool]', { course: course.slug, tool: slug })} {...props}>
+								<!-- As tall as the line of the title, to center the icon on it. -->
+								<Item.Media variant="icon" class="h-6 translate-y-0!">
+									<Icon class="text-primary" />
+								</Item.Media>
+								<Item.Content>
+									<Item.Title class="flex-wrap gap-x-3 text-base">
+										<span class="font-mono text-primary">{slug}</span>
+										{tools[slug].title}
+										{#if others.length}
+											<Badge variant="secondary">
+												Also in {others.map((other) => other.short).join(', ')}
+											</Badge>
+										{/if}
+									</Item.Title>
+									<Item.Description class="font-serif text-base">
+										{tools[slug].description}
+									</Item.Description>
+								</Item.Content>
+								{#if summary}
+									<!-- Below the text on phones, aligned with it. -->
+									<Item.Actions class="w-full pl-7.5 sm:w-auto sm:pl-0">
+										{#if saved.ready}
+											<ToolStats {summary} />
+										{:else}
+											<Skeleton class="h-11 w-full sm:w-64" />
+										{/if}
+									</Item.Actions>
+								{/if}
+							</a>
+						{/snippet}
+					</Item.Root>
+				</div>
+			{/each}
+		</Item.Group>
+	</section>
+{/each}

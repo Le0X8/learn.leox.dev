@@ -1,0 +1,86 @@
+<script lang="ts">
+	import FolderIcon from '@lucide/svelte/icons/folder';
+	import { resolve } from '$app/paths';
+	import { courses, courseTools } from '#lib/catalog/index.js';
+	import FavoriteButton from '#lib/components/FavoriteButton.svelte';
+	import HomeSkeleton from '#lib/components/HomeSkeleton.svelte';
+	import RecentTools from '#lib/components/RecentTools.svelte';
+	import Today from '#lib/components/Today.svelte';
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import * as Item from '#lib/components/ui/item/index.js';
+	import { favorites } from '#lib/favorites.svelte.js';
+	import { saved } from '#lib/persisted.svelte.js';
+	import { totalAttempts } from '#lib/practice.js';
+	import { recentTools } from '#lib/recents.svelte.js';
+	import { rememberHeight } from '#lib/reserved-height.js';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+
+	let starred = $derived(data.summaries.filter(({ course }) => favorites.has(course.slug)));
+	let recent = $derived(
+		recentTools()
+			.map((visit) => ({
+				...visit,
+				summarize: data.summaries
+					.flatMap(({ tools }) => tools)
+					.find(({ tool }) => tool === visit.tool)?.summarize
+			}))
+			// Older versions also stored tools that were only opened.
+			.filter(({ summarize }) => !summarize || totalAttempts(summarize().counts) > 0)
+	);
+</script>
+
+<svelte:head>
+	<title>Courses · zufaulzumlernen</title>
+</svelte:head>
+
+<h1 class="sr-only">zufaulzumlernen</h1>
+
+{#if !saved.ready}
+	<HomeSkeleton />
+{:else}
+	{#if starred.length}
+		<div class="mb-10" {@attach rememberHeight('today')}><Today summaries={starred} /></div>
+	{/if}
+	{#if recent.length}
+		<div class="mb-10" {@attach rememberHeight('recent')}><RecentTools visits={recent} /></div>
+	{/if}
+{/if}
+
+<h2 class="text-2xl font-semibold tracking-tight">Courses</h2>
+<p class="mt-1 text-muted-foreground">
+	Star a course to pin it to the top bar and to plan when to learn it.
+</p>
+
+<Item.Group class="mt-4 gap-2">
+	{#each courses as course (course.slug)}
+		{@const count = courseTools(course).length}
+		<Item.Root
+			variant="outline"
+			role="listitem"
+			class="relative flex-nowrap hover:bg-muted/50 has-[a:focus-visible]:ring-3 has-[a:focus-visible]:ring-ring/50"
+		>
+			<Item.Media variant="icon" class="h-6 translate-y-0!">
+				<FolderIcon class="text-primary" />
+			</Item.Media>
+			<Item.Content>
+				<Item.Title class="text-base">
+					<!-- The link covers the whole row; the star sits above it. -->
+					<a
+						href={resolve('/[course]', { course: course.slug })}
+						class="flex flex-wrap gap-x-3 outline-none after:absolute after:inset-0"
+					>
+						<span class="font-mono text-primary">{course.slug}/</span>
+						<span lang="de">{course.title}</span>
+					</a>
+				</Item.Title>
+				<Item.Description>{course.titleEn}</Item.Description>
+			</Item.Content>
+			<Item.Actions>
+				<Badge variant="secondary">{count} {count === 1 ? 'tool' : 'tools'}</Badge>
+				<div class="relative z-10"><FavoriteButton {course} /></div>
+			</Item.Actions>
+		</Item.Root>
+	{/each}
+</Item.Group>

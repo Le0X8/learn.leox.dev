@@ -1,0 +1,525 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/** Saved as known, so the kinds a test leaves out stay disabled. */
+const allCidrKinds = [
+	'prefix-to-mask',
+	'mask-to-prefix',
+	'host-count',
+	'network-info',
+	'address-range',
+	'membership',
+	'fit-hosts',
+	'split',
+	'allocate',
+	'aggregate'
+];
+
+test('courses can be starred for quick access', async ({ page }) => {
+	await page.goto('/');
+	const favorites = page.getByRole('navigation', { name: 'Favorite courses' });
+	await expect(page.getByRole('link', { name: /rvs\// })).toBeVisible();
+	await expect(favorites).toBeHidden();
+
+	await page.getByRole('button', { name: 'Favorite RvS' }).click();
+	await page.reload();
+	await favorites.getByRole('link', { name: 'RvS' }).click();
+	await expect(page).toHaveURL('/rvs');
+
+	await page.getByRole('button', { name: 'Favorite RvS' }).click();
+	await expect(favorites).toBeHidden();
+});
+
+test('CIDR trainer: wrong answer, retry, next', async ({ page }) => {
+	await page.addInitScript(
+		(known) =>
+			localStorage.setItem(
+				'zzl:cidr-trainer:settings',
+				JSON.stringify({ difficulty: 'easy', kinds: ['mask-to-prefix'], known: known })
+			),
+		allCidrKinds
+	);
+	await page.goto('/rvs');
+	await page.getByRole('link', { name: /cidr-trainer/ }).click();
+
+	const answer = page.getByLabel(/Prefix length/);
+	const score = page.getByRole('listitem').filter({ hasText: 'Subnet mask → prefix' });
+	await expect(answer).toBeFocused();
+
+	await answer.fill('abc');
+	await answer.press('Enter');
+	await expect(page.getByText('Enter a prefix length from /0 to /32.')).toBeVisible();
+	await expect(score).toContainText('Not rated yet');
+
+	await answer.fill('/1');
+	await answer.press('Enter');
+	await expect(page.getByText('Not quite')).toBeVisible();
+	await expect(score).toContainText('0 correct, 1 failed');
+	await expect(score).toContainText('Needs practice');
+
+	const mask = await page.getByText(/^255\.\d+\.\d+\.0$/).innerText();
+	await answer.fill(`/${mask.split('255').length * 8 - 8}`);
+	await answer.press('Enter');
+	await expect(page.locator('form').getByText('Correct')).toBeVisible();
+	await expect(score).toContainText('0 correct, 1 failed');
+
+	const next = page.getByRole('button', { name: 'Next exercise' });
+	await expect(next).toBeFocused();
+	await next.press('Enter');
+	await expect(answer).toBeFocused();
+	await expect(answer).toHaveValue('');
+});
+
+test('yes/no exercises work with the keyboard', async ({ page }) => {
+	await page.addInitScript(
+		(known) =>
+			localStorage.setItem(
+				'zzl:cidr-trainer:settings',
+				JSON.stringify({ kinds: ['membership'], known: known })
+			),
+		allCidrKinds
+	);
+	await page.goto('/rvs/cidr-trainer');
+	const yes = page.getByRole('radio', { name: 'yes' });
+	await expect(yes).toBeFocused();
+	await expect(yes).not.toBeChecked();
+	await page.keyboard.press('Enter');
+	await expect(page.getByText('Choose yes or no.')).toBeVisible();
+	await page.keyboard.press('Space');
+	await expect(yes).toBeChecked();
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('button', { name: 'Next exercise' })).toBeFocused();
+});
+
+test('difficulty stays selected when clicked again', async ({ page }) => {
+	await page.goto('/rvs/cidr-trainer');
+	const hard = page.getByRole('radio', { name: 'hard' });
+	await hard.click();
+	await hard.click();
+	await expect(hard).toBeChecked();
+});
+
+test('the trainer fits on a phone', async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 800 });
+	await page.goto('/rvs/cidr-trainer');
+	await page.getByRole('button', { name: 'Octet cheat sheet' }).click();
+	await page.getByRole('button', { name: 'Show solution' }).click();
+	await expect(page.getByRole('columnheader', { name: 'Mask octet' })).toBeVisible();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+});
+
+test('progress survives export, data loss and import', async ({ page }) => {
+	await page.goto('/rvs/cidr-trainer');
+	const failed = page.locator('dl > div').filter({ hasText: 'Failed' }).getByRole('definition');
+	await page.getByRole('button', { name: 'Show solution' }).click();
+	await expect(failed).toHaveText('1');
+
+	const downloading = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Export' }).click();
+	const download = await downloading;
+	expect(download.suggestedFilename()).toMatch(/^zufaulzumlernen-.*\.json$/);
+
+	await page.evaluate(() => localStorage.clear());
+	await page.reload();
+	await expect(failed).toHaveText('0');
+
+	await page.locator('input[type=file]').setInputFiles(await download.path());
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Replace' }).click();
+	await expect(page.getByText('Progress imported')).toBeVisible();
+	await expect(failed).toHaveText('1');
+
+	await page.locator('input[type=file]').setInputFiles({
+		name: 'other.json',
+		mimeType: 'application/json',
+		buffer: Buffer.from('{}')
+	});
+	await expect(page.getByText('other.json is not a zufaulzumlernen export')).toBeVisible();
+	await expect(failed).toHaveText('1');
+});
+
+test('home page shows recently used tools with their metrics', async ({ page }) => {
+	await page.goto('/');
+	const recent = page.getByRole('region', { name: 'Recently used' });
+	await expect(page.getByRole('heading', { name: 'Courses' })).toBeVisible();
+	await expect(recent).toBeHidden();
+
+	// Hovering preloads the tool page, which must not count as using the tool.
+	await page.goto('/rvs');
+	await page.getByRole('link', { name: /cidr-trainer/ }).hover();
+	await page.waitForLoadState('networkidle');
+	await page.getByRole('link', { name: 'All courses' }).click();
+	await expect(page.getByRole('heading', { name: 'Courses' })).toBeVisible();
+	await expect(recent).toBeHidden();
+
+	await page.goto('/rvs/cidr-trainer');
+	await expect(page.getByRole('button', { name: 'Check' })).toBeVisible();
+	await page.getByRole('link', { name: 'All courses' }).click();
+	await expect(page.getByRole('heading', { name: 'Courses' })).toBeVisible();
+	await expect(recent).toBeHidden();
+
+	await page.goto('/rvs/cidr-trainer');
+	await page.getByRole('button', { name: 'Show solution' }).click();
+	await page.getByRole('link', { name: 'All courses' }).click();
+	await expect(recent.getByRole('link')).toHaveCount(1);
+	await expect(recent).toContainText('just now');
+	await expect(recent).toContainText(/Failed\s*1/);
+	await expect(recent).toContainText(/Accuracy\s*0%/);
+	await expect(recent).toContainText(/Day streak\s*1/);
+	await expect(recent.getByRole('listitem').filter({ hasText: /^[^(]+\(easy\)$/ })).toHaveCount(1);
+});
+
+test('color mode can be light, dark or follow the system', async ({ page }) => {
+	await page.emulateMedia({ colorScheme: 'light' });
+	await page.goto('/');
+	const html = page.locator('html');
+	const choose = async (name: string) => {
+		await page.getByRole('button', { name: 'Color mode' }).click();
+		await page.getByRole('menuitemradio', { name }).click();
+	};
+	await expect(html).not.toHaveClass(/dark/);
+
+	await choose('Dark');
+	await expect(html).toHaveClass(/dark/);
+	await page.reload();
+	await expect(html).toHaveClass(/dark/);
+
+	await choose('System');
+	await expect(html).not.toHaveClass(/dark/);
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await expect(html).toHaveClass(/dark/);
+});
+
+test('time tracking is off by default and records correct first attempts', async ({ page }) => {
+	await page.clock.install();
+	await page.goto('/');
+	await page.evaluate(
+		(known) =>
+			localStorage.setItem(
+				'zzl:cidr-trainer:settings',
+				JSON.stringify({ difficulty: 'easy', kinds: ['mask-to-prefix'], known: known })
+			),
+		allCidrKinds
+	);
+	await page.goto('/rvs/cidr-trainer');
+	const timer = page.getByRole('timer');
+	const answer = page.getByLabel(/Prefix length/);
+	const solve = async () => {
+		const mask = await page.getByText(/^255\.\d+\.\d+\.0$/).innerText();
+		await answer.fill(`/${mask.split('255').length * 8 - 8}`);
+		await answer.press('Enter');
+	};
+	await expect(answer).toBeVisible();
+	await expect(timer).toBeHidden();
+	await page.getByRole('switch', { name: 'Track time' }).click();
+
+	await page.clock.runFor(42_000);
+	await expect(timer).toContainText('0:42 / 0:15');
+	await solve();
+	await expect(page.getByText('Solved in 0:42, over the 0:15 target.')).toBeVisible();
+
+	await page.getByRole('button', { name: 'Next exercise' }).click();
+	await page.clock.runFor(8_000);
+	await solve();
+	await expect(page.getByText('Solved in 0:08.')).toBeVisible();
+
+	await page.getByRole('link', { name: 'All courses' }).click();
+	const recent = page.getByRole('region', { name: 'Recently used' });
+	await expect(recent).toContainText(/Median time\s*0:25/);
+	await expect(recent).toContainText('1 correct, 1 slow, 0 failed, median time 0:25');
+});
+
+test('unknown paths show an error', async ({ page }) => {
+	await page.goto('/rvs/nope');
+	await expect(page.getByRole('heading', { name: 'No such file or directory' })).toBeVisible();
+});
+
+test('DNS resolution: draw the arrows of a query', async ({ page }) => {
+	await page.addInitScript(() =>
+		localStorage.setItem(
+			'zzl:dns-resolution:settings',
+			JSON.stringify({
+				difficulty: 'easy',
+				kinds: ['iterative'],
+				known: ['iterative', 'recursive', 'basics']
+			})
+		)
+	);
+	await page.goto('/rvs/dns-resolution');
+	const click = (name: string) => page.getByRole('button', { name }).click();
+	const check = () => page.getByRole('button', { name: 'Check' }).click();
+
+	await check();
+	await expect(page.getByText('Draw at least one arrow')).toBeVisible();
+
+	for (const host of ['Requesting host', 'Local DNS', 'TLD DNS']) await click(host);
+	await check();
+	await expect(page.getByText('Arrow 2 goes to the wrong host.')).toBeVisible();
+
+	await click('Undo');
+	for (const host of ['Root DNS', 'Local DNS', 'TLD DNS', 'Local DNS', 'Authoritative DNS'])
+		await click(host);
+	for (const host of ['Local DNS', 'Requesting host']) await click(host);
+	await expect(page.getByRole('list', { name: 'Arrows' }).getByRole('listitem')).toHaveCount(8);
+	await check();
+	await expect(page.getByRole('status')).toContainText('Solved');
+});
+
+test('table exercises: blanks are not an attempt, solutions fill every field', async ({ page }) => {
+	const failed = page.locator('dl > div').filter({ hasText: 'Failed' }).getByRole('definition');
+	for (const tool of ['tcp-trainer', 'hamming-trainer', 'distance-vector']) {
+		await page.goto(`/rvs/${tool}`);
+		await page.getByRole('button', { name: 'Check' }).click();
+		await expect(page.getByRole('button', { name: 'Show solution' })).toBeVisible();
+		await expect(failed).toHaveText('0');
+		await page.getByRole('button', { name: 'Show solution' }).click();
+		await expect(page.getByText(/^Answer:/).first()).toBeAttached();
+		await expect(page.getByRole('button', { name: 'Next exercise' })).toBeFocused();
+		await expect(failed).toHaveText('1');
+	}
+});
+
+test('new exercise kinds are enabled for settings saved before they existed', async ({ page }) => {
+	await page.addInitScript(() =>
+		localStorage.setItem(
+			'zzl:cidr-trainer:settings',
+			JSON.stringify({ difficulty: 'hard', kinds: ['split'] })
+		)
+	);
+	await page.goto('/rvs/cidr-trainer');
+	await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(3);
+	await expect(page.getByRole('checkbox', { name: 'Assign address ranges' })).toBeChecked();
+	await expect(page.getByRole('checkbox', { name: 'Usable hosts' })).not.toBeChecked();
+});
+
+test('recently used tools slide, and course entries show their stats', async ({ page }) => {
+	await page.goto('/rvs/hamming-trainer');
+	await page.getByRole('button', { name: 'Show solution' }).click();
+	for (const tool of ['tcp-trainer', 'distance-vector', 'cidr-trainer']) {
+		await page.goto(`/rvs/${tool}`);
+		await page.getByRole('button', { name: 'Show solution' }).click();
+	}
+
+	await page.goto('/rvs');
+	const entry = (name: RegExp) => page.getByRole('listitem').filter({ hasText: name });
+	await expect(entry(/hamming-trainer/)).toContainText(/Accuracy\s*0%\s*Attempts\s*1/);
+	await expect(entry(/http-quiz/)).toContainText('No attempts yet');
+
+	await page.goto('/');
+	const recent = page.getByRole('region', { name: 'Recently used' });
+	const oldest = recent.getByRole('link', { name: 'Hamming code' });
+	const next = recent.getByRole('button', { name: 'Next slide' });
+	// The cards are below the courses of today.
+	await recent.evaluate((section) => section.scrollIntoView());
+	await expect(oldest).not.toBeInViewport();
+	await next.click();
+	await expect(oldest).toBeInViewport({ ratio: 0.9 });
+	await expect(next).toBeDisabled();
+	await recent.getByRole('button', { name: 'Previous slide' }).click();
+	await expect(oldest).not.toBeInViewport();
+
+	// Dragging moves the cards without opening the one under the pointer.
+	const box = (await recent.getByRole('link').nth(1).boundingBox())!;
+	await page.mouse.move(box.x + 280, box.y + 60);
+	await page.mouse.down();
+	await page.mouse.move(box.x, box.y + 60, { steps: 10 });
+	await page.mouse.up();
+	await expect(oldest).toBeInViewport({ ratio: 0.9 });
+	await expect(page).toHaveURL('/');
+});
+
+test('quizzes show the right option after a single try', async ({ page }) => {
+	await page.goto('/rvs/encryption-quiz');
+	const options = page.getByRole('radiogroup').getByRole('radio');
+	await expect(options).toHaveCount(4);
+	await page.getByRole('button', { name: 'Check' }).click();
+	await expect(page.getByText('Choose an answer.')).toBeVisible();
+
+	await options.first().click();
+	await page.keyboard.press('Enter');
+	await expect(page.getByLabel('Correct answer')).toHaveCount(1);
+	await expect(page.getByRole('button', { name: 'Next exercise' })).toBeFocused();
+});
+
+test('a table can be filled in with the help of a drawn graph', async ({ page }) => {
+	await page.addInitScript(() =>
+		localStorage.setItem(
+			'zzl:shortest-paths:settings',
+			JSON.stringify({
+				difficulty: 'easy',
+				kinds: ['dijkstra'],
+				known: ['path', 'failure', 'dijkstra', 'read-table', 'forwarding', 'ideas']
+			})
+		)
+	);
+	await page.goto('/rvs/shortest-paths');
+	await expect(page.locator('form figure svg')).toBeVisible();
+
+	// The links between the routers are also available as text.
+	const links = await page.locator('form figcaption').innerText();
+	const start = (await page.getByText(/Run Dijkstra’s algorithm from/).innerText()).match(
+		/from ([A-Z])\./
+	)![1];
+	for (const input of await page.getByRole('textbox', { name: /Step 0, way to/ }).all()) {
+		const target = (await input.getAttribute('aria-label'))!.slice(-1);
+		const cost = new RegExp(`(?:${start} to ${target}|${target} to ${start}), cost (\\d+)`).exec(
+			links
+		)?.[1];
+		await input.fill(cost ? `${cost}${start.toLowerCase()}` : 'inf');
+	}
+	await page.getByRole('button', { name: 'Show solution' }).click();
+	for (const input of await page.getByRole('textbox', { name: /Step 0, way to/ }).all())
+		await expect(input).not.toHaveAttribute('aria-invalid');
+});
+
+test('the window graph shows exact values', async ({ page }) => {
+	await page.addInitScript(() =>
+		localStorage.setItem(
+			'zzl:congestion-control:settings',
+			JSON.stringify({ kinds: ['graph'], known: ['graph', 'next', 'ideas'] })
+		)
+	);
+	await page.goto('/rvs/congestion-control');
+	const chart = page.locator('form figure');
+	await chart.locator('svg').hover({ position: { x: 45, y: 100 } });
+	await expect(chart).toContainText('Round 1: 1 segment');
+	await page.getByRole('button', { name: 'Show solution' }).click();
+	await expect(chart.last().getByText('SS', { exact: true }).first()).toBeVisible();
+});
+
+test('multiple choice questions need every correct option', async ({ page }) => {
+	await page.addInitScript(() =>
+		localStorage.setItem(
+			'zzl:ip-services:settings',
+			JSON.stringify({ difficulty: 'hard', kinds: ['nat'], known: ['ipv6', 'dhcp', 'nat'] })
+		)
+	);
+	await page.goto('/rvs/ip-services');
+	const group = page.locator('form').getByRole('group', { name: 'Answer' });
+	const next = page.getByRole('button', { name: 'Next exercise' });
+	// The other questions of this topic have a single answer.
+	while (!(await group.isVisible())) {
+		await page.getByRole('button', { name: 'Show solution' }).click();
+		await next.click();
+	}
+	await page.getByRole('button', { name: 'Check' }).click();
+	await expect(page.getByText('Select at least one answer.')).toBeVisible();
+
+	const option = (name: RegExp) => group.getByRole('checkbox', { name });
+	await option(/reached from outside/).click();
+	await option(/own public address/).click();
+	await option(/own public address/).press('Enter');
+	await expect(group.getByText('Missed')).toHaveCount(2);
+	await expect(group.getByLabel('Correct answer')).toHaveCount(3);
+	await expect(group.getByLabel('Wrong answer')).toHaveCount(1);
+	await expect(next).toBeFocused();
+});
+
+/** Courses are only planned and suggested if they are starred. */
+const starRvs = (page: Page) =>
+	page.addInitScript(() => localStorage.setItem('zzl:favorite-courses', '["rvs"]'));
+
+test('learning days and exams decide what is up today', async ({ page }) => {
+	// A Wednesday
+	await page.clock.setFixedTime(new Date(2027, 0, 6, 10));
+	await page.goto('/');
+	const today = page.getByRole('region', { name: 'Today' });
+	await expect(page.getByRole('button', { name: 'Favorite RvS' })).toBeVisible();
+	await expect(today).toBeHidden();
+
+	await page.goto('/rvs');
+	await expect(page.getByRole('button', { name: 'Wednesday' })).toBeHidden();
+	await page.getByRole('button', { name: 'Star RvS' }).click();
+	await page.getByRole('link', { name: 'All courses' }).click();
+	await expect(today).toContainText('Wednesday, 06. January 2027');
+	await expect(today).toContainText('Nothing planned');
+	await expect(today).toContainText(/0% mastered/);
+	await expect(today.getByRole('list', { name: 'Next days' })).toBeHidden();
+
+	await today.getByRole('link', { name: 'Rechnernetze und verteilte Systeme' }).click();
+	await page.getByRole('button', { name: 'Wednesday' }).click();
+	await page.getByRole('link', { name: 'All courses' }).click();
+	await expect(today).toContainText('Learning day');
+	const days = today.getByRole('list', { name: 'Next days' }).locator('> li');
+	await expect(days.filter({ hasText: 'RvS' })).toHaveCount(1);
+
+	await page.goto('/rvs');
+	const exam = page.getByLabel(/Exam date/);
+	await exam.fill('30.02.2027');
+	await exam.press('Enter');
+	await expect(page.getByText('Enter an existing day')).toBeVisible();
+	await exam.fill('25.1.2027');
+	await exam.press('Enter');
+	await expect(exam).toHaveValue('25.01.2027');
+	await expect(
+		page.getByText('Intensive training starts on Monday, 11. January 2027.')
+	).toBeVisible();
+	await page.goto('/');
+	await expect(today).toContainText('Learning day · Exam in 19 days');
+	await expect(days.filter({ hasText: 'RvS' })).toHaveCount(3);
+
+	await page.clock.setFixedTime(new Date(2027, 0, 24, 10));
+	await page.reload();
+	await expect(today).toContainText('Exam tomorrow');
+	await expect(days.nth(1).getByLabel('Exam')).toBeVisible();
+
+	await page.goto('/rvs');
+	await page.getByRole('button', { name: 'Open calendar' }).click();
+	await page.getByRole('button', { name: /27 January 2027/ }).click();
+	await expect(exam).toHaveValue('27.01.2027');
+	await page.getByRole('button', { name: 'Remove exam date' }).click();
+	await page.goto('/');
+	await expect(today).toContainText('Nothing planned');
+});
+
+test('today lists failed topics first', async ({ page }) => {
+	await starRvs(page);
+	await page.goto('/rvs/hamming-trainer');
+	await page.getByRole('button', { name: 'Show solution' }).click();
+	await page.goto('/');
+	const first = page.getByRole('region', { name: 'Today' }).getByRole('listitem').first();
+	await expect(first).toContainText('Hamming code');
+	await expect(first).toContainText('(easy)');
+	await expect(first).toContainText('and 8 topics not practiced enough yet');
+});
+
+test('course pages sum up the progress of all tools', async ({ page }) => {
+	await page.goto('/rvs/hamming-trainer');
+	await page.getByRole('button', { name: 'Show solution' }).click();
+	await page.getByRole('link', { name: 'rvs', exact: true }).click();
+	const overview = page.locator('main [data-slot=card]');
+	await expect(overview).toContainText(/In progress\s*1\s*<1%/);
+	await expect(overview).toContainText(/Attempts\s*1/);
+	await expect(overview.getByRole('link', { name: /\(easy\)/ })).toHaveAttribute(
+		'href',
+		/hamming-trainer/
+	);
+});
+
+test('pages are prerendered and keep their layout while loading', async ({ page, request }) => {
+	const html = await (await request.get('/rvs')).text();
+	expect(html).toContain('Rechnernetze und verteilte Systeme</h1>');
+	expect(html).toContain('learn.leox.dev');
+
+	const problems: string[] = [];
+	page.on('console', (message) => {
+		if (['warning', 'error'].includes(message.type())) problems.push(message.text());
+	});
+	page.on('pageerror', (error) => problems.push(error.message));
+	await starRvs(page);
+	for (const path of ['/', '/rvs', '/rvs/tcp-trainer']) {
+		await page.goto(path);
+		await expect(page.getByRole('link', { name: 'RvS', exact: true })).toBeVisible();
+		const shift = await page.evaluate(
+			() =>
+				new Promise<number>((resolve) => {
+					let total = 0;
+					new PerformanceObserver((list) => {
+						for (const entry of list.getEntries())
+							total += (entry as PerformanceEntry & { value: number }).value;
+					}).observe({ type: 'layout-shift', buffered: true });
+					setTimeout(() => resolve(total), 300);
+				})
+		);
+		expect(shift, path).toBeLessThan(0.05);
+	}
+	expect(problems).toEqual([]);
+});

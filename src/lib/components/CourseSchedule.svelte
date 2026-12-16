@@ -1,0 +1,117 @@
+<!--
+	@component
+	Learning days and exam date. Only starred courses can be planned; the box keeps its size, so that
+	nothing moves while loading or when the star changes.
+-->
+<script lang="ts">
+	import StarIcon from '@lucide/svelte/icons/star';
+	import XIcon from '@lucide/svelte/icons/x';
+	import type { Course } from '#lib/catalog/index.js';
+	import DateInput from '#lib/components/DateInput.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
+	import { favorites } from '#lib/favorites.svelte.js';
+	import { dayNumber, formatLongDay, intensiveDays, parseDay } from '#lib/planner.js';
+	import { saved } from '#lib/persisted.svelte.js';
+	import { schedule } from '#lib/schedule.svelte.js';
+
+	let { course }: { course: Course } = $props();
+
+	const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+	let starred = $derived(favorites.has(course.slug));
+	let learningDays = $derived(schedule.learningDays(course.slug));
+	let exam = $derived(schedule.exam(course.slug));
+
+	let examNote = $derived.by(() => {
+		const day = exam && parseDay(exam);
+		if (!day) return 'Replaces the learning days with intensive training in the two weeks before.';
+		const today = dayNumber(new Date());
+		if (day < today) return 'This exam is over. Enter the next date when you know it.';
+		const start = day - intensiveDays;
+		return start > today
+			? `Intensive training starts on ${formatLongDay(start)}.`
+			: 'Intensive training is on. Exams close to each other take turns.';
+	});
+</script>
+
+<section
+	aria-label="Schedule"
+	class="grid min-h-62 gap-x-10 gap-y-5 rounded-xl border p-4 sm:min-h-34 sm:grid-cols-2"
+>
+	{#if !saved.ready}
+		{#each { length: 2 }, index (index)}
+			<div class="space-y-3">
+				<Skeleton class="h-4 w-32" />
+				<Skeleton class="h-9 w-full max-w-sm" />
+				<Skeleton class="h-4 w-4/5" />
+			</div>
+		{/each}
+	{:else if !starred}
+		<div class="flex flex-col items-center justify-center gap-3 text-center sm:col-span-2">
+			<p class="text-muted-foreground">
+				Star this course to plan learning days and its exam, and to see it on the home page.
+			</p>
+			<Button variant="outline" onclick={() => favorites.toggle(course.slug)}>
+				<StarIcon /> Star {course.short}
+			</Button>
+		</div>
+	{:else}
+		<Field.Set class="gap-2">
+			<Field.Legend variant="label" class="mb-2">
+				Learning days <span lang="de" class="font-normal text-muted-foreground">Lerntage</span>
+			</Field.Legend>
+			<ToggleGroup.Root
+				type="multiple"
+				variant="outline"
+				aria-label="Learning days"
+				class="w-full max-w-sm"
+				bind:value={
+					() => learningDays.map(String),
+					(days) => schedule.setLearningDays(course.slug, days.map(Number))
+				}
+			>
+				{#each weekdays as name, index (name)}
+					<ToggleGroup.Item
+						value={String(index)}
+						aria-label={name}
+						class="min-w-0 flex-1 px-0 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+					>
+						{name.slice(0, 2)}
+					</ToggleGroup.Item>
+				{/each}
+			</ToggleGroup.Root>
+			<Field.Description>
+				The course is highlighted on the home page on these days.
+			</Field.Description>
+		</Field.Set>
+
+		<Field.Field class="gap-2">
+			<Field.Label for="exam-date">
+				Exam date <span lang="de" class="font-normal text-muted-foreground">Klausurtermin</span>
+			</Field.Label>
+			<div class="flex gap-2">
+				<DateInput
+					id="exam-date"
+					value={exam}
+					onchange={(date: string) => schedule.setExam(course.slug, date)}
+					describedby="exam-note"
+				/>
+				{#if exam}
+					<Button
+						variant="ghost"
+						size="icon"
+						aria-label="Remove exam date"
+						title="Remove exam date"
+						onclick={() => schedule.setExam(course.slug, undefined)}
+					>
+						<XIcon />
+					</Button>
+				{/if}
+			</div>
+			<Field.Description id="exam-note">{examNote}</Field.Description>
+		</Field.Field>
+	{/if}
+</section>

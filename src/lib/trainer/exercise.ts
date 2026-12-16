@@ -1,0 +1,142 @@
+/** Building blocks for exercise tools: what an exercise is, and how answers are checked. */
+
+export const levels = ['easy', 'medium', 'hard'] as const;
+export type Difficulty = (typeof levels)[number];
+
+/** How an answer is entered and compared. */
+export interface AnswerFormat {
+	/** `custom` fields are drawn by the tool itself, see `Trainer.svelte`. */
+	control: 'text' | 'choice' | 'multiple' | 'custom';
+	/** For `choice` and `multiple`: the possible answers, in display order. */
+	options?: readonly string[];
+	/** Shown when the input isn't well-formed. */
+	help: string;
+	/** Characters that fit into table cells. Set per format, so it doesn't reveal the answer's length. */
+	width?: number;
+	/** Brings up the number pad on phones. Leave out if anything but digits is valid. */
+	inputMode?: 'numeric';
+	/** Canonical form of an answer, or null if it isn't well-formed. */
+	normalize: (input: string) => string | null;
+}
+
+export interface Field {
+	id: string;
+	label: string;
+	/** German term, as used in lectures. */
+	german?: string;
+	format: AnswerFormat;
+	/** In canonical form. */
+	answer: string;
+	/** Feedback for a typical wrong answer, given in canonical form. */
+	diagnose?: (wrong: string) => string | undefined;
+}
+
+/** What a tool gets to draw a field whose format has `control: 'custom'`. */
+export interface CustomField {
+	field: Field;
+	value: string;
+	setValue: (value: string) => void;
+	/** Show the correct answer, accept no more input. */
+	done: boolean;
+}
+
+/** Cells are fixed text or a field to fill in. */
+export interface ExerciseTable {
+	caption?: string;
+	head: string[];
+	rows: (string | Field)[][];
+}
+
+/** `Visual` is whatever the tool's `visual` snippet draws as figure, hint and solution. */
+export interface Exercise<Kind extends string = string, Visual = unknown> {
+	kind: Kind;
+	difficulty: Difficulty;
+	question: string;
+	/** Values the question refers to, shown large. */
+	given?: string[];
+	/** Source code the question refers to. */
+	code?: string;
+	/** Drawing the question refers to. */
+	figure?: Visual;
+	/** Read-only tables the question refers to. */
+	givenTables?: ExerciseTable[];
+	/** Tables containing fields. */
+	tables?: ExerciseTable[];
+	/** Fields outside of tables. */
+	fields?: Field[];
+	hint?: Visual;
+	solution?: Visual;
+	explanation: string[];
+}
+
+export function fieldsOf(exercise: Pick<Exercise, 'tables' | 'fields'>): Field[] {
+	const cells = (exercise.tables ?? []).flatMap((table) => table.rows.flat());
+	return [...cells.filter((cell) => typeof cell !== 'string'), ...(exercise.fields ?? [])];
+}
+
+export type Verdict =
+	| { status: 'correct' }
+	| { status: 'wrong'; note?: string }
+	/** Not parseable, so it shouldn't count as an attempt. */
+	| { status: 'malformed'; note: string };
+
+export function check(field: Field, input: string): Verdict {
+	const value = field.format.normalize(input);
+	if (value === null) return { status: 'malformed', note: field.format.help };
+	if (value === field.answer) return { status: 'correct' };
+	return { status: 'wrong', note: field.diagnose?.(value) };
+}
+
+/** Returns a float in [0, 1), like Math.random. */
+export type Rng = () => number;
+
+export const int = (rng: Rng, min: number, max: number) =>
+	min + Math.floor(rng() * (max - min + 1));
+
+export const pick = <T>(rng: Rng, items: readonly T[]): T => items[int(rng, 0, items.length - 1)];
+
+export function shuffle<T>(rng: Rng, items: readonly T[]): T[] {
+	return items
+		.map((item) => ({ item, order: rng() }))
+		.sort((a, b) => a.order - b.order)
+		.map(({ item }) => item);
+}
+
+export interface TrainerDefinition<Kind extends string = string, Visual = unknown> {
+	/** Tool slug; also the prefix of the storage keys. */
+	slug: string;
+	/** Display names of the exercise kinds, in display order. */
+	kinds: Record<Kind, string>;
+	/**
+	 * Kinds that didn't exist yet when settings only stored the enabled ones, so they start out
+	 * enabled for existing users. Newer settings also store which kinds were known.
+	 */
+	kindsAddedLater?: Kind[];
+	/** What each difficulty changes. */
+	difficulties: Record<Difficulty, string>;
+	/** Seconds a correct answer may take on easy before it counts as slow; includes typing. */
+	targetSeconds: Record<Kind, number>;
+	generators: Record<
+		Kind,
+		(rng: Rng, difficulty: Difficulty) => Omit<Exercise<Kind, Visual>, 'kind' | 'difficulty'>
+	>;
+}
+
+export function generate<Kind extends string, Visual>(
+	definition: TrainerDefinition<Kind, Visual>,
+	kind: Kind,
+	difficulty: Difficulty,
+	rng: Rng = Math.random
+): Exercise<Kind, Visual> {
+	return { kind, difficulty, ...definition.generators[kind](rng, difficulty) };
+}
+
+const targetFactor: Record<Difficulty, number> = { easy: 1, medium: 1.5, hard: 2 };
+
+/** Milliseconds. Correct answers that take longer count as slow. */
+export function targetTime<Kind extends string>(
+	definition: Pick<TrainerDefinition<Kind>, 'targetSeconds'>,
+	{ kind, difficulty }: { kind: Kind; difficulty: Difficulty }
+): number {
+	return definition.targetSeconds[kind] * targetFactor[difficulty] * 1000;
+}

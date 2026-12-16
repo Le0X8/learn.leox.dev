@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import { courses, coursesLinking, courseTools, findCourse, findLinkedTool, tools } from './index';
+import type { ToolSlug } from './index';
+
+const slugs = Object.keys(tools) as ToolSlug[];
+
+describe('catalog', () => {
+	it.each(slugs)('links %s into at least one course', (slug) => {
+		expect(coursesLinking(slug).length).toBeGreaterThan(0);
+	});
+
+	it('uses unique, URL-safe slugs', () => {
+		const courseSlugs = courses.map((course) => course.slug);
+		expect(new Set(courseSlugs).size).toBe(courseSlugs.length);
+		for (const slug of [...courseSlugs, ...slugs]) expect(slug).toMatch(/^[a-z0-9-]+$/);
+	});
+
+	it.each(courses)('links each tool only once in $slug', (course) => {
+		const linked = courseTools(course);
+		expect(new Set(linked).size).toBe(linked.length);
+	});
+
+	it('only resolves tools through courses that link them', () => {
+		const rvs = findCourse('rvs')!;
+		expect(findLinkedTool(rvs, 'cidr-trainer')).toBe(tools['cidr-trainer']);
+		expect(findLinkedTool(rvs, 'toString')).toBeUndefined();
+		expect(findCourse('nope')).toBeUndefined();
+	});
+});

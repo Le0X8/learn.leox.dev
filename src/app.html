@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="text-scale" content="scale" />
+		<meta name="color-scheme" content="light dark" />
+		<script>
+			// Before the first paint: only reserve space for the parts of the home page that will show up.
+			for (const key of ['favorite-courses', 'recent-tools'])
+				try {
+					if (JSON.parse(localStorage.getItem('zzl:' + key)).length)
+						document.documentElement.classList.add('has-' + key);
+				} catch {
+					// Nothing saved
+				}
+			// Their height on the last visit, see reserved-height.ts.
+			for (const section of ['today', 'recent'])
+				try {
+					const [width, height] = localStorage.getItem('height:' + section).split(' ');
+					if (Number(width) === innerWidth)
+						document.documentElement.style.setProperty(`--${section}-height`, height + 'px');
+				} catch {
+					// First visit
+				}
+		</script>
+		%sveltekit.head%
+	</head>
+	<body data-sveltekit-preload-data="hover">
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>

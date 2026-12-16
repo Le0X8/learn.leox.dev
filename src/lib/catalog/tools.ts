@@ -1,0 +1,182 @@
+import AppWindowIcon from '@lucide/svelte/icons/app-window';
+import ArrowLeftRightIcon from '@lucide/svelte/icons/arrow-left-right';
+import BinaryIcon from '@lucide/svelte/icons/binary';
+import BookOpenIcon from '@lucide/svelte/icons/book-open';
+import ChartLineIcon from '@lucide/svelte/icons/chart-line';
+import CodeXmlIcon from '@lucide/svelte/icons/code-xml';
+import GaugeIcon from '@lucide/svelte/icons/gauge';
+import GlobeIcon from '@lucide/svelte/icons/globe';
+import HousePlugIcon from '@lucide/svelte/icons/house-plug';
+import KeyRoundIcon from '@lucide/svelte/icons/key-round';
+import MemoryStickIcon from '@lucide/svelte/icons/memory-stick';
+import NetworkIcon from '@lucide/svelte/icons/network';
+import RouteIcon from '@lucide/svelte/icons/route';
+import ScissorsIcon from '@lucide/svelte/icons/scissors';
+import ShieldCheckIcon from '@lucide/svelte/icons/shield-check';
+import SigmaIcon from '@lucide/svelte/icons/sigma';
+import SplitIcon from '@lucide/svelte/icons/split';
+import WaypointsIcon from '@lucide/svelte/icons/waypoints';
+import type { Component } from 'svelte';
+import type { PracticeSummary } from '../practice';
+
+/** Props every tool component receives from the tool page. */
+export interface ToolProps {
+	/** The user is optimizing for time: show a timer and record how long exercises take. */
+	trackTime: boolean;
+}
+
+export interface Tool {
+	title: string;
+	/** Lucide icon that hints at the topic. */
+	icon: Component<{ class?: string }>;
+	description: string;
+	/** Lazy, so opening one tool never downloads the others. */
+	load: () => Promise<{ default: Component<ToolProps> }>;
+	/** For tools that score attempts: lets other pages show the metrics without loading the tool. */
+	loadProgress?: () => Promise<{ summarize: () => PracticeSummary }>;
+}
+
+/**
+ * Every tool exists exactly once here, keyed by its URL slug.
+ * Courses link to tools by slug ("symlinks", see courses.ts).
+ */
+export const tools = {
+	'cidr-trainer': {
+		title: 'CIDR & subnet trainer',
+		icon: NetworkIcon,
+		description:
+			'Endless exercises on prefixes, subnet masks, address ranges, subnetting and aggregation.',
+		load: () => import('../tools/cidr-trainer/CidrTrainer.svelte'),
+		loadProgress: () => import('../tools/cidr-trainer/progress.svelte')
+	},
+	'dns-resolution': {
+		title: 'DNS resolution',
+		icon: GlobeIcon,
+		description:
+			'Draw the messages of iterative and recursive DNS queries, and learn how DNS works.',
+		load: () => import('../tools/dns-resolution/DnsTrainer.svelte'),
+		loadProgress: () => import('../tools/dns-resolution/progress.svelte')
+	},
+	'tcp-trainer': {
+		title: 'TCP sequence numbers',
+		icon: ArrowLeftRightIcon,
+		description:
+			'Fill in SEQ and ACK numbers, read recorded connections, split files and follow ACKs.',
+		load: () => import('../tools/tcp-trainer/TcpTrainer.svelte'),
+		loadProgress: () => import('../tools/tcp-trainer/progress.svelte')
+	},
+	'distance-vector': {
+		title: 'Distance vector routing',
+		icon: WaypointsIcon,
+		description:
+			'Compute the next iteration of the distance vector algorithm from the tables of all routers.',
+		load: () => import('../tools/distance-vector/DistanceVectorTrainer.svelte'),
+		loadProgress: () => import('../tools/distance-vector/progress.svelte')
+	},
+	'hamming-trainer': {
+		title: 'Hamming code',
+		icon: BinaryIcon,
+		description: 'Compute parity bits, check received codewords and locate single-bit errors.',
+		load: () => import('../tools/hamming-trainer/HammingTrainer.svelte'),
+		loadProgress: () => import('../tools/hamming-trainer/progress.svelte')
+	},
+	'encryption-quiz': {
+		title: 'Encryption quiz',
+		icon: KeyRoundIcon,
+		description:
+			'Multiple choice: public and private keys, certificates, session keys and attacks.',
+		load: () => import('../tools/encryption-quiz/EncryptionQuiz.svelte'),
+		loadProgress: () => import('../tools/encryption-quiz/progress.svelte')
+	},
+	'socket-quiz': {
+		title: 'C sockets quiz',
+		icon: CodeXmlIcon,
+		description: 'Multiple choice: byte order, message structs, buffers and socket functions in C.',
+		load: () => import('../tools/socket-quiz/SocketQuiz.svelte'),
+		loadProgress: () => import('../tools/socket-quiz/progress.svelte')
+	},
+	'network-basics': {
+		title: 'Network basics',
+		icon: BookOpenIcon,
+		description:
+			'Transmission errors, layer models, architectures, circuit and packet switching, ports.',
+		load: () => import('../tools/network-basics/NetworkBasics.svelte'),
+		loadProgress: () => import('../tools/network-basics/progress.svelte')
+	},
+	'latency-trainer': {
+		title: 'Delays & traceroute',
+		icon: GaugeIcon,
+		description:
+			'Calculate round trip and transfer times, estimate distances and read traceroutes.',
+		load: () => import('../tools/latency-trainer/LatencyTrainer.svelte'),
+		loadProgress: () => import('../tools/latency-trainer/progress.svelte')
+	},
+	'http-quiz': {
+		title: 'HTTP quiz',
+		icon: AppWindowIcon,
+		description: 'Multiple choice: versions, status codes, and reading requests and responses.',
+		load: () => import('../tools/http-quiz/HttpQuiz.svelte'),
+		loadProgress: () => import('../tools/http-quiz/progress.svelte')
+	},
+	'port-trainer': {
+		title: 'Ports & multiplexing',
+		icon: SplitIcon,
+		description:
+			'Find the addresses and ports of replies, and the sockets that segments are delivered to.',
+		load: () => import('../tools/port-trainer/PortTrainer.svelte'),
+		loadProgress: () => import('../tools/port-trainer/progress.svelte')
+	},
+	'checksum-trainer': {
+		title: 'Internet checksum',
+		icon: SigmaIcon,
+		description:
+			'Add words in ones’ complement, check received data and find out what stays undetected.',
+		load: () => import('../tools/checksum-trainer/ChecksumTrainer.svelte'),
+		loadProgress: () => import('../tools/checksum-trainer/progress.svelte')
+	},
+	'reliable-transfer': {
+		title: 'Reliable transfer quiz',
+		icon: ShieldCheckIcon,
+		description: 'Multiple choice: rdt 1.0 to 3.0, acknowledgments, sequence numbers and timers.',
+		load: () => import('../tools/reliable-transfer/ReliableTransfer.svelte'),
+		loadProgress: () => import('../tools/reliable-transfer/progress.svelte')
+	},
+	'congestion-control': {
+		title: 'TCP congestion control',
+		icon: ChartLineIcon,
+		description: 'Read window graphs, compute cwnd and ssthresh, and tell the phases apart.',
+		load: () => import('../tools/congestion-control/CongestionTrainer.svelte'),
+		loadProgress: () => import('../tools/congestion-control/progress.svelte')
+	},
+	'shortest-paths': {
+		title: 'Shortest paths & Dijkstra',
+		icon: RouteIcon,
+		description: 'Find shortest paths, run Dijkstra’s algorithm and fill in forwarding tables.',
+		load: () => import('../tools/shortest-paths/ShortestPathTrainer.svelte'),
+		loadProgress: () => import('../tools/shortest-paths/progress.svelte')
+	},
+	fragmentation: {
+		title: 'IPv4 fragmentation',
+		icon: ScissorsIcon,
+		description: 'Split datagrams for a smaller MTU and put fragments together again.',
+		load: () => import('../tools/fragmentation/FragmentationTrainer.svelte'),
+		loadProgress: () => import('../tools/fragmentation/progress.svelte')
+	},
+	'ip-services': {
+		title: 'IPv6, DHCP & NAT quiz',
+		icon: HousePlugIcon,
+		description:
+			'Multiple choice: long addresses, automatic configuration and address translation.',
+		load: () => import('../tools/ip-services/IpServices.svelte'),
+		loadProgress: () => import('../tools/ip-services/progress.svelte')
+	},
+	'c-memory': {
+		title: 'C memory quiz',
+		icon: MemoryStickIcon,
+		description: 'Multiple choice: pointers, arrays, sizeof and headers in byte buffers.',
+		load: () => import('../tools/c-memory/CMemory.svelte'),
+		loadProgress: () => import('../tools/c-memory/progress.svelte')
+	}
+} satisfies Record<string, Tool>;
+
+export type ToolSlug = keyof typeof tools;

@@ -1,0 +1,147 @@
+# zufaulzumlernen
+
+Personal collection of interactive study tools for the user's BSc Computer Science at TU Dortmund.
+The site is organized like a filesystem: courses are directories, tools are symlinked into them.
+
+Keep this file current: it is the project's memory. Record decisions, conventions and user
+preferences here, not details that are obvious from the code.
+
+## User preferences
+
+- Always `pnpm` / `pnpx`, never `npm` / `npx`.
+- Never offer a way to reset or delete scores (the user doesn't want to lose stats by accident).
+- UI and explanations in English. The user's first language is German, so show the German term next to
+  key vocabulary (with `lang="de"`); course titles stay in German with an English subtitle.
+
+## Commands
+
+- `pnpm dev`, `pnpm build`
+- `pnpm check` (types), `pnpm lint`, `pnpm format`
+- `pnpm test:unit --run`, `pnpm test:e2e`
+
+## Deployment
+
+Every push to `main` deploys to https://learn.leox.dev (GitHub Pages, `.github/workflows/deploy.yml`). The repository
+`learn.leox.dev` is public. The domain is set in the repository's Pages settings, so the site runs at the root, without
+a base path.
+
+## Structure
+
+- `src/lib/catalog/tools.ts`: registry, each tool exists once, keyed by slug, component lazy-loaded.
+- `src/lib/catalog/courses.ts`: courses → thematic groups → tool slugs (the "symlinks"). Array order is
+  display order. A tool may be linked from several courses.
+- `src/lib/tools/<slug>/`: everything belonging to one tool. Logic in plain `.ts` with unit tests.
+- `src/lib/trainer/`: shared base of all exercise tools. `exercise.ts` has the types (`TrainerDefinition`,
+  `Exercise`, `Field`, `AnswerFormat`), `formats.ts` common answer formats, `state.svelte.ts` the saved settings and
+  progress (`TrainerState`), `Trainer.svelte` the whole page. A tool only supplies generators and, if needed,
+  snippets (`visual` for figure/hint/solution, `customField` for own inputs such as the DNS diagram).
+- `src/lib/persisted.svelte.ts`: `Persisted`, reactive localStorage value. Use it for all saved state,
+  with keys like `<tool-slug>:settings`. Progress belongs to the tool, not to the course it was opened from.
+- `src/lib/practice.ts`: adaptive practice (rating, weighting, `pickArea`). Every exercise tool should use it
+  so failed areas are repeated until they are solid. Track attempts per area and difficulty.
+- `src/lib/planner.ts` (pure, tested) and `src/lib/schedule.svelte.ts` (saved settings): learning days per weekday and one
+  exam date per course, set on the course page (`CourseSchedule.svelte`). The home page shows the result above the recent
+  tools (`Today.svelte`, `TodayCourse.svelte`). Rules the user asked for:
+  - The two weeks before an exam replace all learning days. The exam day and the day before always belong to its course.
+  - With several exams close together, courses take turns in blocks of 2 to 3 days, never daily. The plan depends only on
+    the dates, so it doesn't change while it is being followed.
+  - Days without a plan show the course the user struggles with the most (`mostStruggling`).
+  - Only starred courses are planned or suggested, and only they can have learning days and an exam date. Unstarring keeps
+    the settings. Without a starred course, the "Today" section is hidden.
+- `src/lib/course-progress.ts`: share of mastered topics of a course. A topic is one exercise kind of a tool on one
+  difficulty, and it is mastered when it is rated solid. It is in progress when it was tried but isn't
+  solid. `CourseMastery.svelte` shows these numbers on the home page and in the overview of the course page (`CourseOverview.svelte`).
+- `src/lib/recents.svelte.ts`: recently used tools, shown as a card slider (`RecentTools.svelte`) on the home page. Tools with scores
+  register `loadProgress` in `tools.ts`, a module exporting `summarize()`, so their card and their entry on the course page (`ToolStats.svelte`) show metrics.
+  `DailyChart` overlays the median time line on the attempt columns at the user's request; the line has its own
+  scale, so its values must stay readable in the legend. "Needs practice" on cards is neutral, not red.
+  A tool only counts as used once an exercise is finished (right or wrong), not when it is opened: `Trainer.svelte` calls
+  `recordVisit`, and a tool without `Trainer` has to do it itself.
+- `src/lib/time-tracking.svelte.ts`: per-tool "Track time" switch, rendered by the tool page for every tool and
+  passed to it as `trackTime`. Tools measure with `Stopwatch` (pauses while the tab is hidden), show
+  `ElapsedTime`, and only record times of correct first attempts. Correct answers over the tool's target time
+  (per exercise kind, scaled by difficulty) have the outcome `slow`; they still count as successes for
+  ratings and streaks.
+- `src/lib/backup.ts`: export/import of all `zzl:` localStorage keys (footer on every page). New `Persisted`
+  values are included automatically, so their `parse` must tolerate old or invalid data.
+- `src/lib/favorites.svelte.ts`: starred courses, shown in the top bar.
+- Routes: `/` (courses), `/[course]` (groups and tools), `/[course]/[tool]`. Groups are not in the URL, so
+  regrouping never breaks links.
+
+## Adding things
+
+- **Tool**: create `src/lib/tools/<slug>/`, register it in `tools.ts`, link it from at least one course group
+  in `courses.ts` (enforced by `catalog.spec.ts`). The page renders title and `<h1>`; the tool does not.
+- **Exercise tool**: export a `TrainerDefinition` from `exercises.ts`, create the `TrainerState` in
+  `progress.svelte.ts`, render `<Trainer>`, and add the definition to `trainer/definitions.spec.ts`.
+- **Exercise kind in an existing tool**: new kinds are enabled automatically for existing users. Only tools whose
+  settings predate the stored `known` list need `kindsAddedLater` (CIDR trainer).
+- **Quiz**: an exercise tool whose generators come from `quizGenerators` (`trainer/quiz.ts`), with questions per topic
+  and difficulty. One correct and three plausible wrong options; the correct one must not stand out by its length.
+  Questions with numbers should be functions with random values. A wrong answer ends the question, without a retry.
+  Include real multiple choice questions (`correct: [...]` instead of `answer`) as well, mainly on medium and hard, since
+  the user wants them for being harder: at least one per topic. Vary the number of correct options, and make sure that each
+  option is clearly true or false. All of them have to be right to count.
+- **Matching questions**: `classify` (one item, pick its category) and `statements` (several statements, two categories) in
+  `trainer/quiz.ts`. Quiz kinds can be mixed into a trainer by spreading `quizGenerators` into its `generators`.
+- **Course**: add an entry to `courses.ts`. No new routes needed.
+
+## Conventions
+
+- SvelteKit 3, Svelte 5 runes, Tailwind 4. Import via `#lib/….js` (not `$lib`); `$app/env`, not
+  `$app/environment`.
+- Static site (`adapter-static`): every page is prerendered with its content, for fast loading (the user asked for it).
+  `entries` in the `+page.ts` files lists the pages. Unknown paths get `404.html`. Don't add server-side code.
+- Anything that depends on saved data, the current date or random values can't be prerendered: show it only when
+  `saved.ready` (`persisted.svelte.ts`) is true, and a skeleton of the same size before, so that nothing moves.
+  An e2e test checks layout shifts and hydration warnings. `app.html` reserves the space of the home page sections before
+  the first paint, with their last height (`reserved-height.ts`).
+- Dates are shown the German way, with English names: `Monday, 08. February 2027` (`formatLongDay`) and `08.02.2027`
+  (`DateInput.svelte`). Don't use native date fields, they follow the browser's language.
+- UI: use shadcn-svelte components (`src/lib/components/ui/`) wherever one fits; add more with
+  `pnpx shadcn-svelte@latest add <name>`. That folder is generated (not linted or formatted): don't edit it,
+  wrap or pass classes instead.
+- Colors: zinc base, teal accent. Only use the theme tokens from `src/routes/layout.css` (`bg-card`,
+  `text-muted-foreground`, `text-primary` for teal, `text-destructive`, …). In shadcn, `accent` is a gray hover
+  background, not the teal. Light/dark is handled by `mode-watcher`: it follows
+  the system unless the user picks light or dark in the top bar menu.
+- Fonts: `font-sans` (Inter) for the interface, `font-serif` (Crimson Pro) for paragraphs and long text, at least
+  `text-base` because it runs small, `font-mono` (Cascadia Code) for code, IP addresses, paths. `RichText` sets
+  addresses and prefixes inside prose in mono.
+- Outcome colors (user's choice): `correct` lime-600, `slow` yellow-600, `failed` red-600, for graph fills and
+  icons, not for text. Use `bg-slow-striped` next to `bg-correct`: the two hues look alike when color-blind.
+- Every tool has its own fitting `icon` in `tools.ts`; no generic file icons.
+- Icons: `@lucide/svelte/icons/<name>` (the user asked for lucide-svelte, which is deprecated in favor of it).
+- Confirmations use `ConfirmDialog.svelte`, feedback uses `toast` from `svelte-sonner`.
+- Exercises: generators take an `rng` so tests can be seeded. Malformed input is not counted as an attempt,
+  only the first attempt is scored, and every solution comes with an explanation.
+
+## Courses
+
+| Slug  | Short | Module                             |
+| ----- | ----- | ---------------------------------- |
+| `rvs` | RvS   | Rechnernetze und verteilte Systeme |
+
+RvS groups follow the network layers, with the German layer name as title, plus topics that span the layers.
+
+## Learning materials (past exams, exercise sheets)
+
+The user puts them in the project root. PDFs are gitignored; never commit or publish them.
+
+1. Go through every task. If the answer can be checked automatically (numbers, tables, order of steps), build an
+   exercise tool with a generator for it, or add a kind to an existing tool.
+2. Cover what is left ("explain", "write code") with multiple choice quizzes on the same knowledge. Don't ask for free
+   text or code. Continue until every task is covered.
+3. **Never let a task, or a part of one, appear in a tool.** Only the topic and the method may be the same. Use
+   different wording, scenarios, host, person and node names, numbers, addresses, code and struct layouts. This goes
+   for everything in the repository, which is public: tools, tests, comments, this file and commit messages.
+4. Random values must not be able to reproduce a task either. If there are few possible values, leave out the sizes the
+   task uses (that is why the Hamming trainer skips some word lengths).
+5. Before committing, search `src` for the names and numbers of the material.
+6. Once every task is covered and checked, delete the PDF and anything extracted from it, without asking again. Only the
+   table below remains, so note there what was covered.
+
+| Material                                               | Status                                                                                                                                                                                                                                        |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RvS exam, winter 2025/26                               | Covered and deleted: TCP, subnetting, Hamming, distance vector, DNS (trainers); security, C sockets (quizzes)                                                                                                                                 |
+| RvS exercise sheets 1–7 with solutions, winter 2026/27 | Covered and deleted: delays, ports, checksum, TCP segments and traces, congestion control, Dijkstra and forwarding tables, fragmentation, Hamming overhead (trainers); basics, HTTP, DNS, rdt, IPv6/DHCP/NAT, C memory, TCP sockets (quizzes) |

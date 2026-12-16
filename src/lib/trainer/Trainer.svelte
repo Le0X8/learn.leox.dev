@@ -1,0 +1,195 @@
+<!--
+	@component
+	The complete page of an exercise tool: current exercise, reference, settings and statistics.
+	Tools supply a `TrainerState` and, if needed, snippets for their own visuals and inputs.
+-->
+<script lang="ts" generics="Kind extends string, Visual">
+	import { untrack, type Snippet } from 'svelte';
+	import { page } from '$app/state';
+	import CheckIcon from '@lucide/svelte/icons/check';
+	import ChevronsUpDownIcon from '@lucide/svelte/icons/chevrons-up-down';
+	import HourglassIcon from '@lucide/svelte/icons/hourglass';
+	import TimerIcon from '@lucide/svelte/icons/timer';
+	import XIcon from '@lucide/svelte/icons/x';
+	import PracticeMetrics from '#lib/components/PracticeMetrics.svelte';
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
+	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
+	import { median, rate, recentLimit, totalAttempts } from '#lib/practice.js';
+	import { recordVisit } from '#lib/recents.svelte.js';
+	import { formatDuration } from '#lib/stopwatch.js';
+	import ExerciseCard from './ExerciseCard.svelte';
+	import { levels, targetTime, type CustomField, type Difficulty } from './exercise';
+	import type { TrainerState } from './state.svelte';
+
+	interface Props {
+		trainer: TrainerState<Kind, Visual>;
+		trackTime: boolean;
+		/** Collapsible cheat sheet below the exercise. */
+		reference?: { title: string; content: Snippet };
+		hintLabel?: string;
+		/** Draws an exercise's `figure`, `hint` and `solution`. */
+		visual?: Snippet<[Visual]>;
+		customField?: Snippet<[CustomField]>;
+	}
+
+	let { trainer, trackTime, reference, hintLabel, visual, customField }: Props = $props();
+
+	let { definition, allKinds } = $derived(trainer);
+	let settings = $derived(trainer.settings);
+	let progress = $derived(trainer.progress);
+
+	const ratings = {
+		weak: { label: 'Needs practice', variant: 'destructive' },
+		solid: { label: 'Solid', variant: 'default' },
+		unrated: { label: 'Not rated yet', variant: 'outline' }
+	} as const;
+	let exercise = $state.raw(untrack(() => trainer.nextExercise()));
+	let recent = $derived(progress.recent[settings.difficulty]);
+	let times = $derived(progress.times[settings.difficulty]);
+	let summary = $derived(trainer.summarize());
+
+	function recordResult(correct: boolean, time: number) {
+		trainer.record(exercise, correct, trackTime ? time : undefined);
+		if (page.params.course) recordVisit(definition.slug, page.params.course);
+	}
+
+	function setDifficulty(difficulty: Difficulty) {
+		trainer.updateSettings({ difficulty });
+		exercise = trainer.nextExercise();
+	}
+
+	function setKinds(enabled: Kind[]) {
+		trainer.updateSettings({ kinds: enabled });
+		if (!enabled.includes(exercise.kind)) exercise = trainer.nextExercise();
+	}
+
+	function toggleKind(kind: Kind) {
+		const enabled = settings.kinds;
+		setKinds(
+			enabled.includes(kind) ? enabled.filter((other) => other !== kind) : [...enabled, kind]
+		);
+	}
+</script>
+
+<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1fr)_19rem]">
+	<div class="space-y-6">
+		{#key exercise}
+			<ExerciseCard
+				{exercise}
+				target={targetTime(definition, exercise)}
+				{hintLabel}
+				{visual}
+				{customField}
+				{trackTime}
+				medianTime={median(progress.times[exercise.difficulty][exercise.kind])}
+				onresult={recordResult}
+				onnext={() => (exercise = trainer.nextExercise())}
+			/>
+		{/key}
+
+		{#if reference}
+			<Collapsible.Root>
+				<Collapsible.Trigger>
+					{#snippet child({ props })}
+						<Button {...props} variant="ghost"><ChevronsUpDownIcon /> {reference.title}</Button>
+					{/snippet}
+				</Collapsible.Trigger>
+				<Collapsible.Content class="max-w-xl pt-2">
+					{@render reference.content()}
+				</Collapsible.Content>
+			</Collapsible.Root>
+		{/if}
+	</div>
+
+	<aside aria-label="Settings and progress" class="space-y-8">
+		<PracticeMetrics {summary} showTime={trackTime} />
+
+		<Field.Set class="gap-3">
+			<Field.Legend>Difficulty</Field.Legend>
+			<ToggleGroup.Root
+				type="single"
+				variant="outline"
+				aria-label="Difficulty"
+				class="w-full"
+				bind:value={
+					() => settings.difficulty,
+					// Empty when the active level is clicked again: keep it.
+					(level) => level && setDifficulty(level)
+				}
+			>
+				{#each levels as level (level)}
+					<ToggleGroup.Item
+						value={level}
+						class="flex-1 capitalize data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+					>
+						{level}
+					</ToggleGroup.Item>
+				{/each}
+			</ToggleGroup.Root>
+			<Field.Description>{definition.difficulties[settings.difficulty]}</Field.Description>
+		</Field.Set>
+
+		<Field.Set class="gap-4">
+			<Field.Legend>Exercises</Field.Legend>
+			<Field.Description class="font-serif text-base">
+				Weak areas come up more often until you rarely fail them. Ratings use your last {recentLimit}
+				first attempts on {settings.difficulty}; counts include all difficulties.
+				{#if trackTime}
+					An answer is slow if it is correct but over the target time, which grows with the
+					difficulty. Times are the median of your recent correct first attempts.
+				{/if}
+			</Field.Description>
+			<ul class="space-y-4">
+				{#each allKinds as kind (kind)}
+					{@const score = progress.scores[kind]}
+					{@const enabled = settings.kinds.includes(kind)}
+					{@const time = median(times[kind])}
+					{@const rating = ratings[rate(recent[kind])]}
+					<li>
+						<Field.Field orientation="horizontal">
+							<Checkbox
+								id="kind-{kind}"
+								bind:checked={() => enabled, () => toggleKind(kind)}
+								disabled={enabled && settings.kinds.length === 1}
+							/>
+							<Field.Content>
+								<Field.Label for="kind-{kind}">{definition.kinds[kind]}</Field.Label>
+								<div
+									class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-sm tabular-nums"
+								>
+									<Badge variant={rating.variant}>{rating.label}</Badge>
+									{#if totalAttempts(score)}
+										<span class="flex items-center gap-1 text-muted-foreground">
+											<CheckIcon class="size-3.5 text-correct" aria-hidden="true" />
+											{score.correct} <span class="sr-only">correct,</span>
+											{#if trackTime || score.slow}
+												<HourglassIcon class="ml-1.5 size-3.5 text-slow" aria-hidden="true" />
+												{score.slow} <span class="sr-only">slow,</span>
+											{/if}
+											<XIcon class="ml-1.5 size-3.5 text-failed" aria-hidden="true" />
+											{score.failed} <span class="sr-only">failed</span>
+											{#if trackTime && time !== undefined}
+												<TimerIcon class="ml-1.5 size-3.5" aria-hidden="true" />
+												<span class="sr-only">median time</span>
+												{formatDuration(time)}
+											{/if}
+										</span>
+									{/if}
+								</div>
+							</Field.Content>
+						</Field.Field>
+					</li>
+				{/each}
+			</ul>
+			{#if settings.kinds.length < allKinds.length}
+				<Button variant="outline" size="sm" class="w-fit" onclick={() => setKinds(allKinds)}>
+					Select all
+				</Button>
+			{/if}
+		</Field.Set>
+	</aside>
+</div>
