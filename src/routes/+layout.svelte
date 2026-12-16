@@ -13,6 +13,7 @@
 	import { Separator } from '#lib/components/ui/separator/index.js';
 	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import { favorites } from '#lib/favorites.svelte.js';
+	import { habit } from '#lib/habit.svelte.js';
 	import { saved } from '#lib/persisted.svelte.js';
 	import type { LayoutProps } from './$types';
 
@@ -20,7 +21,10 @@
 
 	let { course, tool } = $derived(page.params);
 
-	onMount(() => saved.load());
+	onMount(() => {
+		saved.load();
+		habit.settle();
+	});
 </script>
 
 <svelte:head>
@@ -31,6 +35,9 @@
 	<HouseIcon class="mr-1 size-4 shrink-0" aria-hidden="true" />
 	<span class="truncate">{page.url.host}</span>
 {/snippet}
+
+<!-- The page may stay open overnight. -->
+<svelte:document onvisibilitychange={() => saved.ready && habit.settle()} />
 
 <!-- Follows the system's light or dark mode unless the user picks one with ModeMenu. -->
 <ModeWatcher />

@@ -101,6 +101,16 @@ export function fade(topic: Topic, set: QuestionSet, today: number): Topic {
 	return faded;
 }
 
+/** The last day before `fade` takes away a tier; undefined if there is nothing left to lose. */
+export function lastDayOnTier(topic: Topic, set: QuestionSet, today: number): number | undefined {
+	const tier = tierOf(fade(topic, set, today), set);
+	if (tier === 'new' || !topic.review) return undefined;
+	let day = topic.review.day;
+	day += tierOf(topic, set) === 'progress' ? forgottenAfter : topic.review.interval;
+	while (day < today) day += forgottenAfter;
+	return day;
+}
+
 /** The set of today, as far as it was completed without a mistake. */
 export const runToday = ({ run }: Topic, today: number) => (run.day === today ? run.questions : []);
 
@@ -169,6 +179,13 @@ export function weight(topic: Topic, set: QuestionSet, today: number): number {
 	return 3;
 }
 
+/** Correct answers in a row until the topic isn't weak anymore. */
+export function recoveryAnswers({ recent }: Pick<Topic, 'recent'>): number {
+	let count = 0;
+	for (let next = recent; isWeak({ recent: next }); count++) next = addAttempt(next, true);
+	return count;
+}
+
 /** What is left until the topic is mastered, if all answers are correct. */
 export interface Remaining {
 	answers: number;
@@ -182,10 +199,8 @@ export function remaining(topic: Topic, set: QuestionSet, today: number): Remain
 	if (tierOf(topic, set) === 'mastered') return { answers: 0, days: 0, review };
 	const days = daysForMastery - topic.flawlessDays.length;
 	const run = topic.flawlessDays.includes(today) ? 0 : runToday(topic, today).length;
-	let recovery = 0;
-	for (let { recent } = topic; isWeak({ recent }); recovery++) recent = addAttempt(recent, true);
 	const rounds = roundsForSolid * set.questions - roundsDone(topic, set);
-	return { answers: Math.max(days * set.size - run, rounds, recovery), days, review };
+	return { answers: Math.max(days * set.size - run, rounds, recoveryAnswers(topic)), days, review };
 }
 
 /** Tolerates invalid data. Older versions only stored the recent attempts, not which question they were for. */

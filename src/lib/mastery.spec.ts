@@ -3,6 +3,7 @@ import {
 	answer,
 	chooseQuestion,
 	fade,
+	lastDayOnTier,
 	newTopic,
 	parseTopic,
 	randomSet,
@@ -78,6 +79,18 @@ describe('fading', () => {
 		const topic = answer(newTopic, quiz, 0, false, 1);
 		expect(fade(topic, quiz, 1 + forgottenAfter)).toBe(topic);
 		expect(fade(topic, quiz, 2 + forgottenAfter)).toBe(newTopic);
+	});
+
+	it('knows the last day on a tier', () => {
+		const topic = setsOn(quiz, 1, 2, 3);
+		const end = topic.review!.day + topic.review!.interval;
+		expect(lastDayOnTier(topic, quiz, 3)).toBe(end);
+		expect(lastDayOnTier(topic, quiz, end + 1)).toBe(end + forgottenAfter);
+		expect(lastDayOnTier(topic, quiz, end + 2 * forgottenAfter + 1)).toBeUndefined();
+		for (const day of [end, end + forgottenAfter]) {
+			const tier = (today: number) => tierOf(fade(topic, quiz, today), quiz);
+			expect(tier(day)).not.toBe(tier(day + 1));
+		}
 	});
 
 	it('gets a lost tier back with one more set', () => {

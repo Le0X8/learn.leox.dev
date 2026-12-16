@@ -1,4 +1,5 @@
 import type { Remaining, Tier } from './mastery';
+import type { TopicSummary } from './quests';
 import type { Difficulty } from './trainer/exercise';
 
 /**
@@ -57,6 +58,8 @@ export interface PracticeSummary {
 	tiers: Record<Tier, number>;
 	/** What is left to do for each topic. */
 	remaining: Remaining[];
+	/** For choosing the quests of the day. */
+	topics: TopicSummary[];
 	days: Days;
 	/** Median of recent correct first attempts in milliseconds, if any were timed. */
 	medianTime?: number;

@@ -62,6 +62,18 @@ a base path.
 - `src/lib/pacing.ts`: suggested topics and exercises per learning day, so that everything is mastered the day before the
   exam, including repetitions of what fades until then. Shown with the countdowns (days and learning days left) on the
   course page (`ExamCountdown.svelte`) if an exam date is set. The exam day itself doesn't count as a learning day.
+- Motivation ("get myself hooked", the user's request). It rewards mastering topics, not answering a lot, so there are no
+  XP or levels, no leaderboards, and no lives that would stop the user from practicing. Nothing is shown for mistakes.
+  - `src/lib/habit.ts` (pure) and `habit.svelte.ts` (saved): exercises per day, daily goal, learning day streak. 10 exercises
+    are the minimum that keeps the streak; the full goal is the suggested pace of today's exams, or else 25. Free days and
+    exam days never break the streak. Every 7 learning days in a row earn a freeze, which saves one missed day. Past days are
+    settled when the site is opened, so changing the learning days later doesn't change them.
+  - `src/lib/quests.ts` (pure): three quests per day from real gaps (fix a failing topic, refresh one before it fades, flawless
+    set, something new). They are picked once and stay the same all day. A quest links to `?quest=<number>`: `Trainer.svelte`
+    then only asks for its topic until it is done. Quests also count when they are fulfilled without the link.
+  - `src/lib/daily.svelte.ts`: today's courses, goal and quests, and `finishExercise`, which returns what an exercise achieved
+    (tier, goal, streak, quest). `celebrate.ts` shows that as one animated toast. A tool without `Trainer` has to call both.
+  - Shown in `DailyCard.svelte` (home page) and `DailyStatus.svelte` (tool pages, which load the goal after the page).
 - `src/lib/recents.svelte.ts`: recently used tools, shown as a card slider (`RecentTools.svelte`) on the home page. Tools with scores
   register `loadProgress` in `tools.ts`, a module exporting `summarize()`, so their card and their entry on the course page (`ToolStats.svelte`) show metrics.
   `DailyChart` overlays the median time line on the attempt columns at the user's request; the line has its own
@@ -138,6 +150,15 @@ a base path.
 | `rvs` | RvS   | Rechnernetze und verteilte Systeme |
 
 RvS groups follow the network layers, with the German layer name as title, plus topics that span the layers.
+
+## Ideas for later
+
+The user wants these, but not yet:
+
+- **Boss fight**: a timed mix of hard questions from one network layer (course group), unlocked once all its topics are solid.
+  Also good exam practice.
+- **Gem collection**: a map of all topics of a course that fills with gems. Topics that are about to fade lose their shine.
+- **Activity calendar**: a year of practice at a glance, like on GitHub. `habit.svelte.ts` already keeps the exercises per day.
 
 ## Learning materials (past exams, exercise sheets)
 

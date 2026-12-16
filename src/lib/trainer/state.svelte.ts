@@ -4,6 +4,7 @@ import {
 	chooseQuestion,
 	fade,
 	isWeak,
+	lastDayOnTier,
 	parseTopic,
 	remaining,
 	tierOf,
@@ -115,13 +116,18 @@ export class TrainerState<Kind extends string, Visual> {
 		return { topic, set, tier: tierOf(topic, set) };
 	}
 
-	nextExercise(): Exercise<Kind, Visual> {
+	nextExercise(
+		/** Only ask this kind, for a quest. */
+		only?: Kind
+	): Exercise<Kind, Visual> {
 		const { kinds, difficulty } = this.settings;
 		const today = currentDay();
-		const kind = pickArea(kinds, (kind) => {
-			const { topic, set } = this.topic(kind, difficulty);
-			return weight(topic, set, today);
-		});
+		const kind =
+			only ??
+			pickArea(kinds, (kind) => {
+				const { topic, set } = this.topic(kind, difficulty);
+				return weight(topic, set, today);
+			});
 		const { topic, set } = this.topic(kind, difficulty);
 		const last = this.#last?.kind === kind ? this.#last.questionIndex : undefined;
 		const question = chooseQuestion(topic, set, today, last);
@@ -171,6 +177,7 @@ export class TrainerState<Kind extends string, Visual> {
 		const { streak, scores, times, days } = this.progress;
 		const areas = levels.flatMap((difficulty) =>
 			this.allKinds.map((kind) => ({
+				kind,
 				name: this.definition.kinds[kind],
 				difficulty,
 				...this.topic(kind, difficulty)
@@ -191,6 +198,16 @@ export class TrainerState<Kind extends string, Visual> {
 				new: count('new')
 			},
 			remaining: areas.map(({ topic, set }) => remaining(topic, set, currentDay())),
+			topics: areas.map(({ kind, name, difficulty, topic, set, tier }) => ({
+				kind,
+				name,
+				difficulty,
+				tier,
+				weak: isWeak(topic),
+				practicedToday: topic.review?.day === currentDay(),
+				flawlessToday: topic.flawlessDays.includes(currentDay()),
+				lastDay: lastDayOnTier(this.progress.topics[difficulty][kind], set, currentDay())
+			})),
 			days,
 			medianTime: median(Object.values<readonly number[]>(times[this.settings.difficulty]).flat())
 		};

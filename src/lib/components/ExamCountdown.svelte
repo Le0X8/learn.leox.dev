@@ -10,31 +10,16 @@
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import type { Course } from '#lib/catalog/index.js';
 	import type { CourseProgress } from '#lib/course-progress.js';
+	import { examPace } from '#lib/daily.svelte.js';
 	import { daysForMastery } from '#lib/mastery.js';
-	import { suggestPace } from '#lib/pacing.js';
-	import { currentDay, formatDay, formatLongDay, planDays, toGermanDate } from '#lib/planner.js';
-	import { lastDays, noAttempts, totalAttempts } from '#lib/practice.js';
+	import { currentDay, formatDay, formatLongDay, toGermanDate } from '#lib/planner.js';
+	import { totalAttempts } from '#lib/practice.js';
 	import { schedule } from '#lib/schedule.svelte.js';
 
 	let { course, progress }: { course: Course; progress?: CourseProgress } = $props();
 
 	let today = $state(currentDay());
-	let exam = $derived(schedule.current.exams.find((exam) => exam.course === course.slug)?.day);
-	let daysLeft = $derived(exam === undefined ? -1 : exam - today);
-
-	/** From today to the day before the exam. */
-	let learningDays = $derived(
-		planDays(schedule.current, today, Math.max(0, daysLeft))
-			.filter(({ courses }) => courses.includes(course.slug))
-			.map(({ day }) => day)
-	);
-	let isLearningDay = $derived(learningDays[0] === today);
-	let attempts = $derived(progress && isLearningDay ? lastDays(progress.days, 1)[0] : noAttempts);
-	let pace = $derived(
-		progress && exam !== undefined
-			? suggestPace(progress.remaining, learningDays, exam - 1, attempts)
-			: undefined
-	);
+	let plan = $derived(examPace(course.slug, progress, today));
 
 	const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
 </script>
@@ -65,7 +50,8 @@
 			</div>
 		</Card.Content>
 	</Card.Root>
-{:else if exam !== undefined && daysLeft >= 0}
+{:else if plan}
+	{@const { exam, daysLeft, learningDays, isLearningDay, attempts, pace } = plan}
 	<Card.Root role="region" aria-label="Exam countdown">
 		<Card.Content class="grid grid-cols-2 gap-x-6 gap-y-6 md:grid-cols-4 md:gap-x-10">
 			{@render countdown(

@@ -60,7 +60,7 @@
 	</ul>
 {/snippet}
 
-<Card.Root class="ring-2 ring-primary ring-inset">
+<Card.Root role="group" aria-label={course.title} class="ring-2 ring-primary ring-inset">
 	<Card.Content class="grid gap-x-12 gap-y-6 md:grid-cols-2">
 		<div>
 			<p class="flex min-h-6 items-center text-muted-foreground">{reason}</p>

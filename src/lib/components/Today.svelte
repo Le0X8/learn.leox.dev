@@ -3,13 +3,19 @@
 	The courses planned for today with their progress, and the plan for this week, or four weeks.
 -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import CalendarDaysIcon from '@lucide/svelte/icons/calendar-days';
+	import CheckIcon from '@lucide/svelte/icons/check';
 	import GraduationCapIcon from '@lucide/svelte/icons/graduation-cap';
+	import SnowflakeIcon from '@lucide/svelte/icons/snowflake';
 	import { courses as allCourses } from '#lib/catalog/index.js';
+	import DailyCard from '#lib/components/DailyCard.svelte';
 	import RandomToolButton from '#lib/components/RandomToolButton.svelte';
 	import TodayCourse from '#lib/components/TodayCourse.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { courseProgress, mostStruggling, type CourseSummaries } from '#lib/course-progress.js';
+	import type { CourseSummaries } from '#lib/course-progress.js';
+	import { dailyGoal, quests, todaysCourses } from '#lib/daily.svelte.js';
+	import { habit } from '#lib/habit.svelte.js';
 	import { currentDay, formatDay, formatLongDay, planDays, weekday } from '#lib/planner.js';
 	import { schedule } from '#lib/schedule.svelte.js';
 
@@ -17,19 +23,16 @@
 	let { summaries }: { summaries: CourseSummaries[] } = $props();
 
 	let today = $state(currentDay());
-	let plan = $derived(planDays(schedule.current, today, 1)[0]);
+	let { plan, fallback, shown } = $derived(todaysCourses(summaries, today));
+	quests.ensure(
+		untrack(() => shown),
+		untrack(() => today)
+	);
 
 	/** The current week, or also the three after it. Weeks always start on Monday. */
 	let expanded = $state(false);
 	let monday = $derived(today - weekday(today));
 	let days = $derived(planDays(schedule.current, monday, expanded ? 28 : 7));
-
-	let candidates = $derived(
-		summaries.map((entry) => ({ course: entry.course, progress: courseProgress(entry) }))
-	);
-	let planned = $derived(candidates.filter(({ course }) => plan.courses.includes(course.slug)));
-	let fallback = $derived(planned.length ? undefined : mostStruggling(candidates));
-	let shown = $derived(fallback ? [fallback] : planned);
 
 	/** Tools of today's courses with topics that aren't mastered. */
 	let openTools = $derived(
@@ -66,7 +69,12 @@
 </script>
 
 <!-- The page may stay open overnight. -->
-<svelte:document onvisibilitychange={() => (today = currentDay())} />
+<svelte:document
+	onvisibilitychange={() => {
+		today = currentDay();
+		quests.ensure(shown, today);
+	}}
+/>
 
 {#if shown.length}
 	<section aria-labelledby="today">
@@ -79,6 +87,7 @@
 		</div>
 
 		<div class="space-y-4">
+			<DailyCard {today} goal={dailyGoal(shown, today)} {hasSchedule} />
 			{#each shown as { course, progress } (course.slug)}
 				<TodayCourse {course} {progress} reason={reason(course.slug)} />
 			{/each}
@@ -111,10 +120,11 @@
 				</Button>
 				<ol id="planned-days" role="list" aria-label="Planned days" class="contents">
 					{#each days as { day, courses, exams } (day)}
+						{@const outcome = day <= today ? habit.outcome(day) : undefined}
 						<li
 							aria-current={day === today ? 'date' : undefined}
 							class={[
-								'group flex min-h-9 flex-wrap content-center items-center justify-center gap-x-1.5 rounded-md border px-1 py-1.5',
+								'group relative flex min-h-9 flex-wrap content-center items-center justify-center gap-x-1.5 rounded-md border px-1 py-1.5',
 								weekday(day) === 0 && 'col-start-1',
 								day < today && 'text-muted-foreground'
 							]}
@@ -142,6 +152,20 @@
 							{:else}
 								<span class="text-muted-foreground" aria-label="Nothing planned">–</span>
 							{/each}
+							{#if outcome}
+								<span
+									class="absolute -top-1.5 -right-1 rounded-full bg-background p-0.5 text-primary"
+									title={outcome === 'reached'
+										? 'Minimum goal reached'
+										: 'Missed, saved by a freeze'}
+								>
+									{#if outcome === 'reached'}
+										<CheckIcon class="size-3.5" aria-label="Minimum goal reached" />
+									{:else}
+										<SnowflakeIcon class="size-3.5" aria-label="Missed, saved by a freeze" />
+									{/if}
+								</span>
+							{/if}
 						</li>
 					{/each}
 				</ol>

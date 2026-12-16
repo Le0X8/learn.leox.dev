@@ -16,10 +16,26 @@
 	<div class="mb-4 flex items-center justify-between gap-x-4">
 		<div class="flex flex-wrap items-baseline gap-x-3">
 			<p class="text-2xl font-semibold tracking-tight">Today</p>
-			<Skeleton class="h-5 w-52" />
+			<Skeleton class="h-6 w-52 max-sm:basis-full" />
 		</div>
 		<Skeleton class="size-9 shrink-0" />
 	</div>
+	<Card.Root class="mb-4 shrink-0">
+		<Card.Content class="grid gap-x-12 gap-y-6 md:grid-cols-2">
+			<div class="flex h-32 items-center gap-4 sm:gap-5">
+				<Skeleton class="size-24 shrink-0 rounded-full sm:size-28" />
+				<div class="w-full space-y-2">
+					{#each { length: 3 }, index (index)}<Skeleton class="h-5 w-4/5" />{/each}
+				</div>
+			</div>
+			<div class="h-43">
+				<Skeleton class="h-6 w-32" />
+				<div class="mt-3 space-y-2">
+					{#each { length: 3 }, index (index)}<Skeleton class="h-10 w-full" />{/each}
+				</div>
+			</div>
+		</Card.Content>
+	</Card.Root>
 	<Card.Root class="min-h-0 flex-1 ring-2 ring-primary ring-inset">
 		<Card.Content class="grid gap-x-12 gap-y-6 md:grid-cols-2">
 			<div>

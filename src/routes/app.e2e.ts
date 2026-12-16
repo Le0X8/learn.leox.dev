@@ -488,12 +488,12 @@ test('today lists failed topics first', async ({ page }) => {
 	await page.goto('/rvs/hamming-trainer');
 	await page.getByRole('button', { name: 'Show solution' }).click();
 	await page.goto('/');
-	const first = page.getByRole('region', { name: 'Today' }).getByRole('listitem').first();
-	await expect(first).toContainText('Hamming code');
-	await expect(first).toContainText('Easy');
-	await expect(
-		page.getByRole('region', { name: 'Today' }).getByRole('listitem').nth(1)
-	).toContainText(/Hamming code\s*8\s+topics left/);
+	const rows = page
+		.getByRole('group', { name: 'Rechnernetze und verteilte Systeme' })
+		.getByRole('listitem');
+	await expect(rows.first()).toContainText('Hamming code');
+	await expect(rows.first()).toContainText('Easy');
+	await expect(rows.nth(1)).toContainText(/Hamming code\s*8\s+topics left/);
 });
 
 test('course pages sum up the progress of all tools', async ({ page }) => {
@@ -636,6 +636,117 @@ test('the course page opens a random tool, also without a bookmark', async ({ pa
 	await page.getByRole('button', { name: 'Open a random tool' }).click();
 	await expect(page).toHaveURL(/\/rvs\/[a-z-]+$/);
 	await expect(page.getByRole('button', { name: 'Check' })).toBeVisible();
+});
+
+test('daily goal, streak and tiers are celebrated, and missed days cost the streak', async ({
+	page
+}) => {
+	await bookmarkRvs(page);
+	// Every day is a learning day. Progress was saved before there was a daily goal.
+	await page.addInitScript((known) => {
+		if (localStorage.getItem('zzl:schedule')) return;
+		localStorage.setItem(
+			'zzl:schedule',
+			JSON.stringify({ learningDays: { rvs: [0, 1, 2, 3, 4, 5, 6] }, exams: {} })
+		);
+		const day = (correct: number) => ({ correct, slow: 0, failed: 0, times: [] });
+		localStorage.setItem(
+			'zzl:hamming-trainer:progress',
+			JSON.stringify({
+				scores: { encode: { correct: 31, slow: 0, failed: 0 } },
+				days: { '2027-01-04': day(10), '2027-01-05': day(12), '2027-01-06': day(9) }
+			})
+		);
+		localStorage.setItem(
+			'zzl:cidr-trainer:settings',
+			JSON.stringify({ difficulty: 'easy', kinds: ['prefix-to-mask'], known })
+		);
+	}, allCidrKinds);
+	await page.clock.setFixedTime(new Date(2027, 0, 6, 10));
+	await page.goto('/');
+	const goal = page.getByRole('group', { name: 'Daily goal' });
+	await expect(goal).toContainText(/9\s*of 25/);
+	await expect(goal).toContainText('1 more to keep the streak');
+	await expect(goal).toContainText('2 learning days in a row');
+	await expect(goal.getByRole('listitem')).toHaveCount(3);
+
+	await page.goto('/rvs/cidr-trainer');
+	await expect(goal).toContainText(/9\/25/);
+	const toasts = page.getByRole('region', { name: /Notifications/ });
+	const solve = async () => {
+		const prefix = Number((await page.locator('form').innerText()).match(/\/(\d+)/)![1]);
+		const mask = [0, 8, 16, 24].map(
+			(start) => 256 - 2 ** (8 - Math.min(8, Math.max(0, prefix - start)))
+		);
+		await page.locator('form input').fill(mask.join('.'));
+		await page.locator('form input').press('Enter');
+		await page.getByRole('button', { name: 'Next exercise' }).click();
+	};
+	await solve();
+	await expect(toasts).toContainText('3 learning days in a row');
+	await solve();
+	await solve();
+	await expect(toasts).toContainText('Prefix → subnet mask is solid');
+	await expect(toasts).toContainText('1 of 216 topics solid or better');
+	await expect(goal).toContainText(/12\/25/);
+	for (let i = 0; i < 13; i++) await solve();
+	await expect(toasts).toContainText('Daily goal reached');
+
+	await page.clock.setFixedTime(new Date(2027, 0, 7, 10));
+	await page.goto('/');
+	await expect(goal).toContainText('3 learning days in a row');
+	await expect(goal).toContainText(/0\s*of 25/);
+	await expect(page.getByLabel('Minimum goal reached', { exact: true })).toHaveCount(3);
+	await page.clock.setFixedTime(new Date(2027, 0, 8, 10));
+	await page.reload();
+	await expect(goal).toContainText('0 learning days in a row');
+	await expect(goal).toContainText('Longest: 3');
+});
+
+test('quests stay the same all day, and only ask for their topic', async ({ page }) => {
+	await bookmarkRvs(page);
+	await page.goto('/');
+	const quests = page.getByRole('group', { name: 'Daily goal' }).getByRole('listitem');
+	await expect(quests).toHaveCount(3);
+	const texts = await quests.allInnerTexts();
+	await page.reload();
+	await expect(quests).toHaveCount(3);
+	expect(await quests.allInnerTexts()).toEqual(texts);
+
+	// A quest with a known solution
+	await page.evaluate(() => {
+		const quests = JSON.parse(localStorage.getItem('zzl:quests')!) as { items: unknown[] };
+		quests.items[1] = {
+			type: 'flawless',
+			tool: 'cidr-trainer',
+			kind: 'prefix-to-mask',
+			name: 'Prefix → subnet mask',
+			difficulty: 'medium',
+			done: false
+		};
+		localStorage.setItem('zzl:quests', JSON.stringify(quests));
+	});
+	await page.reload();
+	await quests.nth(1).getByRole('link').click();
+	const banner = page.getByRole('region', { name: 'Quest', exact: true });
+	await expect(banner).toContainText('Finish a flawless set: Prefix → subnet mask');
+	for (let i = 0; i < 3; i++) {
+		await expect(banner).toContainText(`${i} of 3 without a mistake`);
+		const prefix = Number((await page.locator('form').innerText()).match(/\/(\d+)/)![1]);
+		const mask = [0, 8, 16, 24].map(
+			(start) => 256 - 2 ** (8 - Math.min(8, Math.max(0, prefix - start)))
+		);
+		await page.locator('form input').fill(mask.join('.'));
+		await page.locator('form input').press('Enter');
+		await page.getByRole('button', { name: 'Next exercise' }).click();
+	}
+	await expect(banner).toContainText('Done.');
+	await expect(page.getByText('Quest done: Finish a flawless set')).toBeVisible();
+	await banner.getByRole('button', { name: 'Close' }).click();
+	await expect(banner).toBeHidden();
+	await page.goto('/');
+	await expect(quests.nth(1)).toContainText('Done');
+	await expect(quests.nth(0)).not.toContainText('Done');
 });
 
 test('an exam date starts a countdown with a suggested pace', async ({ page }) => {

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import { resolve } from '$app/paths';
+	import DailyStatus from '#lib/components/DailyStatus.svelte';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { Switch } from '#lib/components/ui/switch/index.js';
 	import { saved } from '#lib/persisted.svelte.js';
@@ -27,9 +28,15 @@
 </a>
 <div class="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
 	<h1 class="text-2xl font-semibold tracking-tight text-balance">{data.title}</h1>
-	<div class="flex items-center gap-2">
-		<Switch id="track-time" bind:checked={() => trackTime, () => timeTracking.toggle(data.slug)} />
-		<Label for="track-time">Track time</Label>
+	<div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+		<DailyStatus />
+		<div class="flex items-center gap-2">
+			<Switch
+				id="track-time"
+				bind:checked={() => trackTime, () => timeTracking.toggle(data.slug)}
+			/>
+			<Label for="track-time">Track time</Label>
+		</div>
 	</div>
 </div>
 <!-- At least as tall as the screen, so that the footer doesn't jump while loading or between exercises. -->

@@ -16,6 +16,7 @@ const tool = (slug: ToolSlug, mastered: number, total: number, weakNames: string
 			new: total - mastered - weakNames.length
 		},
 		remaining: [],
+		topics: [],
 		days: { '2027-01-13': { correct: 2, slow: 0, failed: 1, times: [] } }
 	})
 });
