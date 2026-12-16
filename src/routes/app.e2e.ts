@@ -590,3 +590,36 @@ test('the dice open a tool of the course of today', async ({ page }) => {
 	await expect(page).toHaveURL(/\/rvs\/[a-z-]+$/);
 	await expect(page.getByRole('button', { name: 'Check' })).toBeVisible();
 });
+
+test('an exam date starts a countdown with a suggested pace', async ({ page }) => {
+	await bookmarkRvs(page);
+	// A Wednesday
+	await page.clock.setFixedTime(new Date(2027, 0, 6, 10));
+	await page.goto('/rvs');
+	const countdown = page.getByRole('region', { name: 'Exam countdown' });
+	const exam = page.getByRole('textbox', { name: /Exam date/ });
+	await expect(exam).toBeVisible();
+	await expect(countdown).toBeHidden();
+
+	await exam.fill('25.01.2027');
+	await exam.press('Enter');
+	await expect(countdown).toContainText(/19\s*days until the exam/);
+	// Training from 11 to 24 January
+	await expect(countdown).toContainText(/14\s*learning days left/);
+	await expect(countdown).toContainText('Next learning day: Monday, 11. January 2027');
+	// 216 topics in 14 days
+	await expect(countdown).toContainText('16 topics per learning day');
+
+	await page.getByRole('button', { name: 'Wednesday' }).click();
+	await expect(countdown).toContainText(/15\s*learning days left\s*including today/);
+	await expect(countdown).toContainText('15 topics per learning day');
+	await expect(countdown).toContainText(/Today: 0 of \d+ exercises done/);
+
+	await page.clock.setFixedTime(new Date(2027, 0, 25, 8));
+	await page.reload();
+	await expect(countdown).toContainText('Good luck today!');
+	await page.clock.setFixedTime(new Date(2027, 0, 26, 8));
+	await page.reload();
+	await expect(page.getByText('This exam is over.')).toBeVisible();
+	await expect(countdown).toBeHidden();
+});

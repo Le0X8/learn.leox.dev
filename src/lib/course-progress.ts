@@ -1,4 +1,5 @@
 import { courseTools, loadSummarize, type Course, type ToolSlug } from './catalog';
+import type { AreaState } from './pacing';
 import {
 	sumCounts,
 	sumDays,
@@ -15,6 +16,7 @@ export interface CourseProgress {
 	/** Share of mastered areas, 0 to 100. */
 	mastered: number;
 	counts: Counts;
+	states: AreaState[];
 	days: Days;
 	/** Tools with areas that aren't mastered, those with the most failing areas first. */
 	open: { tool: ToolSlug; weakAreas: WeakArea[]; solid: number; total: number }[];
@@ -55,6 +57,7 @@ export function courseProgress({ tools }: Pick<CourseSummaries, 'tools'>): Cours
 		// Rounded down: 100% has to mean that nothing is left.
 		mastered: total ? Math.floor((solid / total) * 100) : 0,
 		counts: sumCounts(summaries.map(({ counts }) => counts)),
+		states: summaries.flatMap(({ states }) => states),
 		days: sumDays(summaries.map(({ days }) => days)),
 		open: open.filter((tool) => tool.solid < tool.total)
 	};

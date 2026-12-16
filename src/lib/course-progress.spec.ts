@@ -10,6 +10,7 @@ const tool = (slug: ToolSlug, solid: number, total: number, weakNames: string[] 
 		streak: 0,
 		weakAreas: weakNames.map((name) => ({ name, difficulty: 'easy' as const })),
 		areas: { solid, inProgress: weakNames.length, total },
+		states: [],
 		days: { '2027-01-13': { correct: 2, slow: 0, failed: 1, times: [] } }
 	})
 });

@@ -3,6 +3,7 @@ import {
 	addAttempt,
 	addReview,
 	addToDay,
+	attemptsUntilSolid,
 	dayStreak,
 	firstInterval,
 	forgottenAfter,
@@ -44,6 +45,16 @@ describe('rating', () => {
 		}
 		expect(rate(recent)).toBe('solid');
 		expect(recent).toHaveLength(recentLimit);
+	});
+
+	it.each([
+		['', 3],
+		['++', 1],
+		['+++', 0],
+		['-', 4],
+		['-'.repeat(recentLimit), 7]
+	])('counts the attempts until "%s" is solid', (pattern, expected) => {
+		expect(attemptsUntilSolid(attempts(pattern))).toBe(expected);
 	});
 
 	it('weighs every weak area above unrated, and unrated above solid', () => {

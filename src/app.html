@@ -14,7 +14,18 @@
 				} catch {
 					// Nothing saved
 				}
-			// Their height on the last visit, see reserved-height.ts.
+			// The countdown on the page of a course with an upcoming exam.
+			try {
+				const course = location.pathname.split('/')[1];
+				const { exams } = JSON.parse(localStorage.getItem('zzl:schedule'));
+				const bookmarks = JSON.parse(localStorage.getItem('zzl:favorite-courses'));
+				// Swedish dates look like the stored ones: YYYY-MM-DD
+				if (bookmarks.includes(course) && exams[course] >= new Date().toLocaleDateString('sv'))
+					document.documentElement.classList.add('has-exam');
+			} catch {
+				// Nothing planned
+			}
+			// Height of the home page sections on the last visit, see reserved-height.ts.
 			for (const section of ['today', 'recent'])
 				try {
 					const [width, height] = localStorage.getItem('height:' + section).split(' ');

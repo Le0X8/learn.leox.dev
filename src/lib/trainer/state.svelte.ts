@@ -4,6 +4,7 @@ import {
 	addReview,
 	addTime,
 	addToDay,
+	attemptsUntilSolid,
 	countAttempt,
 	failureRate,
 	median,
@@ -159,12 +160,13 @@ export class TrainerState<Kind extends string, Visual> {
 	}
 
 	summarize(): PracticeSummary {
-		const { streak, scores, recent, times, days } = this.progress;
+		const { streak, scores, recent, reviews, times, days } = this.progress;
 		const areas = levels.flatMap((difficulty) =>
 			this.allKinds.map((kind) => ({
 				name: this.definition.kinds[kind],
 				difficulty,
 				recent: recent[difficulty][kind],
+				review: reviews[difficulty][kind],
 				rating: this.rating(kind, difficulty)
 			}))
 		);
@@ -182,6 +184,11 @@ export class TrainerState<Kind extends string, Visual> {
 				).length,
 				total: areas.length
 			},
+			states: areas.map(({ recent, review, rating }) => {
+				if (rating === 'forgotten') return { missing: attemptsUntilSolid([]) };
+				// One correct answer is enough to refresh a solid area.
+				return { missing: rating === 'due' ? 1 : attemptsUntilSolid(recent), review };
+			}),
 			days,
 			medianTime: median(Object.values<readonly number[]>(times[this.settings.difficulty]).flat())
 		};

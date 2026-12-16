@@ -1,3 +1,4 @@
+import type { AreaState } from './pacing';
 import type { Difficulty } from './trainer/exercise';
 
 /**
@@ -54,6 +55,8 @@ export interface PracticeSummary {
 	weakAreas: WeakArea[];
 	/** In progress means tried, but not (or no longer) solid. Includes the weak areas, not the forgotten ones. */
 	areas: { solid: number; inProgress: number; total: number };
+	/** All areas, to calculate how much is left to do. */
+	states: AreaState[];
 	days: Days;
 	/** Median of recent correct first attempts in milliseconds, if any were timed. */
 	medianTime?: number;
@@ -86,6 +89,13 @@ export function failureRate(recent: Recent): number {
 export function rate(recent: Recent): Rating {
 	if (failureRate(recent) > toleratedFailures) return 'weak';
 	return recent.length < minAttempts ? 'unrated' : 'solid';
+}
+
+/** Correct attempts in a row until the area is solid. */
+export function attemptsUntilSolid(recent: Recent): number {
+	let count = 0;
+	for (let next = recent; rate(next) !== 'solid'; next = addAttempt(next, true)) count++;
+	return count;
 }
 
 /** When an area was practiced last, and how long it stays solid from then on. Both in days. */

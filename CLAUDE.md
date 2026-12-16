@@ -56,6 +56,9 @@ a base path.
 - `src/lib/course-progress.ts`: share of mastered topics of a course. A topic is one exercise kind of a tool on one
   difficulty, and it is mastered when it is rated solid. It is in progress when it was tried but isn't
   solid (anymore). `CourseMastery.svelte` shows these numbers on the home page and in the overview of the course page (`CourseOverview.svelte`).
+- `src/lib/pacing.ts`: suggested topics and exercises per learning day, so that everything is mastered the day before the
+  exam, including repetitions of what fades until then. Shown with the countdowns (days and learning days left) on the
+  course page (`ExamCountdown.svelte`) if an exam date is set. The exam day itself doesn't count as a learning day.
 - `src/lib/recents.svelte.ts`: recently used tools, shown as a card slider (`RecentTools.svelte`) on the home page. Tools with scores
   register `loadProgress` in `tools.ts`, a module exporting `summarize()`, so their card and their entry on the course page (`ToolStats.svelte`) show metrics.
   `DailyChart` overlays the median time line on the attempt columns at the user's request; the line has its own

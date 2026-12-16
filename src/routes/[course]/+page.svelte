@@ -4,6 +4,7 @@
 	import { coursesLinking, tools } from '#lib/catalog/index.js';
 	import CourseOverview from '#lib/components/CourseOverview.svelte';
 	import CourseSchedule from '#lib/components/CourseSchedule.svelte';
+	import ExamCountdown from '#lib/components/ExamCountdown.svelte';
 	import BookmarkButton from '#lib/components/BookmarkButton.svelte';
 	import ToolStats from '#lib/components/ToolStats.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
@@ -15,6 +16,7 @@
 
 	let { data }: PageProps = $props();
 	let course = $derived(data.course);
+	let progress = $derived(saved.ready ? courseProgress({ tools: data.tools }) : undefined);
 	let summarize = $derived(new Map(data.tools.map((entry) => [entry.tool, entry.summarize])));
 </script>
 
@@ -31,10 +33,8 @@
 </div>
 
 <div class="mt-6 space-y-4">
-	<CourseOverview
-		{course}
-		progress={saved.ready ? courseProgress({ tools: data.tools }) : undefined}
-	/>
+	<ExamCountdown {course} {progress} />
+	<CourseOverview {course} {progress} />
 	<CourseSchedule {course} />
 </div>
 
