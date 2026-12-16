@@ -42,7 +42,7 @@
 	let hidden = $derived(weakAreas.length - shownAreas);
 </script>
 
-<Card.Root>
+<Card.Root role="region" aria-label="Progress">
 	<Card.Content class="grid gap-x-10 gap-y-6 md:grid-cols-2">
 		<div class="space-y-5">
 			<CourseMastery {progress} />

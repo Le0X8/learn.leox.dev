@@ -71,7 +71,7 @@
 				<dd class="flex h-6 items-baseline gap-x-1.5 tabular-nums">
 					{#if progress}
 						<span class="font-semibold">{count}</span>
-						<span class="text-sm text-muted-foreground">{percent(count)}</span>
+						<span class="text-sm text-muted-foreground">({percent(count)})</span>
 					{:else}
 						<Skeleton class="h-5 w-14" />
 					{/if}

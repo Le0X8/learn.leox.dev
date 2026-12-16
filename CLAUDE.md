@@ -107,7 +107,7 @@ a base path.
   the system unless the user picks light or dark in the top bar menu.
 - Fonts: `font-sans` (Inter) for the interface, `font-serif` (Crimson Pro) for paragraphs and long text, at least
   `text-base` because it runs small, `font-mono` (Cascadia Code) for code, IP addresses, paths. `RichText` sets
-  addresses and prefixes inside prose in mono.
+  addresses and prefixes inside prose in mono, at 0.8em to match the size of the serif letters.
 - Outcome colors (user's choice): `correct` lime-600, `slow` yellow-600, `failed` red-600, for graph fills and
   icons, not for text. Use `bg-slow-striped` next to `bg-correct`: the two hues look alike when color-blind.
 - Every tool has its own fitting `icon` in `tools.ts`; no generic file icons.

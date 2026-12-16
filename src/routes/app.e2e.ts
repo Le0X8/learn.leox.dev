@@ -478,15 +478,15 @@ test('today lists failed topics first', async ({ page }) => {
 	const first = page.getByRole('region', { name: 'Today' }).getByRole('listitem').first();
 	await expect(first).toContainText('Hamming code');
 	await expect(first).toContainText('(easy)');
-	await expect(first).toContainText('and 8 topics not practiced enough yet');
+	await expect(first).toContainText('9 topics left');
 });
 
 test('course pages sum up the progress of all tools', async ({ page }) => {
 	await page.goto('/rvs/hamming-trainer');
 	await page.getByRole('button', { name: 'Show solution' }).click();
 	await page.getByRole('link', { name: 'rvs', exact: true }).click();
-	const overview = page.locator('main [data-slot=card]');
-	await expect(overview).toContainText(/In progress\s*1\s*<1%/);
+	const overview = page.getByRole('region', { name: 'Progress' });
+	await expect(overview).toContainText(/In progress\s*1\s*\(<1%\)/);
 	await expect(overview).toContainText(/Attempts\s*1/);
 	await expect(overview.getByRole('link', { name: /\(easy\)/ })).toHaveAttribute(
 		'href',

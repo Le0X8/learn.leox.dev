@@ -17,28 +17,22 @@
 		<p class="text-2xl font-semibold tracking-tight">Today</p>
 		<Skeleton class="h-5 w-52" />
 	</div>
-	<Card.Root class="min-h-0 flex-1 ring-2 ring-primary">
-		<Card.Header>
-			<Skeleton class="h-5 w-40" />
-			<Skeleton class="h-7 w-full max-w-sm" />
-		</Card.Header>
-		<Card.Content class="space-y-5">
-			<CourseMastery />
+	<Card.Root size="sm" class="min-h-0 flex-1 ring-2 ring-primary">
+		<Card.Content class="grid gap-x-10 gap-y-4 md:grid-cols-2">
 			<div>
-				<Skeleton class="mb-2 h-6 w-32" />
-				<div class="grid gap-x-8 gap-y-4 sm:grid-cols-2">
-					{#each { length: 4 }, index (index)}
-						<div class="space-y-1.5 py-0.5">
-							<Skeleton class="h-5 w-44" />
-							<Skeleton class="ml-6 h-4 w-56" />
-						</div>
-					{/each}
+				<Skeleton class="h-5 w-40" />
+				<Skeleton class="mt-1 mb-2 h-5 w-full max-w-72" />
+				<CourseMastery />
+			</div>
+			<div>
+				<Skeleton class="h-6 w-32" />
+				<div class="mt-2 space-y-1.5">
+					{#each { length: 5 }, index (index)}<Skeleton class="h-5 w-full" />{/each}
 				</div>
-				<Skeleton class="mt-4 h-8 w-28" />
 			</div>
 		</Card.Content>
 	</Card.Root>
-	<Skeleton class="mt-3 h-13.5 w-full shrink-0" />
+	<Skeleton class="mt-3 h-12.5 w-full shrink-0 lg:h-7.5" />
 </div>
 
 <div

@@ -76,9 +76,12 @@
 				{#each days as { day, courses, exams } (day)}
 					<li
 						aria-current={day === today ? 'date' : undefined}
-						class={['rounded-md border px-1 py-1.5', day === today && 'border-primary']}
+						class={[
+							'flex flex-wrap content-start items-center justify-center gap-x-1.5 rounded-md border p-1',
+							day === today && 'border-primary'
+						]}
 					>
-						<span class="block text-muted-foreground">
+						<span class="w-full text-muted-foreground lg:w-auto">
 							{formatDay(day, { weekday: 'short' })}
 							<span class="hidden sm:inline">{formatDay(day, { day: 'numeric' })}</span>
 						</span>
@@ -90,7 +93,7 @@
 								{/if}
 							</span>
 						{:else}
-							<span class="block text-muted-foreground" aria-label="Nothing planned">–</span>
+							<span class="text-muted-foreground" aria-label="Nothing planned">–</span>
 						{/each}
 					</li>
 				{/each}

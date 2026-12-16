@@ -15,70 +15,66 @@
 
 	let { course, progress, reason }: Props = $props();
 
-	const shortList = 4;
+	const shortList = 5;
 	let expanded = $state(false);
 	let shown = $derived(expanded ? progress.open : progress.open.slice(0, shortList));
 	let hidden = $derived(progress.open.length - shown.length);
 </script>
 
-<Card.Root class="ring-2 ring-primary">
-	<Card.Header>
-		<Card.Description>{reason}</Card.Description>
-		<Card.Title class="text-xl">
-			<a
-				href={resolve('/[course]', { course: course.slug })}
-				lang="de"
-				class="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-			>
-				{course.title}
-			</a>
-		</Card.Title>
-	</Card.Header>
-	<Card.Content class="space-y-5">
-		<CourseMastery {progress} />
+<Card.Root size="sm" class="ring-2 ring-primary">
+	<Card.Content class="grid gap-x-10 gap-y-4 md:grid-cols-2">
+		<div>
+			<p class="text-muted-foreground">{reason}</p>
+			<h3 class="mb-1 text-lg leading-snug font-medium">
+				<a
+					href={resolve('/[course]', { course: course.slug })}
+					lang="de"
+					class="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+				>
+					{course.title}
+				</a>
+			</h3>
+			<CourseMastery {progress} />
+		</div>
 
 		{#if shown.length}
-			<div>
-				<h3 class="mb-2 font-medium">Needs practice</h3>
-				<ul class="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+			<div class="min-w-0">
+				<div class="flex h-6 items-center justify-between gap-x-4">
+					<h4 class="font-medium">Needs practice</h4>
+					{#if hidden > 0 || expanded}
+						<Button
+							variant="outline"
+							size="xs"
+							aria-expanded={expanded}
+							onclick={() => (expanded = !expanded)}
+						>
+							{expanded ? 'Show less' : `Show ${hidden} more`}
+						</Button>
+					{/if}
+				</div>
+				<ul class="mt-2 space-y-1.5">
 					{#each shown as { tool, weakAreas, solid, total } (tool)}
 						{@const Icon = tools[tool].icon}
-						{@const untried = total - solid - weakAreas.length}
-						<li class="text-sm">
-							<a
-								href={resolve('/[course]/[tool]', { course: course.slug, tool })}
-								class="flex w-fit items-center gap-2 rounded-sm text-base font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-							>
-								<Icon class="size-4 shrink-0 text-primary" />
-								{tools[tool].title}
-							</a>
-							{#if weakAreas.length}
-								<ul class="mt-1 list-disc space-y-0.5 pl-10 marker:text-muted-foreground">
-									{#each weakAreas as area (area)}
-										<li>{area}</li>
-									{/each}
-								</ul>
-							{/if}
-							{#if untried}
-								<p class="mt-0.5 pl-6 text-muted-foreground">
-									{weakAreas.length ? 'and ' : ''}{untried}
-									{untried === 1 ? 'topic' : 'topics'} not practiced enough yet
-								</p>
-							{/if}
+						{@const left = total - solid}
+						<li class="flex items-start gap-x-2">
+							<Icon class="mt-0.5 size-4 shrink-0 text-primary" />
+							<!-- One line per tool; the full list of topics shows up when expanded. -->
+							<p class={['min-w-0 flex-1', !expanded && 'truncate']} title={weakAreas.join(', ')}>
+								<a
+									href={resolve('/[course]/[tool]', { course: course.slug, tool })}
+									class="font-medium underline-offset-4 outline-none hover:underline focus-visible:underline"
+								>
+									{tools[tool].title}
+								</a>
+								<span class="ml-1 text-muted-foreground">{weakAreas.join(', ')}</span>
+							</p>
+							<span class="shrink-0 text-muted-foreground tabular-nums" title="Not mastered yet">
+								{left}
+								{left === 1 ? 'topic' : 'topics'} left
+							</span>
 						</li>
 					{/each}
 				</ul>
-				{#if hidden > 0 || expanded}
-					<Button
-						variant="outline"
-						size="sm"
-						class="mt-4"
-						aria-expanded={expanded}
-						onclick={() => (expanded = !expanded)}
-					>
-						{expanded ? 'Show less' : `Show ${hidden} more`}
-					</Button>
-				{/if}
 			</div>
 		{:else}
 			<p>Everything is mastered. Keep it that way with a few exercises.</p>

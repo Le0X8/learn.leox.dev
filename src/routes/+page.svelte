@@ -69,10 +69,12 @@
 					<!-- The link covers the whole row; the star sits above it. -->
 					<a
 						href={resolve('/[course]', { course: course.slug })}
-						class="flex flex-wrap gap-x-3 outline-none after:absolute after:inset-0"
+						class="outline-none after:absolute after:inset-0"
 					>
 						<span class="font-mono text-primary">{course.slug}/</span>
-						<span lang="de">{course.title}</span>
+						<!-- On phones, the title starts on a line of its own. -->
+						<span class="mx-1 text-muted-foreground max-sm:hidden" aria-hidden="true">&bull;</span>
+						<span lang="de" class="max-sm:block">{course.title}</span>
 					</a>
 				</Item.Title>
 				<Item.Description>{course.titleEn}</Item.Description>

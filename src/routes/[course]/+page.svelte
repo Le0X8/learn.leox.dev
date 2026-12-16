@@ -55,13 +55,16 @@
 						{#snippet child({ props })}
 							<a href={resolve('/[course]/[tool]', { course: course.slug, tool: slug })} {...props}>
 								<!-- As tall as the line of the title, to center the icon on it. -->
-								<Item.Media variant="icon" class="h-6 translate-y-0!">
+								<Item.Media variant="icon" class="h-6 translate-y-0! px-1">
 									<Icon class="text-primary" />
 								</Item.Media>
 								<Item.Content>
 									<Item.Title class="flex-wrap gap-x-3 text-base">
-										<span class="font-mono text-primary">{slug}</span>
-										{tools[slug].title}
+										<span>
+											<span class="font-mono text-primary">{slug}</span>
+											<span class="mx-1 text-muted-foreground" aria-hidden="true">&bull;</span>
+											{tools[slug].title}
+										</span>
 										{#if others.length}
 											<Badge variant="secondary">
 												Also in {others.map((other) => other.short).join(', ')}
@@ -74,7 +77,7 @@
 								</Item.Content>
 								{#if summary}
 									<!-- Below the text on phones, aligned with it. -->
-									<Item.Actions class="w-full pl-7.5 sm:w-auto sm:pl-0">
+									<Item.Actions class="w-full pl-9.5 sm:w-auto sm:pl-0">
 										{#if saved.ready}
 											<ToolStats {summary} />
 										{:else}
