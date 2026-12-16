@@ -2,7 +2,7 @@
 	import FolderIcon from '@lucide/svelte/icons/folder';
 	import { resolve } from '$app/paths';
 	import { courses, courseTools } from '#lib/catalog/index.js';
-	import FavoriteButton from '#lib/components/FavoriteButton.svelte';
+	import BookmarkButton from '#lib/components/BookmarkButton.svelte';
 	import HomeSkeleton from '#lib/components/HomeSkeleton.svelte';
 	import RecentTools from '#lib/components/RecentTools.svelte';
 	import Today from '#lib/components/Today.svelte';
@@ -17,7 +17,7 @@
 
 	let { data }: PageProps = $props();
 
-	let starred = $derived(data.summaries.filter(({ course }) => favorites.has(course.slug)));
+	let bookmarked = $derived(data.summaries.filter(({ course }) => favorites.has(course.slug)));
 	let recent = $derived(
 		recentTools()
 			.map((visit) => ({
@@ -40,8 +40,8 @@
 {#if !saved.ready}
 	<HomeSkeleton />
 {:else}
-	{#if starred.length}
-		<div class="mb-10" {@attach rememberHeight('today')}><Today summaries={starred} /></div>
+	{#if bookmarked.length}
+		<div class="mb-10" {@attach rememberHeight('today')}><Today summaries={bookmarked} /></div>
 	{/if}
 	{#if recent.length}
 		<div class="mb-10" {@attach rememberHeight('recent')}><RecentTools visits={recent} /></div>
@@ -50,7 +50,7 @@
 
 <h2 class="text-2xl font-semibold tracking-tight">Courses</h2>
 <p class="mt-1 text-muted-foreground">
-	Star a course to pin it to the top bar and to plan when to learn it.
+	Bookmark a course to keep it in the top bar and to plan when to learn it.
 </p>
 
 <Item.Group class="mt-4 gap-2">
@@ -66,7 +66,7 @@
 			</Item.Media>
 			<Item.Content>
 				<Item.Title class="text-base">
-					<!-- The link covers the whole row; the star sits above it. -->
+					<!-- The link covers the whole row; the bookmark sits above it. -->
 					<a
 						href={resolve('/[course]', { course: course.slug })}
 						class="outline-none after:absolute after:inset-0"
@@ -81,7 +81,7 @@
 			</Item.Content>
 			<Item.Actions>
 				<Badge variant="secondary">{count} {count === 1 ? 'tool' : 'tools'}</Badge>
-				<div class="relative z-10"><FavoriteButton {course} /></div>
+				<div class="relative z-10"><BookmarkButton {course} /></div>
 			</Item.Actions>
 		</Item.Root>
 	{/each}

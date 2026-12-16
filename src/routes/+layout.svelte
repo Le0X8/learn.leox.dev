@@ -2,7 +2,6 @@
 	import './layout.css';
 	import { onMount } from 'svelte';
 	import HouseIcon from '@lucide/svelte/icons/house';
-	import StarIcon from '@lucide/svelte/icons/star';
 	import { ModeWatcher } from 'mode-watcher';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -29,7 +28,7 @@
 </svelte:head>
 
 {#snippet home()}
-	<HouseIcon class="size-4 shrink-0" aria-hidden="true" />
+	<HouseIcon class="mr-1 size-4 shrink-0" aria-hidden="true" />
 	<span class="truncate">{page.url.host}</span>
 {/snippet}
 
@@ -81,7 +80,7 @@
 		<div class="flex shrink-0 items-center gap-1">
 			{#if favorites.courses.length}
 				<nav
-					aria-label="Favorite courses"
+					aria-label="Bookmarked courses"
 					class={['items-center gap-1 sm:flex', tool ? 'hidden' : 'flex']}
 				>
 					{#each favorites.courses as favorite (favorite.slug)}
@@ -90,7 +89,6 @@
 							variant={favorite.slug === course ? 'secondary' : 'ghost'}
 							title={favorite.title}
 						>
-							<StarIcon class="fill-primary text-primary" />
 							{favorite.short}
 						</Button>
 					{/each}

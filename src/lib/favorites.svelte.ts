@@ -6,7 +6,7 @@ const slugs = new Persisted<string[]>('favorite-courses', (stored) =>
 );
 
 export const favorites = {
-	/** Favorite courses in the order they were starred. */
+	/** Bookmarked courses in the order they were bookmarked. */
 	get courses(): Course[] {
 		return slugs.current.flatMap((slug) => courses.find((course) => course.slug === slug) ?? []);
 	},

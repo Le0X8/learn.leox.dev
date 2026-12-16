@@ -19,10 +19,11 @@
 
 <a
 	href={resolve('/[course]', { course: data.course.slug })}
-	class="mb-2 flex w-fit items-center gap-1.5 rounded-sm text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+	aria-label="Back to {data.course.title}"
+	class="mb-4 flex w-fit items-center gap-1.5 rounded-sm text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
 >
 	<ArrowLeftIcon class="size-4 shrink-0" aria-hidden="true" />
-	<span>Back to <span lang="de">{data.course.title}</span></span>
+	<span lang="de">{data.course.title}</span>
 </a>
 <div class="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
 	<h1 class="text-2xl font-semibold tracking-tight text-balance">{data.title}</h1>

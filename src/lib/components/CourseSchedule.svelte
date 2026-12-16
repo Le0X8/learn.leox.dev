@@ -1,10 +1,10 @@
 <!--
 	@component
-	Learning days and exam date. Only starred courses can be planned; the box keeps its size, so that
-	nothing moves while loading or when the star changes.
+	Learning days and exam date. Only bookmarked courses can be planned; the box keeps its size, so that
+	nothing moves while loading or when the bookmark changes.
 -->
 <script lang="ts">
-	import StarIcon from '@lucide/svelte/icons/star';
+	import BookmarkIcon from '@lucide/svelte/icons/bookmark';
 	import XIcon from '@lucide/svelte/icons/x';
 	import type { Course } from '#lib/catalog/index.js';
 	import DateInput from '#lib/components/DateInput.svelte';
@@ -22,7 +22,7 @@
 
 	const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-	let starred = $derived(favorites.has(course.slug));
+	let bookmarked = $derived(favorites.has(course.slug));
 	let learningDays = $derived(schedule.learningDays(course.slug));
 	let exam = $derived(schedule.exam(course.slug));
 
@@ -48,13 +48,13 @@
 					<Skeleton class="h-4 w-4/5" />
 				</div>
 			{/each}
-		{:else if !starred}
+		{:else if !bookmarked}
 			<div class="flex flex-col items-center justify-center gap-3 text-center md:col-span-2">
 				<p class="text-muted-foreground">
-					Star this course to plan learning days and its exam, and to see it on the home page.
+					Bookmark this course to plan learning days and its exam, and to see it on the home page.
 				</p>
 				<Button variant="outline" onclick={() => favorites.toggle(course.slug)}>
-					<StarIcon /> Star {course.short}
+					<BookmarkIcon /> Bookmark {course.short}
 				</Button>
 			</div>
 		{:else}

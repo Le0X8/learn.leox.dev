@@ -14,18 +14,18 @@ const allCidrKinds = [
 	'aggregate'
 ];
 
-test('courses can be starred for quick access', async ({ page }) => {
+test('courses can be bookmarked for quick access', async ({ page }) => {
 	await page.goto('/');
-	const favorites = page.getByRole('navigation', { name: 'Favorite courses' });
+	const favorites = page.getByRole('navigation', { name: 'Bookmarked courses' });
 	await expect(page.getByRole('link', { name: /rvs\// })).toBeVisible();
 	await expect(favorites).toBeHidden();
 
-	await page.getByRole('button', { name: 'Favorite RvS' }).click();
+	await page.getByRole('button', { name: 'Bookmark RvS' }).click();
 	await page.reload();
 	await favorites.getByRole('link', { name: 'RvS' }).click();
 	await expect(page).toHaveURL('/rvs');
 
-	await page.getByRole('button', { name: 'Favorite RvS' }).click();
+	await page.getByRole('button', { name: 'Bookmark RvS' }).click();
 	await expect(favorites).toBeHidden();
 });
 
@@ -413,8 +413,8 @@ test('multiple choice questions need every correct option', async ({ page }) => 
 	await expect(next).toBeFocused();
 });
 
-/** Courses are only planned and suggested if they are starred. */
-const starRvs = (page: Page) =>
+/** Courses are only planned and suggested if they are bookmarked. */
+const bookmarkRvs = (page: Page) =>
 	page.addInitScript(() => localStorage.setItem('zzl:favorite-courses', '["rvs"]'));
 
 test('learning days and exams decide what is up today', async ({ page }) => {
@@ -422,12 +422,12 @@ test('learning days and exams decide what is up today', async ({ page }) => {
 	await page.clock.setFixedTime(new Date(2027, 0, 6, 10));
 	await page.goto('/');
 	const today = page.getByRole('region', { name: 'Today' });
-	await expect(page.getByRole('button', { name: 'Favorite RvS' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Bookmark RvS' })).toBeVisible();
 	await expect(today).toBeHidden();
 
 	await page.goto('/rvs');
 	await expect(page.getByRole('button', { name: 'Wednesday' })).toBeHidden();
-	await page.getByRole('button', { name: 'Star RvS' }).click();
+	await page.getByRole('button', { name: 'Bookmark RvS' }).click();
 	await page.getByRole('link', { name: 'All courses' }).click();
 	await expect(today).toContainText('Wednesday, 06. January 2027');
 	await expect(today).toContainText('Nothing planned');
@@ -471,7 +471,7 @@ test('learning days and exams decide what is up today', async ({ page }) => {
 });
 
 test('today lists failed topics first', async ({ page }) => {
-	await starRvs(page);
+	await bookmarkRvs(page);
 	await page.goto('/rvs/hamming-trainer');
 	await page.getByRole('button', { name: 'Show solution' }).click();
 	await page.goto('/');
@@ -506,7 +506,7 @@ test('pages are prerendered and keep their layout while loading', async ({ page,
 		if (['warning', 'error'].includes(message.type())) problems.push(message.text());
 	});
 	page.on('pageerror', (error) => problems.push(error.message));
-	await starRvs(page);
+	await bookmarkRvs(page);
 	for (const path of ['/', '/rvs', '/rvs/tcp-trainer']) {
 		await page.goto(path);
 		await expect(page.getByRole('link', { name: 'RvS', exact: true })).toBeVisible();
@@ -524,4 +524,17 @@ test('pages are prerendered and keep their layout while loading', async ({ page,
 		expect(shift, path).toBeLessThan(0.05);
 	}
 	expect(problems).toEqual([]);
+});
+
+test('tall exercises start at the question on phones', async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 500 });
+	await page.goto('/rvs/distance-vector');
+	const question = page.locator('form [data-slot=card-title]');
+	await expect(page.locator('form input').first()).toBeFocused();
+	expect(await page.evaluate(() => scrollY)).toBe(0);
+
+	await page.getByRole('button', { name: 'Show solution' }).click();
+	await page.getByRole('button', { name: 'Next exercise' }).click();
+	await expect(page.locator('form input').first()).toBeFocused();
+	await expect(question).toBeInViewport();
 });

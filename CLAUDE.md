@@ -46,8 +46,8 @@ a base path.
   - With several exams close together, courses take turns in blocks of 2 to 3 days, never daily. The plan depends only on
     the dates, so it doesn't change while it is being followed.
   - Days without a plan show the course the user struggles with the most (`mostStruggling`).
-  - Only starred courses are planned or suggested, and only they can have learning days and an exam date. Unstarring keeps
-    the settings. Without a starred course, the "Today" section is hidden.
+  - Only bookmarked courses are planned or suggested, and only they can have learning days and an exam date. Removing the bookmark keeps
+    the settings. Without a bookmarked course, the "Today" section is hidden.
 - `src/lib/course-progress.ts`: share of mastered topics of a course. A topic is one exercise kind of a tool on one
   difficulty, and it is mastered when it is rated solid. It is in progress when it was tried but isn't
   solid. `CourseMastery.svelte` shows these numbers on the home page and in the overview of the course page (`CourseOverview.svelte`).
@@ -64,7 +64,8 @@ a base path.
   ratings and streaks.
 - `src/lib/backup.ts`: export/import of all `zzl:` localStorage keys (footer on every page). New `Persisted`
   values are included automatically, so their `parse` must tolerate old or invalid data.
-- `src/lib/favorites.svelte.ts`: starred courses, shown in the top bar.
+- `src/lib/favorites.svelte.ts`: bookmarked courses, shown in the top bar without icons (too much teal otherwise). The user
+  replaced the star with a bookmark; the storage key is still `favorite-courses`, so that nothing is lost.
 - Routes: `/` (courses), `/[course]` (groups and tools), `/[course]/[tool]`. Groups are not in the URL, so
   regrouping never breaks links.
 

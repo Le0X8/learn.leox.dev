@@ -128,6 +128,14 @@
 
 	const focus = (node: HTMLElement) => node.focus();
 
+	/** Focusing must not scroll past the question: in tall exercises, the first field is far below. */
+	function focusFirstField(node: HTMLElement) {
+		node.focus({ preventScroll: true });
+		const form = node.closest('form');
+		// After "Next exercise", the page may still be scrolled down.
+		if (form && form.getBoundingClientRect().top < 0) form.scrollIntoView();
+	}
+
 	/** Radio buttons swallow Enter; make it submit here like in the text fields. */
 	function submitOnEnter(event: KeyboardEvent & { currentTarget: HTMLElement }) {
 		if (event.key !== 'Enter' || done) return;
@@ -154,7 +162,7 @@
 		autocapitalize="off"
 		spellcheck="false"
 		style="width: calc({field.format.width ?? 6}ch + 1.25rem)"
-		{@attach field === fields[0] && focus}
+		{@attach field === fields[0] && focusFirstField}
 		class={['h-8 px-2 font-mono', verdict?.status === 'correct' && 'border-correct']}
 	/>
 	{#if outcome === 'revealed' && wrong}
@@ -165,7 +173,7 @@
 	{/if}
 {/snippet}
 
-<form onsubmit={submit}>
+<form onsubmit={submit} class="scroll-mt-4">
 	<Card.Root>
 		<Card.Header>
 			<Card.Title class="max-w-prose font-serif text-xl leading-snug font-normal">
@@ -250,7 +258,7 @@
 												}
 												disabled={done}
 												onkeydown={submitOnEnter}
-												{@attach field === fields[0] && index === 0 && focus}
+												{@attach field === fields[0] && index === 0 && focusFirstField}
 											/>
 											<span class="flex-1"><RichText text={option} /></span>
 											{#if done && isCorrect}
@@ -294,7 +302,7 @@
 												aria-invalid={wrong && (short || option === inputs[field.id])
 													? true
 													: undefined}
-												{@attach field === fields[0] && index === 0 && focus}
+												{@attach field === fields[0] && index === 0 && focusFirstField}
 											/>
 											{#if short}
 												{option}
@@ -326,7 +334,7 @@
 									spellcheck="false"
 									aria-invalid={wrong ? true : undefined}
 									aria-describedby="german-{field.id} feedback-{field.id}"
-									{@attach field === fields[0] && focus}
+									{@attach field === fields[0] && focusFirstField}
 									class="max-w-sm font-mono"
 								/>
 							{/if}

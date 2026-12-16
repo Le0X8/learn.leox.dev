@@ -62,7 +62,7 @@
 
 <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
 	<p class="text-sm text-muted-foreground">
-		Progress and favorites are saved in this browser only.
+		Progress and bookmarks are saved in this browser only.
 	</p>
 	<div class="flex gap-2">
 		<Button variant="outline" size="sm" onclick={exportData}>
@@ -84,7 +84,7 @@
 <ConfirmDialog
 	bind:open={confirming}
 	title="Replace your saved progress?"
-	description="The export from {selectedDate} overwrites the progress and favorites in this browser."
+	description="The export from {selectedDate} overwrites the progress and bookmarks in this browser."
 	action="Replace"
 	onconfirm={importSelected}
 />

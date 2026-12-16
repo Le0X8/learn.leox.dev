@@ -4,7 +4,7 @@
 	import { coursesLinking, tools } from '#lib/catalog/index.js';
 	import CourseOverview from '#lib/components/CourseOverview.svelte';
 	import CourseSchedule from '#lib/components/CourseSchedule.svelte';
-	import FavoriteButton from '#lib/components/FavoriteButton.svelte';
+	import BookmarkButton from '#lib/components/BookmarkButton.svelte';
 	import ToolStats from '#lib/components/ToolStats.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import * as Item from '#lib/components/ui/item/index.js';
@@ -27,7 +27,7 @@
 		<h1 lang="de" class="text-2xl font-semibold tracking-tight text-balance">{course.title}</h1>
 		<p class="mt-1 text-muted-foreground">{course.titleEn}</p>
 	</div>
-	<FavoriteButton {course} />
+	<BookmarkButton {course} />
 </div>
 
 <div class="mt-6 space-y-4">

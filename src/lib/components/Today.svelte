@@ -10,7 +10,7 @@
 	import { dayNumber, formatDay, formatLongDay, planDays } from '#lib/planner.js';
 	import { schedule } from '#lib/schedule.svelte.js';
 
-	/** Of the starred courses; others are never suggested. */
+	/** Of the bookmarked courses; others are never suggested. */
 	let { summaries }: { summaries: CourseSummaries[] } = $props();
 
 	const previewDays = 7;

@@ -2,7 +2,7 @@ import { favorites } from './favorites.svelte';
 import { Persisted } from './persisted.svelte';
 import { parseDay, type Schedule } from './planner';
 
-/** By course slug. Entries of courses that don't exist or aren't starred (anymore) are kept, but ignored. */
+/** By course slug. Entries of courses that don't exist or aren't bookmarked (anymore) are kept, but ignored. */
 interface StoredSchedule {
 	/** 0 is Monday. */
 	learningDays: Record<string, number[]>;
@@ -35,7 +35,7 @@ const stored = new Persisted<StoredSchedule>('schedule', (value) => {
 });
 
 export const schedule = {
-	/** What the planner needs. Only starred courses are planned; the others keep their settings. */
+	/** What the planner needs. Only bookmarked courses are planned; the others keep their settings. */
 	get current(): Schedule {
 		const courses = favorites.courses;
 		const { learningDays, exams } = stored.current;
