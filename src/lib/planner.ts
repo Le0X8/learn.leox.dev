@@ -59,6 +59,12 @@ export function formatLongDay(day: number): string {
 	return `${part({ weekday: 'long' })}, ${part({ day: '2-digit' })}. ${part({ month: 'long', year: 'numeric' })}`;
 }
 
+/** Such as Monday, 08. February 2027, 14:05 */
+export function formatMoment(date: Date): string {
+	const time = date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+	return `${formatLongDay(dayNumber(date))}, ${time}`;
+}
+
 /** YYYY-MM-DD to DD.MM.YYYY */
 export const toGermanDate = (date: string) => date.split('-').reverse().join('.');
 

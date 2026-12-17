@@ -1,6 +1,19 @@
 /** Marks this site's localStorage keys. */
 export const storagePrefix = 'zzl:';
 
+/** Marks what belongs to this browser only, such as credentials. Never part of exports or uploads. */
+export const privatePrefix = 'zzl-private:';
+
+let saveListeners: readonly (() => void)[] = [];
+
+/** Calls the listener whenever something is saved here. Returns a function that stops it. */
+export function onSave(listener: () => void) {
+	saveListeners = [...saveListeners, listener];
+	return () => {
+		saveListeners = saveListeners.filter((other) => other !== listener);
+	};
+}
+
 let loaded = $state(false);
 /** Values created before the page was hydrated. */
 const waiting: (() => void)[] = [];
@@ -29,17 +42,24 @@ export const saved = {
 export class Persisted<T> {
 	#key: string;
 	#value: T;
+	#parse: (stored: unknown) => T;
 
-	constructor(key: string, parse: (stored: unknown) => T) {
-		this.#key = storagePrefix + key;
+	constructor(key: string, parse: (stored: unknown) => T, prefix = storagePrefix) {
+		this.#key = prefix + key;
+		this.#parse = parse;
 		this.#value = $state.raw(parse(loaded ? read(this.#key) : undefined));
 		if (typeof window === 'undefined') return;
 
-		const update = () => (this.#value = parse(read(this.#key)));
+		const update = () => this.reload();
 		if (!loaded) waiting.push(update);
 		window.addEventListener('storage', (event) => {
 			if (event.key === this.#key || event.key === null) update();
 		});
+	}
+
+	/** Other tabs announce their changes with a delay; this doesn't wait for it. */
+	reload() {
+		this.#value = this.#parse(read(this.#key));
 	}
 
 	get current(): T {
@@ -53,6 +73,7 @@ export class Persisted<T> {
 		} catch {
 			// Storage full or blocked: keep working for this session.
 		}
+		for (const listener of saveListeners) listener();
 	}
 }
 

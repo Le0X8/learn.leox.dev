@@ -1,16 +1,14 @@
 import {
 	addEarned,
 	addToStats,
-	levelOf,
 	leveledIds,
-	ringStyleIds,
 	ringStyles,
 	secretIds,
+	parseAchievements,
 	totalStars,
 	type AchievementId,
 	type Earned,
 	type RingStyle,
-	type Stats,
 	type StatsEvent,
 	type Values
 } from './achievements';
@@ -20,58 +18,9 @@ import { Persisted } from './persisted.svelte';
 import { currentDay } from './planner';
 import { sumCounts, totalAttempts } from './practice';
 
-interface Stored {
-	stats: Stats;
-	earned: Earned;
-	/** What was earned when the achievements were last looked at. */
-	seen: Earned;
-	ring: RingStyle;
-}
-
-const asRecord = (value: unknown) =>
-	(typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>;
-const asCount = (value: unknown) =>
-	Number.isSafeInteger(value) ? Math.max(0, value as number) : 0;
-const asStrings = (value: unknown) =>
-	Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
-
 const allIds: readonly AchievementId[] = [...leveledIds, ...secretIds];
-const parseEarned = (value: unknown): Earned =>
-	Object.fromEntries(
-		allIds
-			.map((id) => [id, Math.min(levelOf(id, Infinity), asCount(asRecord(value)[id]))] as const)
-			.filter(([, level]) => level > 0)
-	);
 
-const stored = new Persisted<Stored>('achievements', (value) => {
-	const { stats, earned, seen, ring } = asRecord(value);
-	const { secrets, today, ...counts } = asRecord(stats);
-	const { day, count, mistakes, tools } = asRecord(today);
-	const reached = asStrings(secrets);
-	return {
-		stats: {
-			row: asCount(counts.row),
-			bestRow: asCount(counts.bestRow),
-			flawless: asCount(counts.flawless),
-			quick: asCount(counts.quick),
-			fixed: asCount(counts.fixed),
-			rescued: asCount(counts.rescued),
-			goals: asCount(counts.goals),
-			quests: asCount(counts.quests),
-			boards: asCount(counts.boards),
-			secrets: secretIds.filter((id) => reached.includes(id)),
-			today: {
-				day: asCount(day),
-				count: asCount(count),
-				mistakes: asCount(mistakes),
-				tools: asStrings(tools)
-			}
-		},
-		earned: parseEarned(earned),
-		seen: parseEarned(seen),
-		ring: ringStyleIds.find((id) => id === ring) ?? 'teal'
-	};
-});
+const stored = new Persisted('achievements', parseAchievements);
 
 /** Numbers behind all achievements, from the progress of all tools and what was counted on the way. */
 export function achievementValues(summaries: readonly CourseSummaries[]): Values {

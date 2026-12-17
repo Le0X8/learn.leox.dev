@@ -95,6 +95,21 @@ a base path.
   ratings and streaks.
 - `src/lib/backup.ts`: export/import of all `zzl:` localStorage keys (footer on every page). New `Persisted`
   values are included automatically, so their `parse` must tolerate old or invalid data.
+- Memory sync (the user's own S3-like bucket), next to export and import in the footer (`DataControls.svelte`):
+  - `sync.ts` (pure): credentials, the decision what to do, fingerprints. `sync.svelte.ts`: when it happens. `s3.ts`: requests,
+    signed with `aws4fetch` in the address, so that the bucket's CORS settings need no extra headers.
+  - Only `<bucket>/zufaulzumlernen/memory.json` is read or written. It is a backup plus where and when it was uploaded (device
+    name and time zone, no location lookup), so it can also be imported by hand.
+  - It syncs when the site is opened, every five minutes if something changed, when coming back to the tab after that time, and
+    with "Sync now".
+  - A version from elsewhere is never overwritten or taken over without asking (`SyncConflict.svelte`, with statistics from
+    `memory-stats.ts`). The version that wasn't chosen is kept in this browser and can be downloaded in the settings. A file that can't
+    be read is left alone.
+  - Credentials and sync state use `privatePrefix` (`zzl-private:`) instead of `zzl:`, so they are never exported or uploaded.
+    Anything else that must stay in one browser belongs there too.
+  - `token.ts`: "Export token" is a file with the credentials, encrypted with a password (PBKDF2 and AES-GCM). The normal import
+    recognizes it, asks for the password, saves the credentials and syncs.
+  - To test real signatures, don't rely on `s3rver`: it accepts every version 4 signature.
 - `src/lib/favorites.svelte.ts`: bookmarked courses, shown in the top bar without icons (too much teal otherwise). The user
   replaced the star with a bookmark; the storage key is still `favorite-courses`, so that nothing is lost.
 - Routes: `/` (courses), `/achievements` (so no course can have that slug), `/[course]` (groups and tools), `/[course]/[tool]`. Groups are not in the URL, so

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 /** Saved as known, so the kinds a test leaves out stay disabled. */
 const allCidrKinds = [
@@ -831,4 +832,198 @@ test('an exam date starts a countdown with a suggested pace', async ({ page }) =
 	await page.reload();
 	await expect(page.getByText('This exam is over.')).toBeVisible();
 	await expect(countdown).toBeHidden();
+});
+
+/** A bucket that several browsers can use. Counts the requests by method. */
+function fakeBucket() {
+	const bucket = { file: undefined as string | undefined, requests: [] as string[], down: false };
+	const serve = (context: BrowserContext) =>
+		context.route('https://s3.example.org/**', async (route) => {
+			const request = route.request();
+			bucket.requests.push(`${request.method()} ${new URL(request.url()).pathname}`);
+			expect(request.url()).toContain('X-Amz-Signature=');
+			const headers = { 'access-control-allow-origin': '*' };
+			if (bucket.down)
+				return route.fulfill({
+					status: 403,
+					headers,
+					body: '<Error><Code>InvalidAccessKeyId</Code></Error>'
+				});
+			if (request.method() === 'PUT') {
+				bucket.file = request.postData()!;
+				return route.fulfill({ status: 200, headers });
+			}
+			return bucket.file === undefined
+				? route.fulfill({ status: 404, headers, body: '<Error><Code>NoSuchKey</Code></Error>' })
+				: route.fulfill({ status: 200, headers, body: bucket.file });
+		});
+	return { bucket, serve };
+}
+
+const solveWrong = async (page: Page, tool: string) => {
+	await page.goto(`/rvs/${tool}`);
+	await page.getByRole('button', { name: 'Show solution' }).click();
+};
+
+/** Slugs of the tools with saved progress. */
+const savedTools = (page: Page) =>
+	page.evaluate(() =>
+		Object.keys(localStorage)
+			.filter((key) => /^zzl:.*:progress$/.test(key))
+			.map((key) => key.slice('zzl:'.length, -':progress'.length))
+	);
+
+test('progress is synced with a bucket, and asks before replacing anything', async ({
+	browser
+}, testInfo) => {
+	const { bucket, serve } = fakeBucket();
+	const laptop = await browser.newContext();
+	const phone = await browser.newContext();
+	await serve(laptop);
+	await serve(phone);
+
+	// Set up on the first device
+	const page = await laptop.newPage();
+	await solveWrong(page, 'hamming-trainer');
+	await page.getByRole('button', { name: 'Sync', exact: true }).click();
+	const settings = page.getByRole('dialog', { name: 'Sync with a bucket' });
+	await settings.getByLabel('Endpoint').fill('s3.example.org/notes/');
+	await settings.getByLabel('Bucket').fill('notes');
+	await settings.getByRole('button', { name: 'Save and sync' }).click();
+	await expect(settings.getByRole('alert')).toContainText('both keys');
+	await settings.getByLabel('Access key').fill('the-key-id');
+	await settings.getByLabel('Secret key').fill('the-secret');
+	await settings.getByLabel('Name of this device').fill('Laptop');
+	bucket.down = true;
+	await settings.getByRole('button', { name: 'Save and sync' }).click();
+	await expect(settings.getByRole('alert')).toContainText('The access key doesn’t exist.');
+	bucket.down = false;
+	await settings.getByRole('button', { name: 'Save and sync' }).click();
+	await expect(page.getByText('Sync is set up')).toBeVisible();
+	await expect(page.getByText('Synced just now')).toBeVisible();
+	expect(bucket.file).toContain('hamming-trainer:progress');
+	expect(bucket.file).not.toContain('the-secret');
+	expect(bucket.file).not.toContain('the-key-id');
+	expect(new Set(bucket.requests)).toEqual(
+		new Set(['GET /notes/zufaulzumlernen/memory.json', 'PUT /notes/zufaulzumlernen/memory.json'])
+	);
+
+	// Neither does a normal export contain the credentials.
+	const exported = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Export', exact: true }).click();
+	const exportText = await readFile(await (await exported).path(), 'utf8');
+	expect(exportText).toContain('hamming-trainer:progress');
+	expect(exportText).not.toContain('the-secret');
+
+	await page.getByRole('button', { name: 'Sync settings' }).click();
+	await expect(settings.getByLabel('Endpoint')).toHaveValue('https://s3.example.org');
+	await expect(settings.getByLabel('Secret key')).toHaveValue('');
+	await settings.getByLabel('Password', { exact: true }).fill('correct horse');
+	await settings.getByLabel('Repeat password').fill('correct horse');
+	const download = page.waitForEvent('download');
+	await settings.getByRole('button', { name: 'Export token' }).click();
+	const token = testInfo.outputPath('token.json');
+	await (await download).saveAs(token);
+	expect(await readFile(token, 'utf8')).not.toContain('the-secret');
+
+	// On the second device, the token is enough.
+	const other = await phone.newPage();
+	await solveWrong(other, 'cidr-trainer');
+	await other.locator('input[type=file]').setInputFiles(token);
+	const password = other.getByLabel('Password');
+	await password.fill('wrong horse');
+	await password.press('Enter');
+	await expect(other.getByRole('alert')).toContainText('Wrong password');
+	await password.fill('correct horse');
+	await password.press('Enter');
+	const conflict = (page: Page) => page.getByRole('alertdialog');
+	await expect(conflict(other)).toContainText('Laptop');
+	await expect(conflict(other)).toContainText('just now');
+	await expect(conflict(other).getByRole('row', { name: /^Exercises/ })).toContainText(/1\s*1/);
+	await expect(conflict(other)).toContainText('never uploaded');
+	// Both versions have to be visible on a phone.
+	await other.setViewportSize({ width: 360, height: 800 });
+	const table = conflict(other).locator('[data-slot=table-container]');
+	expect(await table.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
+	await other.screenshot({ path: testInfo.outputPath('conflict.png') });
+	const before = bucket.file;
+	await conflict(other).getByRole('button', { name: 'Decide later' }).click();
+	expect(bucket.file).toBe(before);
+	await other.getByRole('button', { name: 'Sync now' }).click();
+	await conflict(other).getByRole('button', { name: 'Use the uploaded one' }).click();
+	await expect(conflict(other)).toBeHidden();
+	expect(bucket.file).toBe(before);
+	await other.goto('/rvs');
+	const overview = (page: Page) => page.getByRole('region', { name: 'Progress', exact: true });
+	await expect(overview(other)).toContainText('In progress 1');
+	expect(await savedTools(other)).toEqual(['hamming-trainer']);
+
+	// Progress on the second device arrives at the first one.
+	await solveWrong(other, 'tcp-trainer');
+	await other.getByRole('button', { name: 'Sync now' }).click();
+	await expect(other.getByText('Progress uploaded')).toBeVisible();
+	await page.goto('/rvs');
+	await expect(conflict(page)).toContainText('You haven’t finished any exercises in this browser');
+	await expect(conflict(page).getByRole('row', { name: /^Exercises/ })).toContainText(/1\s*2/);
+	await conflict(page).getByRole('button', { name: 'Keep this browser’s' }).click();
+	await expect(page.getByText('Uploaded the version of this browser')).toBeVisible();
+	expect(bucket.file).not.toContain('tcp-trainer:progress');
+
+	// The other version isn't lost.
+	await page.getByRole('button', { name: 'Sync settings' }).click();
+	const replaced = page.waitForEvent('download');
+	await settings.getByRole('button', { name: 'Download replaced version' }).click();
+	expect(await readFile(await (await replaced).path(), 'utf8')).toContain('tcp-trainer:progress');
+	await settings.getByRole('button', { name: 'Stop syncing' }).click();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Stop syncing' }).click();
+	await expect(page.getByText('saved in this browser only')).toBeVisible();
+	expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('the-secret');
+	await expect(overview(page)).toContainText('In progress 1');
+	expect(await savedTools(page)).toEqual(['hamming-trainer']);
+	await laptop.close();
+	await phone.close();
+});
+
+test('changes are uploaded every five minutes, and only then', async ({ context, page }) => {
+	const { bucket, serve } = fakeBucket();
+	await serve(context);
+	await context.addInitScript(() =>
+		localStorage.setItem(
+			'zzl-private:credentials',
+			JSON.stringify({
+				endpoint: 'https://s3.example.org',
+				bucket: 'notes',
+				region: '',
+				accessKeyId: 'a',
+				secretAccessKey: 'b'
+			})
+		)
+	);
+	await page.clock.install();
+	await page.goto('/rvs/hamming-trainer');
+	await expect(page.getByText('Synced just now')).toBeVisible();
+	const uploads = () => bucket.requests.filter((request) => request.startsWith('PUT')).length;
+	expect(uploads()).toBe(1);
+	await page.clock.runFor('06:00');
+	expect(bucket.requests).toHaveLength(2);
+
+	await page.getByRole('button', { name: 'Show solution' }).click();
+	await page.clock.runFor('00:02');
+	await expect(page.getByText('with changes since then')).toBeVisible();
+	await page.clock.runFor('00:20');
+	await expect.poll(uploads).toBe(2);
+	await expect(page.getByText('Synced just now')).toBeVisible();
+
+	await page.getByRole('button', { name: 'Next exercise' }).click();
+	await page.getByRole('button', { name: 'Show solution' }).click();
+	await page.clock.runFor('04:00');
+	expect(uploads()).toBe(2);
+	await page.clock.runFor('01:30');
+	await expect.poll(uploads).toBe(3);
+
+	// Never overwrites a file it can't read.
+	bucket.file = '{"app":"zufaulzumlernen","version":2}';
+	await page.getByRole('button', { name: 'Sync now' }).click();
+	await expect(page.getByText(/^Sync failed.*left alone/)).toBeVisible();
+	expect(uploads()).toBe(3);
 });

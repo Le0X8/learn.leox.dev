@@ -17,6 +17,7 @@
 	import { favorites } from '#lib/favorites.svelte.js';
 	import { habit } from '#lib/habit.svelte.js';
 	import { saved } from '#lib/persisted.svelte.js';
+	import { sync } from '#lib/sync.svelte.js';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -27,6 +28,7 @@
 	onMount(() => {
 		saved.load();
 		habit.settle();
+		return sync.start();
 	});
 </script>
 

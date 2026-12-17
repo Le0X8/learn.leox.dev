@@ -10,7 +10,7 @@ export interface Backup {
 	data: Record<string, unknown>;
 }
 
-/** Everything the site has saved: favorites plus settings and progress of all tools. */
+/** Everything the site has saved: favorites plus settings and progress of all tools. No credentials. */
 export function createBackup(storage: Storage, now = new Date()): Backup {
 	const data: Record<string, unknown> = {};
 	for (let index = 0; index < storage.length; index++) {
@@ -49,4 +49,26 @@ export function parseBackup(text: string): Backup | null {
 export function restoreBackup(backup: Backup, storage: Storage) {
 	for (const [key, value] of Object.entries(backup.data))
 		storage.setItem(storagePrefix + key, JSON.stringify(value));
+}
+
+/**
+ * Like `restoreBackup`, but nothing else remains: afterwards, the storage is what was backed up.
+ * If it doesn't fit, everything stays as it was, and the error is thrown.
+ */
+export function replaceMemory(backup: Backup, storage: Storage) {
+	const before = createBackup(storage);
+	const removeOthers = (data: Backup['data']) => {
+		const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index)!);
+		for (const key of keys)
+			if (key.startsWith(storagePrefix) && !Object.hasOwn(data, key.slice(storagePrefix.length)))
+				storage.removeItem(key);
+	};
+	try {
+		removeOthers(backup.data);
+		restoreBackup(backup, storage);
+	} catch (error) {
+		removeOthers(before.data);
+		restoreBackup(before, storage);
+		throw error;
+	}
 }

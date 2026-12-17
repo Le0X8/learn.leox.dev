@@ -263,3 +263,57 @@ export const ringStyleIds = Object.keys(ringStyles) as RingStyle[];
 /** Styles that became available between two numbers of stars. */
 export const unlockedBetween = (before: number, after: number) =>
 	ringStyleIds.filter((id) => ringStyles[id].stars > before && ringStyles[id].stars <= after);
+
+export interface StoredAchievements {
+	stats: Stats;
+	earned: Earned;
+	/** What was earned when the achievements were last looked at. */
+	seen: Earned;
+	ring: RingStyle;
+}
+
+const asRecord = (value: unknown) =>
+	(typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>;
+const asCount = (value: unknown) =>
+	Number.isSafeInteger(value) ? Math.max(0, value as number) : 0;
+const asStrings = (value: unknown) =>
+	Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
+
+const allIds: readonly AchievementId[] = [...leveledIds, ...secretIds];
+const parseEarned = (value: unknown): Earned =>
+	Object.fromEntries(
+		allIds
+			.map((id) => [id, Math.min(levelOf(id, Infinity), asCount(asRecord(value)[id]))] as const)
+			.filter(([, level]) => level > 0)
+	);
+
+/** Turns whatever was saved into valid data. */
+export function parseAchievements(value: unknown): StoredAchievements {
+	const { stats, earned, seen, ring } = asRecord(value);
+	const { secrets, today, ...counts } = asRecord(stats);
+	const { day, count, mistakes, tools } = asRecord(today);
+	const reached = asStrings(secrets);
+	return {
+		stats: {
+			row: asCount(counts.row),
+			bestRow: asCount(counts.bestRow),
+			flawless: asCount(counts.flawless),
+			quick: asCount(counts.quick),
+			fixed: asCount(counts.fixed),
+			rescued: asCount(counts.rescued),
+			goals: asCount(counts.goals),
+			quests: asCount(counts.quests),
+			boards: asCount(counts.boards),
+			secrets: secretIds.filter((id) => reached.includes(id)),
+			today: {
+				day: asCount(day),
+				count: asCount(count),
+				mistakes: asCount(mistakes),
+				tools: asStrings(tools)
+			}
+		},
+		earned: parseEarned(earned),
+		seen: parseEarned(seen),
+		ring: ringStyleIds.find((id) => id === ring) ?? 'teal'
+	};
+}
