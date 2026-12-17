@@ -28,8 +28,9 @@ a base path.
 ## Structure
 
 - `src/lib/catalog/tools.ts`: registry, each tool exists once, keyed by slug, component lazy-loaded.
-- `src/lib/catalog/courses.ts`: courses → thematic groups → tool slugs (the "symlinks"). Array order is
-  display order. A tool may be linked from several courses.
+- `src/lib/catalog/courses.ts`: courses → thematic groups → tool slugs (the "symlinks"). Courses are always
+  sorted alphabetically by their short names (the user's request), everywhere, bookmarked ones too; `app.html` has a copy of
+  the order (`courseOrder`). Within a course, array order is display order. A tool may be linked from several courses.
 - `src/lib/tools/<slug>/`: everything belonging to one tool. Logic in plain `.ts` with unit tests.
 - `src/lib/trainer/`: shared base of all exercise tools. `exercise.ts` has the types (`TrainerDefinition`,
   `Exercise`, `Field`, `AnswerFormat`), `formats.ts` common answer formats, `state.svelte.ts` the saved settings and
@@ -73,7 +74,7 @@ a base path.
   - No checks, hints or solutions before that. Then every question with an answer counts as an exercise; empty ones only earn no points.
   - The grades are a common scale (50% to pass), not the one of a real exam. The first passed exam of a day earns 10 to 30 stars.
 - Home page order (the user's request): Today, recently used, bookmarked courses, activity, all courses, recent achievements. Bookmarked
-  courses are also in the list of all courses, in catalog order, not pinned to its top. The rows of cards share `CardSlider.svelte`.
+  courses are also in the list of all courses, in alphabetical order, not pinned to its top. The rows of cards share `CardSlider.svelte`.
 - Activity (`Activity.svelte`): the calendar of the last year (`activity.ts`, `ActivityCalendar.svelte`), whose columns choose the week, with
   its numbers on the right (`week-stats.ts`), or below if there is no room. The user wants the highlight of the week subtle, and no large
   numbers, but no text that is cut off either.

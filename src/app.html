@@ -27,7 +27,10 @@
 				for (const slug of bookmarks) root.style.setProperty(`--bookmark-${slug}`, 'inline-flex');
 				const course = location.pathname.split('/')[1];
 				if (bookmarks.includes(course)) root.classList.add('is-bookmarked');
-				root.style.setProperty(`--first-${bookmarks[0]}`, 'block');
+				// Courses are sorted by their short names, see courses.ts.
+				const courseOrder = ['hapra', 'rvs'];
+				const first = courseOrder.find((slug) => bookmarks.includes(slug));
+				if (first) root.style.setProperty(`--first-${first}`, 'block');
 				const { exams = {}, learningDays = {} } = read('schedule') ?? {};
 				// Swedish dates look like the stored ones: YYYY-MM-DD
 				const today = new Date().toLocaleDateString('sv');

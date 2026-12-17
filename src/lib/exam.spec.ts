@@ -16,7 +16,8 @@ import {
 import { seededRng, type Exercise, type Field } from './trainer/exercise';
 import { wholeNumber } from './trainer/formats';
 
-const [course] = courses;
+// HaPra has no mock exam.
+const course = courses.find(({ slug }) => slug === 'rvs')!;
 const load = () =>
 	Promise.all(
 		courseTools(course).map(async (tool) => ({

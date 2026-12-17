@@ -44,3 +44,12 @@ it('tells app.html how long the training for presentations is', async () => {
 	);
 	expect(html).toContain(`const trainingDays = { ${entries.join(', ')} };`);
 });
+
+it('sorts courses by their short names, also in app.html', async () => {
+	const shorts = courses.map(({ short }) => short.toLowerCase());
+	expect(shorts).toEqual(shorts.toSorted());
+	const html = await readFile('src/app.html', 'utf8');
+	expect(html).toContain(
+		`const courseOrder = [${courses.map(({ slug }) => `'${slug}'`).join(', ')}];`
+	);
+});
