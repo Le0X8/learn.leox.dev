@@ -1,14 +1,16 @@
 import {
 	addEarned,
+	addRunToStats,
 	addToStats,
 	leveledIds,
-	ringStyles,
 	secretIds,
 	parseAchievements,
 	totalStars,
+	unlockedRings,
 	type AchievementId,
 	type Earned,
 	type RingStyle,
+	type SecretId,
 	type StatsEvent,
 	type Values
 } from './achievements';
@@ -17,6 +19,8 @@ import { habit } from './habit.svelte';
 import { Persisted } from './persisted.svelte';
 import { currentDay } from './planner';
 import { sumCounts, totalAttempts } from './practice';
+import { fullDays, isOverclocked, isSharp, type RunResult } from './runs';
+import { runs } from './runs.svelte';
 
 const allIds: readonly AchievementId[] = [...leveledIds, ...secretIds];
 
@@ -34,7 +38,9 @@ export function achievementValues(summaries: readonly CourseSummaries[]): Values
 		.filter(({ topics }) => topics.every(({ tier }) => tier === 'mastered'))
 		.map(({ tool }) => tool);
 	const { streak, bestDay } = habit.on(currentDay());
-	const secret = (id: (typeof secretIds)[number]) => (stats.secrets.includes(id) ? 1 : 0);
+	const reached = Object.fromEntries(
+		secretIds.map((id) => [id, stats.secrets.includes(id) ? 1 : 0])
+	) as Record<SecretId, number>;
 	return {
 		mastered: topics.filter(({ tier }) => tier === 'mastered').length,
 		solid: topics.filter(({ tier }) => tier === 'mastered' || tier === 'solid').length,
@@ -57,11 +63,11 @@ export function achievementValues(summaries: readonly CourseSummaries[]): Values
 		boards: stats.boards,
 		exercises: totalAttempts(sumCounts(tools.map(({ counts }) => counts))),
 		bestDay,
-		earlyBird: secret('earlyBird'),
-		nightOwl: secret('nightOwl'),
-		perfectDay: secret('perfectDay'),
-		allRounder: secret('allRounder'),
-		welcomeBack: secret('welcomeBack')
+		runs: runs.all.length,
+		sharpRuns: runs.all.filter(isSharp).length,
+		fullDays: fullDays(runs.all),
+		overclocked: runs.all.filter(isOverclocked).length,
+		...reached
 	};
 }
 
@@ -89,7 +95,42 @@ export const achievements = {
 		return stored.current.ring;
 	},
 	set ring(ring: RingStyle) {
-		if (ringStyles[ring].stars <= this.stars) stored.current = { ...stored.current, ring };
+		if (this.rings.includes(ring)) stored.current = { ...stored.current, ring };
+	},
+	/** Unlocked ring styles. */
+	get rings(): RingStyle[] {
+		return unlockedRings(
+			{
+				stars: this.stars,
+				runs: runs.all.length,
+				overclocked: runs.all.filter(isOverclocked).length
+			},
+			stored.current.keptRings
+		);
+	},
+	addStars(extra: number) {
+		const { stats } = stored.current;
+		if (extra)
+			stored.current = {
+				...stored.current,
+				stats: { ...stats, extraStars: stats.extraStars + extra }
+			};
+	},
+	/** Quests that were finished by a run instead of an exercise. */
+	countQuests(quests: number, board: boolean) {
+		const { stats } = stored.current;
+		if (quests)
+			stored.current = {
+				...stored.current,
+				stats: {
+					...stats,
+					quests: stats.quests + quests,
+					boards: stats.boards + (board ? 1 : 0)
+				}
+			};
+	},
+	countRun(run: RunResult) {
+		stored.current = { ...stored.current, stats: addRunToStats(stored.current.stats, run) };
 	},
 	count(event: StatsEvent) {
 		stored.current = { ...stored.current, stats: addToStats(stored.current.stats, event) };

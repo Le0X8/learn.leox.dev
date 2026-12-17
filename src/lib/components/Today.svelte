@@ -17,6 +17,7 @@
 	import { dailyGoal, quests, todaysCourses } from '#lib/daily.svelte.js';
 	import { habit } from '#lib/habit.svelte.js';
 	import { currentDay, formatDay, formatLongDay, planDays, weekday } from '#lib/planner.js';
+	import { runsOn } from '#lib/runs.js';
 	import { schedule } from '#lib/schedule.svelte.js';
 
 	/** Of the bookmarked courses; others are never suggested. */
@@ -87,7 +88,7 @@
 		</div>
 
 		<div class="space-y-4">
-			<DailyCard {today} goal={dailyGoal(shown, today)} {hasSchedule} />
+			<DailyCard {today} goal={dailyGoal(shown, today)} runTypes={runsOn(plan)} {hasSchedule} />
 			{#each shown as { course, progress } (course.slug)}
 				<TodayCourse {course} {progress} reason={reason(course.slug)} />
 			{/each}

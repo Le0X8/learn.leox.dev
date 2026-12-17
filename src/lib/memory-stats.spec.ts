@@ -25,7 +25,7 @@ it('sums up saved data', () => {
 		mastered: 1,
 		started: 3,
 		days: 2,
-		stars: 10,
+		stars: 16,
 		lastDay: '2027-01-05'
 	});
 });

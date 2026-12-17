@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	addEarned,
+	addRunToStats,
 	addToStats,
 	leveled,
 	leveledIds,
@@ -8,17 +9,17 @@ import {
 	noStats,
 	parseAchievements,
 	ringStyleIds,
-	ringStyles,
 	secretIds,
 	starsFor,
 	totalStars,
-	unlockedBetween,
+	unlockedRings,
 	type Earned,
 	type Stats,
 	type StatsEvent,
 	type Values
 } from './achievements';
 import { courses, tools } from './catalog';
+import type { RunResult } from './runs';
 
 const values = (changes: Partial<Values> = {}) =>
 	({
@@ -48,22 +49,48 @@ it('keeps levels even if the numbers drop again', () => {
 });
 
 it('adds up stars, which unlock all ring styles in the end', () => {
-	expect(starsFor('mastered', 3)).toBe(35);
-	expect(totalStars({ mastered: 2, nightOwl: 1 }, { quests: 4, boards: 1 })).toBe(15 + 25 + 4 + 2);
+	expect(starsFor('mastered', 3)).toBe(85);
+	const stats = { quests: 4, boards: 1, extraStars: 7 };
+	expect(totalStars({ mastered: 2, nightOwl: 1 }, stats)).toBe(35 + 50 + 4 + 3 + 7);
 	const everything: Earned = Object.fromEntries<number>([
 		...leveledIds.map((id) => [id, 5] as const),
 		...secretIds.map((id) => [id, 1] as const)
 	]);
-	for (const id of ringStyleIds)
-		expect(ringStyles[id].stars).toBeLessThan(totalStars(everything, noStats));
-	expect(unlockedBetween(49, 150)).toEqual(['ocean', 'ember']);
-	expect(unlockedBetween(50, 149)).toEqual([]);
+	const stars = totalStars(everything, noStats);
+	expect(unlockedRings({ stars, runs: 25, overclocked: 1 })).toEqual(ringStyleIds);
+	expect(unlockedRings({ stars: 400, runs: 24, overclocked: 0 })).toEqual([
+		'teal',
+		'ocean',
+		'ember'
+	]);
+	expect(unlockedRings({ stars: 0, runs: 0, overclocked: 1 }, ['ember'])).toEqual([
+		'teal',
+		'ember',
+		'plasma'
+	]);
+});
+
+it('keeps ring styles that were unlocked when they were cheaper', () => {
+	// 5 + 10 + 20 + 40 + 5 + 10 + 25 stars, plus 40 of quests
+	const old = {
+		stats: { quests: 30, boards: 5 },
+		earned: { mastered: 4, row: 2, nightOwl: 1 },
+		ring: 'ember'
+	};
+	const { keptRings, ...parsed } = parseAchievements(old);
+	expect(keptRings).toEqual(['ocean', 'ember']);
+	expect(parsed.ring).toBe('ember');
+	expect(parseAchievements({ ...old, stats: {}, keptRings }).keptRings).toEqual(keptRings);
+	expect(parseAchievements({ ...old, keptRings: [] }).keptRings).toEqual([]);
+	expect(parseAchievements(null).keptRings).toEqual([]);
 });
 
 describe('stats', () => {
 	const event: StatsEvent = {
 		tool: 'tcp-trainer',
 		topic: 'a',
+		difficulty: 'easy',
+		speed: 1,
 		correct: true,
 		quick: false,
 		day: 10,
@@ -106,18 +133,64 @@ describe('stats', () => {
 		expect(parseAchievements(JSON.parse(JSON.stringify({ stats: first }))).stats).toEqual(first);
 	});
 
+	/** Different topics, so that only the tested secret comes up. */
+	const vary = (count: number, changes: Partial<StatsEvent> = {}, start: Stats = noStats) =>
+		Array.from({ length: count }).reduce<Stats>(
+			(stats, _, index) => run(1, { topic: String(index), ...changes }, stats),
+			start
+		);
+
 	it('finds the secrets', () => {
 		expect(run(1).secrets).toEqual([]);
 		expect(run(1, { hour: 6 }).secrets).toEqual(['earlyBird']);
 		expect(run(1, { hour: 0 }).secrets).toEqual(['nightOwl']);
 		expect(run(1, { lastDay: -4 }).secrets).toEqual(['welcomeBack']);
-		expect(run(39).secrets).toEqual([]);
-		expect(run(40).secrets).toEqual(['perfectDay']);
-		expect(run(50, {}, run(1, { correct: false })).secrets).toEqual([]);
-		expect(run(40, {}, run(1, { correct: false, day: 9 })).secrets).toEqual(['perfectDay']);
+		expect(vary(39).secrets).toEqual([]);
+		expect(vary(40).secrets).toEqual(['perfectDay']);
+		expect(vary(50, {}, run(1, { correct: false })).secrets).toEqual([]);
+		expect(vary(40, {}, run(1, { correct: false, day: 9 })).secrets).toEqual(['perfectDay']);
 		const slugs = Object.keys(tools).slice(0, 8) as StatsEvent['tool'][];
 		const mixed = slugs.reduce((stats, tool) => run(1, { tool }, stats), noStats);
 		expect(mixed.secrets).toEqual(['allRounder']);
 		expect(run(1, {}, mixed).secrets).toEqual(['allRounder']);
+	});
+
+	it('finds more secrets', () => {
+		const missed = (count: number) => vary(count, { correct: false });
+		expect(vary(10, {}, missed(3)).secrets).toEqual(['phoenix']);
+		expect(vary(9, {}, missed(3)).secrets).toEqual([]);
+		expect(vary(10, {}, missed(2)).secrets).toEqual([]);
+
+		// The fourth day was a Sunday.
+		const mistake = (day: number) => run(1, { correct: false, day, lastDay: day - 1 });
+		expect(vary(59, { day: 3, lastDay: 2 }, mistake(3)).secrets).toEqual(['sundayShift']);
+		expect(vary(58, { day: 3, lastDay: 2 }, mistake(3)).secrets).toEqual([]);
+		expect(vary(59, { day: 4 }, mistake(4)).secrets).toEqual([]);
+
+		expect(run(20).secrets).toEqual(['brokenRecord']);
+		expect(run(19).secrets).toEqual([]);
+		expect(vary(15, { difficulty: 'hard' }).secrets).toEqual(['ironNerves']);
+		const interrupted = run(
+			1,
+			{ difficulty: 'hard', correct: false },
+			vary(8, { difficulty: 'hard' })
+		);
+		expect(vary(14, { difficulty: 'hard' }, interrupted).secrets).toEqual([]);
+		expect(run(1, { speed: 0.1 }).secrets).toEqual(['reflex']);
+		expect(run(1, { speed: 0.1, correct: false }).secrets).toEqual([]);
+		expect(run(1, { day: 365, lastDay: 364 }).secrets).toEqual(['newYear']);
+		expect(run(1, { hour: 22 }, run(1, { hour: 7 })).secrets).toEqual(['roundTheClock']);
+		expect(run(1, { hour: 22, day: 11 }, run(1, { hour: 7 })).secrets).toEqual([]);
+		expect(run(1, { hour: 23, goal: true }).secrets).toEqual(['buzzerBeater']);
+	});
+
+	it('finds the secrets of runs', () => {
+		const result = { day: 10, type: 'stress', correct: 30, time: 60_000, target: 900_000 } as const;
+		const of = (changes: Partial<RunResult>) =>
+			addRunToStats(noStats, { ...result, ...changes }).secrets;
+		expect(of({})).toEqual(['unbreakable']);
+		expect(of({ correct: 29 })).toEqual([]);
+		expect(of({ type: 'cold' })).toEqual([]);
+		expect(of({ correct: 3, time: 909_999 })).toEqual(['photoFinish']);
 	});
 });

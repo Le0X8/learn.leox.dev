@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import FlagIcon from '@lucide/svelte/icons/flag';
 	import LockIcon from '@lucide/svelte/icons/lock';
 	import StarIcon from '@lucide/svelte/icons/star';
+	import ZapIcon from '@lucide/svelte/icons/zap';
 	import {
 		achievementGroups,
 		allQuestsStars,
@@ -14,7 +16,8 @@
 		secretIds,
 		totalLevels,
 		type AchievementId,
-		type LeveledId
+		type LeveledId,
+		type RingStyle
 	} from '#lib/achievements.js';
 	import { achievements, achievementValues } from '#lib/achievements.svelte.js';
 	import AchievementCard from '#lib/components/AchievementCard.svelte';
@@ -27,6 +30,7 @@
 	import { habit } from '#lib/habit.svelte.js';
 	import { saved } from '#lib/persisted.svelte.js';
 	import { currentDay } from '#lib/planner.js';
+	import { questsPerDay } from '#lib/quests.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -72,7 +76,13 @@
 				.toSorted((a, b) => b.value / b.next - a.value / a.next)
 				.slice(0, 3)
 	);
-	let nextRing = $derived(ringStyleIds.find((id) => ringStyles[id].stars > stars));
+	let unlocked = $derived(achievements.rings);
+	const ringNeeds = (id: RingStyle) => {
+		const { needs, count } = ringStyles[id];
+		if (needs === 'stars') return `${count} stars`;
+		if (needs === 'runs') return `${count} runs`;
+		return 'an overclocked run';
+	};
 </script>
 
 <svelte:head>
@@ -106,8 +116,8 @@
 				</div>
 			</div>
 			<p class="mt-4 text-muted-foreground">
-				A quest earns {questStars} star, and all three of a day earn {allQuestsStars} more. Every level
-				of an achievement earns more than the one before.
+				A quest earns {questStars} star, and all {questsPerDay} of a day earn {allQuestsStars} more. Every
+				level of an achievement earns more than the one before.
 			</p>
 		</div>
 		<div>
@@ -143,8 +153,8 @@
 		<div class="md:col-span-2">
 			<h2 class="text-base font-medium">Ring style</h2>
 			<p class="text-muted-foreground">
-				{#if nextRing}
-					Stars unlock new looks for your daily ring. They are never spent.
+				{#if unlocked.length < ringStyleIds.length}
+					Stars and runs unlock new looks for your daily ring. Stars are never spent.
 				{:else}
 					You unlocked all of them.
 				{/if}
@@ -154,7 +164,7 @@
 				variant="outline"
 				spacing={2}
 				aria-label="Ring style"
-				class="mt-4 grid w-full grid-cols-3 sm:grid-cols-6"
+				class="mt-4 grid w-full grid-cols-2 min-[26rem]:grid-cols-4 lg:grid-cols-8"
 				bind:value={
 					() => ring,
 					// Empty when the active one is clicked again: keep it.
@@ -164,12 +174,12 @@
 				}
 			>
 				{#each ringStyleIds as id (id)}
-					{@const { name, stars: price } = ringStyles[id]}
-					{@const locked = price > stars}
+					{@const { name, needs, count } = ringStyles[id]}
+					{@const locked = !unlocked.includes(id)}
 					<ToggleGroup.Item
 						value={id}
 						disabled={locked}
-						aria-label={locked ? `${name}, unlocked with ${price} stars` : name}
+						aria-label={locked ? `${name}, unlocked with ${ringNeeds(id)}` : name}
 						class="h-auto flex-col gap-2 py-3 data-[state=on]:border-primary"
 					>
 						<GoalRing count={7} goal={10} done={false} strokeWidth={13} look={id} class="size-12" />
@@ -177,8 +187,14 @@
 						<span class="flex h-5 items-center gap-1 text-xs text-muted-foreground tabular-nums">
 							{#if locked}
 								<LockIcon class="size-3" />
-								{price}
-								<StarIcon class="size-3 fill-gold text-gold" />
+								{count}
+								{#if needs === 'stars'}
+									<StarIcon class="size-3 fill-gold text-gold" />
+								{:else if needs === 'runs'}
+									<FlagIcon class="size-3" />
+								{:else}
+									<ZapIcon class="size-3" />
+								{/if}
 							{:else}
 								{id === ring ? 'In use' : 'Unlocked'}
 							{/if}

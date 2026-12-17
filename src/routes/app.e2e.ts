@@ -669,7 +669,7 @@ test('daily goal, streak and tiers are celebrated, and missed days cost the stre
 	await expect(goal).toContainText(/29\s*of 60/);
 	await expect(goal).toContainText('1 more to keep the streak');
 	await expect(goal).toContainText('2 learning days in a row');
-	await expect(goal.getByRole('listitem')).toHaveCount(3);
+	await expect(goal.getByRole('list', { name: 'Quests' }).getByRole('listitem')).toHaveCount(6);
 
 	await page.goto('/rvs/cidr-trainer');
 	await expect(goal).toContainText(/29\/60/);
@@ -707,11 +707,11 @@ test('daily goal, streak and tiers are celebrated, and missed days cost the stre
 test('quests stay the same all day, and only ask for their topic', async ({ page }) => {
 	await bookmarkRvs(page);
 	await page.goto('/');
-	const quests = page.getByRole('group', { name: 'Daily goal' }).getByRole('listitem');
-	await expect(quests).toHaveCount(3);
+	const quests = page.getByRole('list', { name: 'Quests' }).getByRole('listitem');
+	await expect(quests).toHaveCount(6);
 	const texts = await quests.allInnerTexts();
 	await page.reload();
-	await expect(quests).toHaveCount(3);
+	await expect(quests).toHaveCount(6);
 	expect(await quests.allInnerTexts()).toEqual(texts);
 
 	// A quest with a known solution
@@ -771,16 +771,16 @@ test('achievements earn stars, which unlock ring styles', async ({ page }) => {
 	await link.click();
 	const card = (name: string) =>
 		page.getByRole('listitem').filter({ has: page.getByRole('heading', { name }) });
-	// 250 exercises, and 30 in a row: 5 and 5 + 10 stars
+	// 250 exercises, and 30 in a row: 10 and 10 + 25 stars
 	const stars = page.getByRole('region', { name: 'Stars' });
-	await expect(stars).toContainText(/20\s*stars/);
+	await expect(stars).toContainText(/45\s*stars/);
 	await expect(card('Workhorse')).toContainText('999 of 1,000');
 	// The run of a single tool doesn't count, as it ignores mistakes in the others.
 	await expect(card('Sharpshooter')).toContainText('32 of 60');
 	await expect(card('Sharpshooter')).toContainText('Now: 2 in a row');
 	await expect(card('Workhorse')).toContainText('New');
 	await expect(link).not.toContainText('New ones');
-	await expect(stars.getByRole('radio', { name: /Ocean, unlocked with 50/ })).toBeDisabled();
+	await expect(stars.getByRole('radio', { name: /Ocean, unlocked with 100/ })).toBeDisabled();
 
 	// Any answer is the 1000th exercise, and the first one of an explored topic.
 	await page.goto('/rvs/hamming-trainer');
@@ -788,7 +788,7 @@ test('achievements earn stars, which unlock ring styles', async ({ page }) => {
 	await page.getByRole('button', { name: 'Show solution' }).click();
 	const toasts = page.getByRole('region', { name: /Notifications/ });
 	await expect(toasts).toContainText('Workhorse');
-	await expect(toasts).toContainText('1,000 exercises finished, +10 stars');
+	await expect(toasts).toContainText('1,000 exercises finished, +25 stars');
 
 	await page.evaluate(() => {
 		const key = 'zzl:achievements';
@@ -1032,4 +1032,98 @@ test('changes are uploaded every five minutes, and only then', async ({ context,
 	await page.getByRole('button', { name: 'Sync now' }).click();
 	await expect(page.getByText(/^Sync failed.*left alone/)).toBeVisible();
 	expect(uploads()).toBe(3);
+});
+
+/** Answers everything wrong, which works for every tool. */
+async function giveUp(page: Page, count: number) {
+	for (let i = 0; i < count; i++) {
+		await page.getByRole('button', { name: 'Show solution' }).click();
+		await page.getByRole('button', { name: /^(Next question|See the result)$/ }).click();
+	}
+}
+
+test('a daily run has to be done in one go', async ({ page }) => {
+	test.slow();
+	await bookmarkRvs(page);
+	await page.clock.install({ time: new Date(2027, 0, 6, 10) });
+	await page.goto('/');
+	const goal = page.getByRole('group', { name: 'Daily goal' });
+	await goal.getByRole('link', { name: 'Start' }).click();
+	const start = page.getByRole('button', { name: 'Start' });
+	await start.click();
+	await expect(page.getByText('Question 1 of 30')).toBeVisible();
+
+	// A wrong answer isn't asked again, and leaving has to be confirmed.
+	await giveUp(page, 2);
+	await expect(page.getByText('Question 3 of 30')).toBeVisible();
+	await page.getByRole('link', { name: 'Achievements', exact: true }).click();
+	const dialog = page.getByRole('alertdialog');
+	await dialog.getByRole('button', { name: 'Cancel' }).click();
+	await expect(page.getByText('Question 3 of 30')).toBeVisible();
+
+	// Nobody is there anymore.
+	await page.clock.runFor('30:00');
+	await expect(page.getByRole('alert')).toContainText('Your 2 answers still count');
+	await start.click();
+	await giveUp(page, 30);
+	const result = page.getByRole('region', { name: 'Result' });
+	await expect(result).toContainText('Daily run finished');
+	await expect(result).toContainText(/of 30 correct\s*0/);
+	await expect(result).toContainText('+3');
+	await expect(result.getByRole('listitem')).toHaveCount(30);
+	await expect(start).toBeHidden();
+	const stored = await page.evaluate(() => localStorage.getItem('zzl:runs'));
+	expect(JSON.parse(stored!)).toMatchObject([{ type: 'daily', correct: 0 }]);
+
+	// Now nothing asks for a confirmation.
+	await page.getByRole('link', { name: 'Achievements', exact: true }).click();
+	const card = page
+		.getByRole('listitem')
+		.filter({ has: page.getByRole('heading', { name: 'Daily driver' }) });
+	await expect(card).toContainText('1 of 3');
+	await page.goto('/');
+	await expect(goal).toContainText('0 of 30 correct in');
+	await expect(goal).toContainText(/32\s*of 60/);
+});
+
+test('exam training has three runs in order, and an overclocked one doubles the quests', async ({
+	page
+}) => {
+	await bookmarkRvs(page);
+	await page.clock.setFixedTime(new Date(2027, 0, 12, 10));
+	await page.addInitScript(() => {
+		if (localStorage.getItem('zzl:schedule')) return;
+		localStorage.setItem(
+			'zzl:schedule',
+			JSON.stringify({ learningDays: {}, exams: { rvs: '2027-01-20' } })
+		);
+		const day = Date.UTC(2027, 0, 12) / 86_400_000;
+		localStorage.setItem(
+			'zzl:runs',
+			JSON.stringify([{ day, type: 'cold', correct: 30, time: 1000, target: 2000 }])
+		);
+		const quest = { type: 'volume', count: 39, done: false };
+		localStorage.setItem(
+			'zzl:quests',
+			JSON.stringify({ day, items: [quest, { type: 'row', count: 3, done: false }] })
+		);
+	});
+	await page.goto('/run');
+	await expect(page.getByRole('group', { name: 'Cold boot' })).toContainText('30 of 30 correct');
+	const start = (name: string) =>
+		page.getByRole('group', { name }).getByRole('button', { name: 'Start' });
+	await expect(start('Load test')).toBeVisible();
+	await expect(start('Stress test')).toBeHidden();
+
+	await page.goto('/');
+	const goal = page.getByRole('group', { name: 'Daily goal' });
+	await expect(goal.getByRole('link', { name: 'Start load test' })).toBeVisible();
+	await expect(goal).toContainText('Double stars');
+	// Earlier versions only had three quests a day; the missing ones are added.
+	const quests = goal.getByRole('list', { name: 'Quests' }).getByRole('listitem');
+	await expect(quests).toHaveCount(6);
+	await expect(quests.first()).toContainText('39 of 40');
+	await page.goto('/rvs/hamming-trainer');
+	await page.getByRole('button', { name: 'Show solution' }).click();
+	await expect(page.getByRole('region', { name: /Notifications/ })).toContainText('+2 stars');
 });

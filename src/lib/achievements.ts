@@ -4,17 +4,19 @@
  * Every achievement has five levels, the secret ones only one. Once reached, a level stays, even if
  * topics fade. Most of them reward knowledge and regularity; only a few count plain exercises.
  */
+import { formatDay, weekday } from './planner';
 import type { ExerciseEvent } from './quests';
+import { isFlawless, runLength, sharpAnswers, type RunResult } from './runs';
 
 export const medals = ['bronze', 'silver', 'gold', 'platinum', 'diamond'] as const;
 export type Medal = (typeof medals)[number];
 
 /** Stars per level. */
-export const medalStars = [5, 10, 20, 40, 80] as const;
-export const secretStars = 25;
+export const medalStars = [10, 25, 50, 100, 200] as const;
+export const secretStars = 50;
 export const questStars = 1;
 /** On top if all quests of a day are done. */
-export const allQuestsStars = 2;
+export const allQuestsStars = 3;
 
 type Levels = readonly [number, number, number, number, number];
 
@@ -67,7 +69,7 @@ export const achievementGroups = {
 		flawless: { title: 'Clean sheet', goal: 'flawless sets', levels: [10, 50, 200, 500, 1000] },
 		quick: {
 			title: 'Speedrunner',
-			goal: 'answers within the target time, with “Track time” on',
+			goal: 'answers within the target time, in runs or with “Track time” on',
 			levels: [25, 200, 750, 2000, 5000]
 		},
 		fixed: {
@@ -81,6 +83,27 @@ export const achievementGroups = {
 			levels: [5, 30, 100, 250, 500]
 		}
 	},
+	Runs: {
+		runs: { title: 'Daily driver', goal: 'runs finished', levels: [3, 15, 40, 90, 180] },
+		sharpRuns: {
+			title: 'Razor sharp',
+			goal: `runs with at least ${sharpAnswers} of ${runLength} correct`,
+			one: `run with at least ${sharpAnswers} of ${runLength} correct`,
+			levels: [1, 10, 25, 60, 120]
+		},
+		fullDays: {
+			title: 'Uptime',
+			goal: 'exam training days with all three runs',
+			one: 'exam training day with all three runs',
+			levels: [1, 3, 7, 14, 28]
+		},
+		overclocked: {
+			title: 'Overclocked',
+			goal: 'runs without a mistake, within the target time',
+			one: 'run without a mistake, within the target time',
+			levels: [1, 3, 7, 15, 30]
+		}
+	},
 	Dedication: {
 		streak: { title: 'On fire', goal: 'learning days in a row', levels: [5, 14, 30, 60, 100] },
 		goals: {
@@ -88,7 +111,7 @@ export const achievementGroups = {
 			goal: 'full daily goals',
 			levels: [3, 15, 40, 80, 150]
 		},
-		quests: { title: 'Adventurer', goal: 'quests done', levels: [10, 50, 150, 300, 600] },
+		quests: { title: 'Adventurer', goal: 'quests done', levels: [20, 100, 300, 600, 1200] },
 		boards: {
 			title: 'Completionist',
 			goal: 'days with all quests done',
@@ -116,7 +139,23 @@ export const secrets = {
 		goal: `${perfectDayExercises} exercises on one day without a single mistake`
 	},
 	allRounder: { title: 'All-rounder', goal: `${allRounderTools} different tools on one day` },
-	welcomeBack: { title: 'Welcome back', goal: 'Practicing again after two weeks off' }
+	welcomeBack: { title: 'Welcome back', goal: 'Practicing again after two weeks off' },
+	phoenix: {
+		title: 'Phoenix',
+		goal: '10 correct answers in a row, right after 3 mistakes in a row'
+	},
+	sundayShift: { title: 'Sunday shift', goal: '60 exercises on a Sunday' },
+	brokenRecord: { title: 'Broken record', goal: 'The same topic 20 times in a row' },
+	ironNerves: { title: 'Iron nerves', goal: '15 hard exercises correct in a row' },
+	reflex: { title: 'Reflex', goal: 'A correct answer in a tenth of the target time' },
+	newYear: { title: 'Good resolutions', goal: 'An exercise on New Year’s Day' },
+	roundTheClock: {
+		title: 'Round the clock',
+		goal: 'Exercises before 8 in the morning and after 10 in the evening of the same day'
+	},
+	buzzerBeater: { title: 'Buzzer beater', goal: 'The daily goal in the last hour of the day' },
+	photoFinish: { title: 'Photo finish', goal: 'A run within 10 seconds of its target time' },
+	unbreakable: { title: 'Unbreakable', goal: 'A stress test without a single mistake' }
 } as const;
 
 type Groups = typeof achievementGroups;
@@ -175,6 +214,15 @@ export interface Stats {
 	goals: number;
 	quests: number;
 	boards: number;
+	/** Stars of runs, and the second ones of quests on days with an overclocked run. */
+	extraStars: number;
+	/** Mistakes in a row: at the moment, and right before the current run of correct answers. */
+	misses: number;
+	missesBefore: number;
+	/** Hard exercises correct in a row. */
+	hardRow: number;
+	/** How often the last topic came up in a row. */
+	same: { topic: string; count: number };
 	/** Reached secrets. */
 	secrets: readonly SecretId[];
 	today: {
@@ -185,6 +233,8 @@ export interface Stats {
 		/** Topics that had a flawless set or recovered. Each one only counts once a day. */
 		flawless: readonly string[];
 		fixed: readonly string[];
+		/** Practiced before 8. */
+		early: boolean;
 	};
 }
 
@@ -198,11 +248,21 @@ export const noStats: Stats = {
 	goals: 0,
 	quests: 0,
 	boards: 0,
+	extraStars: 0,
+	misses: 0,
+	missesBefore: 0,
+	hardRow: 0,
+	same: { topic: '', count: 0 },
 	secrets: [],
-	today: { day: 0, count: 0, mistakes: 0, tools: [], flawless: [], fixed: [] }
+	today: { day: 0, count: 0, mistakes: 0, tools: [], flawless: [], fixed: [], early: false }
 };
 
-export interface StatsEvent extends Pick<ExerciseEvent, 'tool' | 'correct' | 'quick'> {
+export interface StatsEvent extends Pick<
+	ExerciseEvent,
+	'tool' | 'difficulty' | 'correct' | 'quick' | 'flawless' | 'fixed'
+> {
+	/** Share of the target time it took. */
+	speed: number;
 	/** Identifies the topic across all tools. */
 	topic: string;
 	day: number;
@@ -210,10 +270,6 @@ export interface StatsEvent extends Pick<ExerciseEvent, 'tool' | 'correct' | 'qu
 	hour: number;
 	/** Last day with an exercise before this one, if there was any. */
 	lastDay?: number;
-	/** Completed a flawless set. */
-	flawless: boolean;
-	/** The topic isn't failing anymore. */
-	fixed: boolean;
 	/** The topic was about to fade. */
 	rescued: boolean;
 	/** Reached the full daily goal. */
@@ -228,7 +284,7 @@ const include = (list: readonly string[], entry: string) =>
 	list.includes(entry) ? list : [...list, entry];
 
 export function addToStats(stats: Stats, event: StatsEvent): Stats {
-	const { day, hour, lastDay, tool, topic, correct } = event;
+	const { day, hour, lastDay, tool, topic, difficulty, correct } = event;
 	const before = stats.today.day === day ? stats.today : { ...noStats.today, day };
 	const today = {
 		day,
@@ -236,19 +292,39 @@ export function addToStats(stats: Stats, event: StatsEvent): Stats {
 		mistakes: before.mistakes + (correct ? 0 : 1),
 		tools: include(before.tools, tool),
 		flawless: event.flawless ? include(before.flawless, topic) : before.flawless,
-		fixed: event.fixed ? include(before.fixed, topic) : before.fixed
+		fixed: event.fixed ? include(before.fixed, topic) : before.fixed,
+		early: before.early || (hour >= 4 && hour < 8)
 	};
+	const row = correct ? stats.row + 1 : 0;
+	const missesBefore = !correct ? 0 : stats.row ? stats.missesBefore : stats.misses;
+	const hardRow = difficulty !== 'hard' ? stats.hardRow : correct ? stats.hardRow + 1 : 0;
+	const same = { topic, count: stats.same.topic === topic ? stats.same.count + 1 : 1 };
 	const reached: Record<SecretId, boolean> = {
 		earlyBird: hour >= 5 && hour < 7,
 		nightOwl: hour < 4,
 		perfectDay: today.count >= perfectDayExercises && !today.mistakes,
 		allRounder: today.tools.length >= allRounderTools,
-		welcomeBack: lastDay !== undefined && day - lastDay >= 14
+		welcomeBack: lastDay !== undefined && day - lastDay >= 14,
+		phoenix: row >= 10 && missesBefore >= 3,
+		sundayShift: weekday(day) === 6 && today.count >= 60,
+		brokenRecord: same.count >= 20,
+		ironNerves: hardRow >= 15,
+		reflex: correct && event.speed <= 0.1,
+		newYear: formatDay(day, { day: 'numeric', month: 'long' }) === '1 January',
+		roundTheClock: today.early && hour >= 22,
+		buzzerBeater: event.goal && hour === 23,
+		// Decided at the end of a run.
+		photoFinish: false,
+		unbreakable: false
 	};
-	const row = correct ? stats.row + 1 : 0;
 	const add = (count: number, matches: boolean) => count + (matches ? 1 : 0);
 	return {
+		...stats,
 		row,
+		misses: correct ? 0 : stats.misses + 1,
+		missesBefore,
+		hardRow,
+		same,
 		bestRow: Math.max(stats.bestRow, row),
 		flawless: stats.flawless + today.flawless.length - before.flawless.length,
 		quick: add(stats.quick, event.quick),
@@ -262,27 +338,72 @@ export function addToStats(stats: Stats, event: StatsEvent): Stats {
 	};
 }
 
+/** The secrets that are about runs. */
+export function addRunToStats(stats: Stats, run: RunResult): Stats {
+	const reached: Partial<Record<SecretId, boolean>> = {
+		photoFinish: Math.abs(run.time - run.target) <= 10_000,
+		unbreakable: run.type === 'stress' && isFlawless(run)
+	};
+	return {
+		...stats,
+		secrets: secretIds.filter((id) => reached[id] || stats.secrets.includes(id))
+	};
+}
+
 /** Stars are never spent, they only add up. */
-export const totalStars = (earned: Earned, { quests, boards }: Pick<Stats, 'quests' | 'boards'>) =>
+export const totalStars = (
+	earned: Earned,
+	{ quests, boards, extraStars }: Pick<Stats, 'quests' | 'boards' | 'extraStars'>
+) =>
 	quests * questStars +
 	boards * allQuestsStars +
+	extraStars +
 	[...leveledIds, ...secretIds].reduce((sum, id) => sum + starsFor(id, earned[id] ?? 0), 0);
 
-/** Looks of the daily ring, by the stars that unlock them. */
+/** What unlocks ring styles. */
+export interface RingProgress {
+	stars: number;
+	runs: number;
+	overclocked: number;
+}
+
+/** Looks of the daily ring, by what unlocks them. Those for stars first, the cheapest at the start. */
 export const ringStyles = {
-	teal: { name: 'Teal', stars: 0 },
-	ocean: { name: 'Ocean', stars: 50 },
-	ember: { name: 'Ember', stars: 150 },
-	aurora: { name: 'Aurora', stars: 400 },
-	gold: { name: 'Pure gold', stars: 1000 },
-	prism: { name: 'Prism', stars: 2000 }
-} as const;
+	teal: { name: 'Teal', needs: 'stars', count: 0 },
+	ocean: { name: 'Ocean', needs: 'stars', count: 100 },
+	ember: { name: 'Ember', needs: 'stars', count: 400 },
+	aurora: { name: 'Aurora', needs: 'stars', count: 1200 },
+	gold: { name: 'Pure gold', needs: 'stars', count: 3000 },
+	prism: { name: 'Prism', needs: 'stars', count: 6000 },
+	circuit: { name: 'Circuit', needs: 'runs', count: 25 },
+	plasma: { name: 'Plasma', needs: 'overclocked', count: 1 }
+} as const satisfies Record<string, { name: string; needs: keyof RingProgress; count: number }>;
 export type RingStyle = keyof typeof ringStyles;
 export const ringStyleIds = Object.keys(ringStyles) as RingStyle[];
 
-/** Styles that became available between two numbers of stars. */
-export const unlockedBetween = (before: number, after: number) =>
-	ringStyleIds.filter((id) => ringStyles[id].stars > before && ringStyles[id].stars <= after);
+export const unlockedRings = (
+	progress: RingProgress,
+	/** Unlocked when they were cheaper. */
+	kept: readonly RingStyle[] = []
+) =>
+	ringStyleIds.filter(
+		(id) => kept.includes(id) || progress[ringStyles[id].needs] >= ringStyles[id].count
+	);
+
+/** Until there were runs, everything earned fewer stars, and the styles were cheaper. */
+function earlierRings(earned: Earned, { quests, boards }: Stats): RingStyle[] {
+	const medals = [5, 10, 20, 40, 80];
+	const stars = Object.entries(earned).reduce(
+		(sum, [id, level]) =>
+			sum +
+			(isSecret(id as AchievementId)
+				? 25
+				: medals.slice(0, level).reduce((sum, stars) => sum + stars, 0)),
+		quests + 2 * boards
+	);
+	const prices = { ocean: 50, ember: 150, aurora: 400, gold: 1000, prism: 2000 };
+	return ringStyleIds.filter((id) => id in prices && stars >= prices[id as keyof typeof prices]);
+}
 
 export interface StoredAchievements {
 	stats: Stats;
@@ -290,6 +411,8 @@ export interface StoredAchievements {
 	/** What was earned when the achievements were last looked at. */
 	seen: Earned;
 	ring: RingStyle;
+	/** Styles that stay unlocked, although they need more stars now. */
+	keptRings: readonly RingStyle[];
 }
 
 const asRecord = (value: unknown) =>
@@ -309,33 +432,45 @@ const parseEarned = (value: unknown): Earned =>
 
 /** Turns whatever was saved into valid data. */
 export function parseAchievements(value: unknown): StoredAchievements {
-	const { stats, earned, seen, ring } = asRecord(value);
-	const { secrets, today, ...counts } = asRecord(stats);
-	const { day, count, mistakes, tools, flawless, fixed } = asRecord(today);
+	const { stats, earned, seen, ring, keptRings } = asRecord(value);
+	const { secrets, today, same, ...counts } = asRecord(stats);
+	const { day, count, mistakes, tools, flawless, fixed, early } = asRecord(today);
+	const last = asRecord(same);
 	const reached = asStrings(secrets);
+	const parsedStats: Stats = {
+		row: asCount(counts.row),
+		bestRow: asCount(counts.bestRow),
+		flawless: asCount(counts.flawless),
+		quick: asCount(counts.quick),
+		fixed: asCount(counts.fixed),
+		rescued: asCount(counts.rescued),
+		goals: asCount(counts.goals),
+		quests: asCount(counts.quests),
+		boards: asCount(counts.boards),
+		extraStars: asCount(counts.extraStars),
+		misses: asCount(counts.misses),
+		missesBefore: asCount(counts.missesBefore),
+		hardRow: asCount(counts.hardRow),
+		same: { topic: asStrings([last.topic])[0] ?? '', count: asCount(last.count) },
+		secrets: secretIds.filter((id) => reached.includes(id)),
+		today: {
+			day: asCount(day),
+			count: asCount(count),
+			mistakes: asCount(mistakes),
+			tools: asStrings(tools),
+			flawless: asStrings(flawless),
+			fixed: asStrings(fixed),
+			early: early === true
+		}
+	};
+	const parsedEarned = parseEarned(earned);
 	return {
-		stats: {
-			row: asCount(counts.row),
-			bestRow: asCount(counts.bestRow),
-			flawless: asCount(counts.flawless),
-			quick: asCount(counts.quick),
-			fixed: asCount(counts.fixed),
-			rescued: asCount(counts.rescued),
-			goals: asCount(counts.goals),
-			quests: asCount(counts.quests),
-			boards: asCount(counts.boards),
-			secrets: secretIds.filter((id) => reached.includes(id)),
-			today: {
-				day: asCount(day),
-				count: asCount(count),
-				mistakes: asCount(mistakes),
-				tools: asStrings(tools),
-				flawless: asStrings(flawless),
-				fixed: asStrings(fixed)
-			}
-		},
-		earned: parseEarned(earned),
+		stats: parsedStats,
+		earned: parsedEarned,
 		seen: parseEarned(seen),
-		ring: ringStyleIds.find((id) => id === ring) ?? 'teal'
+		ring: ringStyleIds.find((id) => id === ring) ?? 'teal',
+		keptRings: Array.isArray(keptRings)
+			? ringStyleIds.filter((id) => keptRings.includes(id))
+			: earlierRings(parsedEarned, parsedStats)
 	};
 }

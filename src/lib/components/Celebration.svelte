@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FlagIcon from '@lucide/svelte/icons/flag';
 	import FlameIcon from '@lucide/svelte/icons/flame';
 	import MedalIcon from '@lucide/svelte/icons/medal';
 	import PaletteIcon from '@lucide/svelte/icons/palette';
@@ -17,6 +18,7 @@
 		solid: tierStyles.solid.Icon,
 		goal: TrophyIcon,
 		streak: FlameIcon,
+		run: FlagIcon,
 		quest: ScrollTextIcon,
 		achievement: MedalIcon,
 		ring: PaletteIcon
@@ -24,7 +26,7 @@
 	const sparks = 10;
 	/** Only for the big ones. */
 	const hasSparks = (type: Reward['type']) =>
-		['mastered', 'goal', 'achievement', 'ring'].includes(type);
+		['mastered', 'goal', 'run', 'achievement', 'ring'].includes(type);
 </script>
 
 <div

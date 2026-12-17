@@ -1,3 +1,17 @@
+import DiamondIcon from '@lucide/svelte/icons/diamond';
+import CameraIcon from '@lucide/svelte/icons/camera';
+import BellIcon from '@lucide/svelte/icons/bell-ring';
+import ClockIcon from '@lucide/svelte/icons/clock';
+import PartyPopperIcon from '@lucide/svelte/icons/party-popper';
+import HandIcon from '@lucide/svelte/icons/hand';
+import AnchorIcon from '@lucide/svelte/icons/anchor';
+import DiscIcon from '@lucide/svelte/icons/disc-3';
+import SunIcon from '@lucide/svelte/icons/sun';
+import BirdIcon from '@lucide/svelte/icons/bird';
+import CpuIcon from '@lucide/svelte/icons/cpu';
+import ServerIcon from '@lucide/svelte/icons/server';
+import RazorIcon from '@lucide/svelte/icons/pocket-knife';
+import FlagIcon from '@lucide/svelte/icons/flag';
 import CompassIcon from '@lucide/svelte/icons/compass';
 import CrosshairIcon from '@lucide/svelte/icons/crosshair';
 import DoorOpenIcon from '@lucide/svelte/icons/door-open';
@@ -43,7 +57,21 @@ export const achievementIcons = {
 	nightOwl: MoonIcon,
 	perfectDay: SparklesIcon,
 	allRounder: ShapesIcon,
-	welcomeBack: DoorOpenIcon
+	welcomeBack: DoorOpenIcon,
+	runs: FlagIcon,
+	sharpRuns: RazorIcon,
+	fullDays: ServerIcon,
+	overclocked: CpuIcon,
+	phoenix: BirdIcon,
+	sundayShift: SunIcon,
+	brokenRecord: DiscIcon,
+	ironNerves: AnchorIcon,
+	reflex: HandIcon,
+	newYear: PartyPopperIcon,
+	roundTheClock: ClockIcon,
+	buzzerBeater: BellIcon,
+	photoFinish: CameraIcon,
+	unbreakable: DiamondIcon
 };
 
 /** Colors of the levels. White is readable on none of the light ones, so icons are dark there. */

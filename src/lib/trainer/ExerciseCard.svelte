@@ -38,6 +38,9 @@
 		onresult: (correct: boolean, time: number) => void;
 		onnext: () => void;
 		hintLabel?: string;
+		/** Show the solution right after a wrong answer, instead of asking again. */
+		singleAttempt?: boolean;
+		nextLabel?: string;
 		visual?: Snippet<[Visual]>;
 		customField?: Snippet<[CustomField]>;
 	}
@@ -50,6 +53,8 @@
 		onresult,
 		onnext,
 		hintLabel = 'Show hint',
+		singleAttempt = false,
+		nextLabel = 'Next exercise',
 		visual,
 		customField
 	}: Props = $props();
@@ -98,7 +103,10 @@
 		recordAttempt(correct);
 		if (correct) finish('solved');
 		// Picking from the remaining options after being told it's wrong teaches nothing.
-		else if (fields.every((field) => ['choice', 'multiple'].includes(field.format.control)))
+		else if (
+			singleAttempt ||
+			fields.every((field) => ['choice', 'multiple'].includes(field.format.control))
+		)
 			finish('revealed');
 	}
 
@@ -360,7 +368,7 @@
 
 			<div class="flex flex-wrap items-center gap-2">
 				{#if done}
-					<Button onclick={onnext} {@attach focus}>Next exercise</Button>
+					<Button onclick={onnext} {@attach focus}>{nextLabel}</Button>
 				{:else}
 					<Button type="submit">Check</Button>
 					{#if exercise.hint && !showHint}

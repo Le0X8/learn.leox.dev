@@ -24,6 +24,10 @@
 
 	let { course, tool } = $derived(page.params);
 	let onAchievements = $derived(page.route.id === '/achievements');
+	/** Pages next to the courses. */
+	let section = $derived(
+		onAchievements ? 'achievements' : page.route.id === '/run' ? 'run' : undefined
+	);
 
 	onMount(() => {
 		saved.load();
@@ -54,7 +58,7 @@
 		<Breadcrumb.Root aria-label="Path" class="min-w-0 font-mono">
 			<Breadcrumb.List class="flex-nowrap whitespace-nowrap">
 				<Breadcrumb.Item class="min-w-0">
-					{#if course || onAchievements}
+					{#if course || section}
 						<Breadcrumb.Link
 							href={resolve('/')}
 							aria-label="All courses"
@@ -68,10 +72,10 @@
 						</Breadcrumb.Page>
 					{/if}
 				</Breadcrumb.Item>
-				{#if onAchievements}
+				{#if section}
 					<Breadcrumb.Separator>/</Breadcrumb.Separator>
 					<Breadcrumb.Item>
-						<Breadcrumb.Page class="px-1 py-1.5">achievements</Breadcrumb.Page>
+						<Breadcrumb.Page class="px-1 py-1.5">{section}</Breadcrumb.Page>
 					</Breadcrumb.Item>
 				{/if}
 				{#if course}

@@ -18,6 +18,8 @@
 		strokeWidth?: number;
 		/** The chosen one if it is missing. */
 		look?: RingStyle;
+		/** For days with an overclocked run. */
+		glowing?: boolean;
 		class?: string;
 		children?: Snippet;
 	}
@@ -29,6 +31,7 @@
 		done,
 		strokeWidth = 9,
 		look,
+		glowing,
 		class: className,
 		children
 	}: Props = $props();
@@ -44,7 +47,10 @@
 	<svg
 		viewBox="0 0 100 100"
 		fill="none"
-		class="absolute inset-0 size-full -rotate-90"
+		class={[
+			'absolute inset-0 size-full -rotate-90 overflow-visible',
+			glowing && 'drop-shadow-[0_0_5px_var(--primary)] motion-safe:animate-pulse'
+		]}
 		aria-hidden="true"
 	>
 		<linearGradient id="{id}-colors" x1="0" y1="0" x2="1" y2="1">

@@ -21,5 +21,15 @@ export const ringColors: Record<RingStyle, readonly string[]> = {
 		'[stop-color:var(--color-emerald-500)]',
 		'[stop-color:var(--color-sky-500)]',
 		'[stop-color:var(--color-violet-600)]'
+	],
+	circuit: [
+		'[stop-color:var(--color-lime-300)]',
+		'[stop-color:var(--color-green-700)]',
+		'[stop-color:var(--color-lime-400)]'
+	],
+	plasma: [
+		'[stop-color:var(--color-fuchsia-500)]',
+		'[stop-color:var(--color-indigo-500)]',
+		'[stop-color:var(--color-pink-400)]'
 	]
 };

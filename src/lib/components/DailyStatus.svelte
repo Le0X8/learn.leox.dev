@@ -12,6 +12,7 @@
 	import { daily } from '#lib/daily.svelte.js';
 	import { favorites } from '#lib/favorites.svelte.js';
 	import { habit } from '#lib/habit.svelte.js';
+	import { runs } from '#lib/runs.svelte.js';
 	import { saved } from '#lib/persisted.svelte.js';
 	import { currentDay } from '#lib/planner.js';
 
@@ -33,7 +34,15 @@
 			<Skeleton class="h-7 w-full" />
 		{:else}
 			<span class="flex items-center gap-2 tabular-nums" title="Exercises today">
-				<GoalRing {count} {goal} {minimum} {done} strokeWidth={15} class="size-7">
+				<GoalRing
+					{count}
+					{goal}
+					{minimum}
+					{done}
+					glowing={runs.overclocked(today)}
+					strokeWidth={15}
+					class="size-7"
+				>
 					{#if done}<CheckIcon class="size-3.5 text-primary" aria-hidden="true" />{/if}
 				</GoalRing>
 				<span>{count}<span class="text-muted-foreground">/{goal}</span></span>

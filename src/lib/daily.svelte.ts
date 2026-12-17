@@ -11,8 +11,8 @@ import {
 	ringStyles,
 	secrets,
 	secretStars,
-	unlockedBetween,
-	type Medal
+	type Medal,
+	type RingStyle
 } from './achievements';
 import { achievements } from './achievements.svelte';
 import { courses, tools, type ToolSlug } from './catalog';
@@ -33,13 +33,17 @@ import { currentDay, currentHour, parseDay, planDays } from './planner';
 import { lastDays, noAttempts } from './practice';
 import {
 	advanceQuest,
+	advanceRunQuest,
 	pickQuests,
 	questTypes,
+	questsPerDay,
 	rescueDays,
 	type ExerciseEvent,
 	type Quest,
 	type QuestType
 } from './quests';
+import { isOverclocked, runLength, runStars, runTypes, type RunResult } from './runs';
+import { runs } from './runs.svelte';
 import { schedule } from './schedule.svelte';
 import { timeTracking } from './time-tracking.svelte';
 import { levels } from './trainer/exercise';
@@ -91,14 +95,15 @@ const isTool = (value: unknown): value is ToolSlug =>
 
 /** Undefined for anything that isn't a quest, also of older versions. They only last a day anyway. */
 function parseQuest(value: unknown): Quest | undefined {
-	const { type, tool, topic, count, tools, done } = (value ?? {}) as Partial<
+	const { type, tool, topic, count, seen, done } = (value ?? {}) as Partial<
 		Record<keyof Quest, unknown>
 	>;
 	if (typeof type !== 'string' || !Object.hasOwn(questTypes, type)) return undefined;
 	const quest: Quest = {
 		type: type as QuestType,
 		count: Number.isSafeInteger(count) ? (count as number) : 0,
-		done: done === true
+		done: done === true,
+		seen: Array.isArray(seen) ? seen.filter((entry) => typeof entry === 'string') : []
 	};
 	const { scope } = questTypes[quest.type];
 	if (scope === 'tool') return isTool(tool) ? { ...quest, tool } : undefined;
@@ -111,17 +116,22 @@ function parseQuest(value: unknown): Quest | undefined {
 			levels.some((level) => level === about.difficulty);
 		return valid ? { ...quest, topic: about as NonNullable<Quest['topic']> } : undefined;
 	}
-	return {
-		...quest,
-		tools: Array.isArray(tools) ? tools.filter((tool) => typeof tool === 'string') : []
-	};
+	return quest;
 }
 
-const storedQuests = new Persisted<{ day: number; items: Quest[] }>('quests', (value) => {
-	const { day, items } = (value ?? {}) as { day?: unknown; items?: unknown };
+interface StoredQuests {
+	day: number;
+	items: Quest[];
+	/** All quests of the day were picked. Earlier versions only had three. */
+	complete: boolean;
+}
+
+const storedQuests = new Persisted<StoredQuests>('quests', (value) => {
+	const { day, items, complete } = (value ?? {}) as Partial<Record<keyof StoredQuests, unknown>>;
 	return {
 		day: Number.isSafeInteger(day) ? (day as number) : 0,
-		items: Array.isArray(items) ? items.flatMap((item) => parseQuest(item) ?? []) : []
+		items: Array.isArray(items) ? items.flatMap((item) => parseQuest(item) ?? []) : [],
+		complete: complete === true
 	};
 });
 
@@ -132,7 +142,8 @@ export const quests = {
 	/** Picks the quests of today, unless there are some already. They stay the same all day. */
 	ensure(shown: TodaysCourses, today: number) {
 		untrack(() => {
-			if (this.on(today).length) return;
+			const kept = this.on(today);
+			if (kept.length && (storedQuests.current.complete || kept.length >= questsPerDay)) return;
 			// A tool may be linked from several courses.
 			const candidates = shown
 				.flatMap((course) => course.tools)
@@ -142,18 +153,29 @@ export const quests = {
 					const lastUsed = parseDay(Object.keys(days).at(-1) ?? '');
 					return { tool, topics, lastUsed, timed: timeTracking.isOn(tool) };
 				});
-			const previous = storedQuests.current.items.map(({ type }) => type);
-			const items = pickQuests(candidates, today, previous);
-			if (items.length) storedQuests.current = { day: today, items };
+			const previous = kept.length ? [] : storedQuests.current.items.map(({ type }) => type);
+			const items = pickQuests(candidates, today, previous, Math.random, kept);
+			if (items.length) storedQuests.current = { day: today, items, complete: true };
 		});
 	},
 	/** Returns the quests that were finished by this exercise. */
 	advance(event: ExerciseEvent): Quest[] {
 		const today = currentDay();
+		return this.change(today, (quest) => advanceQuest(quest, event, today));
+	},
+	finishRun(result: RunResult): Quest[] {
+		return this.change(result.day, (quest) => advanceRunQuest(quest, result));
+	},
+	/** How many are still open. */
+	left(today: number): number {
+		return this.on(today).filter(({ done }) => !done).length;
+	},
+	/** Returns the quests that are finished now. */
+	change(today: number, advance: (quest: Quest) => Quest): Quest[] {
 		const before = this.on(today);
-		const items = before.map((quest) => advanceQuest(quest, event, today));
+		const items = before.map(advance);
 		if (items.some((quest, index) => quest !== before[index]))
-			storedQuests.current = { day: today, items };
+			storedQuests.current = { ...storedQuests.current, items };
 		return items.filter(({ done }, index) => done && !before[index].done);
 	}
 };
@@ -176,7 +198,7 @@ export const daily = {
 };
 
 export interface Reward {
-	type: 'mastered' | 'solid' | 'quest' | 'streak' | 'goal' | 'achievement' | 'ring';
+	type: 'mastered' | 'solid' | 'run' | 'quest' | 'streak' | 'goal' | 'achievement' | 'ring';
 	title: string;
 	description?: string;
 	/** For the type `achievement`. Secret ones have no medal. */
@@ -198,7 +220,10 @@ function tierCount(tool: string, tier: Tier): string | undefined {
 
 /** Call this after an exercise was recorded. Returns what it achieved, the best first. */
 export function finishExercise(
-	exercise: Pick<ExerciseEvent, 'tool' | 'kind' | 'difficulty' | 'correct' | 'quick'>,
+	exercise: Pick<ExerciseEvent, 'tool' | 'kind' | 'difficulty' | 'correct' | 'quick'> & {
+		/** Share of the target time it took. */
+		speed: number;
+	},
 	/** Display name of the topic. */
 	name: string,
 	before: TopicState,
@@ -208,7 +233,9 @@ export function finishExercise(
 	const today = currentDay();
 	const rewards: Reward[] = [];
 	const { tier } = after;
-	if (tiers.indexOf(tier) < tiers.indexOf(before.tier) && (tier === 'mastered' || tier === 'solid'))
+	const promoted =
+		tiers.indexOf(tier) < tiers.indexOf(before.tier) && (tier === 'mastered' || tier === 'solid');
+	if (promoted)
 		rewards.push({
 			type: tier,
 			title: `${name} is ${tier}`,
@@ -237,30 +264,33 @@ export function finishExercise(
 					: 'Your streak is safe for today'
 		});
 
-	const finished = quests.advance({ ...exercise, topic: after.topic, tier });
-	const left = quests.on(today).filter(({ done }) => !done).length;
-	for (const [index, quest] of finished.entries()) {
-		const last = !left && index === finished.length - 1;
-		const stars = questStars + (last ? allQuestsStars : 0);
-		rewards.push({
-			type: 'quest',
-			title: `Quest done: ${questTypes[quest.type].title}`,
-			description: `+${stars} ${stars === 1 ? 'star' : 'stars'}, ${last ? 'all quests of today are done' : `${left} more today`}`
-		});
-	}
-
-	const starsBefore = achievements.stars;
+	const first = !before.topic.recent.length;
+	const flawless =
+		after.topic.flawlessDays.includes(today) && !before.topic.flawlessDays.includes(today);
+	const fixed = isWeak(before.topic) && !isWeak(after.topic);
+	const finished = quests.advance({
+		...exercise,
+		topic: after.topic,
+		tier,
+		first,
+		flawless,
+		fixed,
+		promoted
+	});
+	const rings = achievements.rings;
+	rewards.push(...questRewards(finished, today));
 	achievements.count({
 		tool,
 		topic: `${tool}:${kind}:${difficulty}`,
+		difficulty,
 		correct: exercise.correct,
 		quick: exercise.quick,
+		speed: exercise.speed,
 		day: today,
 		hour: currentHour(),
 		lastDay,
-		flawless:
-			after.topic.flawlessDays.includes(today) && !before.topic.flawlessDays.includes(today),
-		fixed: isWeak(before.topic) && !isWeak(after.topic),
+		flawless,
+		fixed,
 		rescued:
 			exercise.correct &&
 			before.lastDay !== undefined &&
@@ -268,8 +298,35 @@ export function finishExercise(
 			before.lastDay - today <= rescueDays,
 		goal: reachedGoal,
 		quests: finished.length,
-		board: finished.length > 0 && !left
+		board: finished.length > 0 && quests.left(today) === 0
 	});
+	rewards.push(...achievementRewards(rings));
+	return rewards;
+}
+
+/** Stars of finished quests, without doubling them. */
+const starsOf = (count: number, board: boolean) =>
+	count * questStars + (board ? allQuestsStars : 0);
+
+/** The normal stars follow from the numbers in `Stats`; this adds the second ones, if there are any. */
+function questRewards(finished: readonly Quest[], today: number): Reward[] {
+	const left = quests.left(today);
+	const factor = runs.overclocked(today) ? 2 : 1;
+	achievements.addStars((factor - 1) * starsOf(finished.length, finished.length > 0 && !left));
+	return finished.map((quest, index) => {
+		const last = !left && index === finished.length - 1;
+		const stars = factor * starsOf(1, last);
+		return {
+			type: 'quest',
+			title: `Quest done: ${questTypes[quest.type].title}`,
+			description: `+${stars} ${stars === 1 ? 'star' : 'stars'}, ${last ? 'all quests of today are done' : `${left} more today`}`
+		};
+	});
+}
+
+/** New levels, secrets and ring styles. */
+function achievementRewards(ringsBefore: readonly RingStyle[]): Reward[] {
+	const rewards: Reward[] = [];
 	// Not loaded yet right after opening a tool; then they are found when it is.
 	if (summaries)
 		for (const id of achievements.update(summaries)) {
@@ -284,11 +341,41 @@ export function finishExercise(
 				medal: isSecret(id) ? undefined : medals[level - 1]
 			});
 		}
-	for (const id of unlockedBetween(starsBefore, achievements.stars))
+	for (const id of achievements.rings.filter((id) => !ringsBefore.includes(id)))
 		rewards.push({
 			type: 'ring',
 			title: `New ring style: ${ringStyles[id].name}`,
 			description: 'Choose it on the achievements page'
 		});
+	return rewards;
+}
+
+/** Call this after the last answer of a run. Saves the result and returns what it achieved. */
+export function finishRun(result: RunResult): Reward[] {
+	const { day } = result;
+	const rings = achievements.rings;
+	const wasOverclocked = runs.overclocked(day);
+	const doneBefore = quests.on(day).filter(({ done }) => done).length;
+	const boardBefore = doneBefore > 0 && !quests.left(day);
+	runs.add(result);
+	achievements.addStars(runStars(result));
+	// Also doubles what was done before the run, so that the order doesn't matter.
+	if (!wasOverclocked && runs.overclocked(day))
+		achievements.addStars(starsOf(doneBefore, boardBefore));
+
+	const finished = quests.finishRun(result);
+	const rewards: Reward[] = [
+		{
+			type: 'run',
+			title: isOverclocked(result)
+				? `Overclocked: ${runTypes[result.type].title}`
+				: `${runTypes[result.type].title} finished`,
+			description: `${result.correct} of ${runLength} correct, +${runStars(result)} stars`
+		},
+		...questRewards(finished, day)
+	];
+	achievements.countQuests(finished.length, finished.length > 0 && !quests.left(day));
+	achievements.countRun(result);
+	rewards.push(...achievementRewards(rings));
 	return rewards;
 }

@@ -1,30 +1,49 @@
-/** Three small tasks per day, picked from what the user needs to practice. Pure functions, see `daily.svelte.ts`. */
+/** Small tasks for every day, picked from what the user needs to practice. Pure functions, see `daily.svelte.ts`. */
 import type { ToolSlug } from './catalog';
 import { isWeak, type Tier, type Topic } from './mastery';
+import { isSharp, sharpAnswers, type RunResult } from './runs';
 import { levels, pick, type Difficulty, type Rng } from './trainer/exercise';
 
 /**
- * What a quest is about: one topic (`Trainer.svelte` then only asks for it), one tool, or anything.
- * `target` is how often it takes, for those that count something.
+ * What a quest is about: one topic (`Trainer.svelte` then only asks for it), one tool, a run, or
+ * anything. `target` is how often it takes, for those that count something.
  */
 export const questTypes = {
 	fix: { scope: 'topic', title: 'Get a failing topic back on track' },
 	rescue: { scope: 'topic', title: 'Refresh a topic before it fades' },
 	solidify: { scope: 'topic', title: 'Make a topic solid' },
 	master: { scope: 'topic', title: 'Master a topic' },
+	polish: { scope: 'topic', title: 'Polish a gem', target: 3, unit: 'correct' },
+	amends: { scope: 'any', title: 'Make amends', target: 2, unit: 'failing topics fixed' },
+	promote: { scope: 'any', title: 'Level up', target: 2, unit: 'topics raised to a better tier' },
 	flawless: { scope: 'topic', title: 'Finish a flawless set' },
 	try: { scope: 'topic', title: 'Try something new', target: 3, unit: 'correct' },
 	stepUp: { scope: 'topic', title: 'Step up the difficulty', target: 5, unit: 'correct' },
 	focus: { scope: 'tool', title: 'Focus on one tool', target: 20, unit: 'exercises' },
 	dust: { scope: 'tool', title: 'Dust off an old tool', target: 10, unit: 'correct' },
-	quick: { scope: 'tool', title: 'Beat the clock', target: 15, unit: 'within the target time' },
+	climb: { scope: 'tool', title: 'Climb the ladder', target: 3, unit: 'difficulties correct' },
+	sweep: { scope: 'tool', title: 'Clean sweep', target: 3, unit: 'kinds of exercises correct' },
+	toolRow: { scope: 'tool', title: 'Find your rhythm', target: 8, unit: 'correct in a row' },
+	explore: { scope: 'any', title: 'Break new ground', target: 4, unit: 'new topics tried' },
 	variety: { scope: 'any', title: 'Mix it up', target: 5, unit: 'different tools' },
 	row: { scope: 'any', title: 'No mistakes', target: 15, unit: 'correct in a row' },
 	volume: { scope: 'any', title: 'Keep going', target: 40, unit: 'exercises' },
-	hard: { scope: 'any', title: 'The hard way', target: 12, unit: 'hard ones correct' }
+	correct: { scope: 'any', title: 'Get it right', target: 30, unit: 'correct' },
+	medium: { scope: 'any', title: 'Middle ground', target: 15, unit: 'medium ones correct' },
+	hard: { scope: 'any', title: 'The hard way', target: 12, unit: 'hard ones correct' },
+	hardRow: { scope: 'any', title: 'Tightrope', target: 5, unit: 'hard ones correct in a row' },
+	sets: { scope: 'any', title: 'Clean up', target: 4, unit: 'flawless sets' },
+	quick: { scope: 'tool', title: 'Beat the clock', target: 15, unit: 'within the target time' },
+	run: { scope: 'run', title: 'Finish a run', target: 1, unit: 'Any run of today' },
+	sharpRun: {
+		scope: 'run',
+		title: `Get ${sharpAnswers} right in a run`,
+		target: 1,
+		unit: 'Any run of today'
+	}
 } as const satisfies Record<
 	string,
-	{ scope: 'topic' | 'tool' | 'any'; title: string; target?: number; unit?: string }
+	{ scope: 'topic' | 'tool' | 'any' | 'run'; title: string; target?: number; unit?: string }
 >;
 export type QuestType = keyof typeof questTypes;
 
@@ -44,8 +63,8 @@ export interface Quest {
 	topic?: QuestTopic;
 	/** Towards the target. */
 	count: number;
-	/** Tools used so far, for `variety`. */
-	tools?: readonly string[];
+	/** Different tools, topics or difficulties so far, for those that count them. */
+	seen?: readonly string[];
 	done: boolean;
 }
 
@@ -71,6 +90,8 @@ export interface TopicSummary {
 	flawlessDays: number;
 	/** Correct answers that are missing to be solid. */
 	missing: number;
+	/** Target time in milliseconds. */
+	target: number;
 	/** The last day before it drops a tier without practice. Missing if it has none to lose. */
 	lastDay?: number;
 }
@@ -84,13 +105,38 @@ export interface QuestTool {
 	lastUsed?: number;
 }
 
-/** One quest of each group per day: what is urgent, a step ahead, and a challenge. */
+/** Two quests of each group per day: what is urgent, a step ahead, and a challenge. */
 const groups: readonly (readonly QuestType[])[] = [
-	['fix', 'rescue', 'solidify', 'master'],
-	['flawless', 'try', 'stepUp', 'focus', 'dust'],
-	['variety', 'row', 'volume', 'hard', 'quick']
+	['fix', 'rescue', 'solidify', 'master', 'polish', 'amends', 'promote'],
+	['flawless', 'try', 'stepUp', 'focus', 'dust', 'climb', 'sweep', 'toolRow', 'explore'],
+	[
+		'variety',
+		'row',
+		'volume',
+		'correct',
+		'medium',
+		'hard',
+		'hardRow',
+		'sets',
+		'quick',
+		'run',
+		'sharpRun'
+	]
 ];
-export const questsPerDay = groups.length;
+export const questsPerDay = 2 * groups.length;
+
+/** Too much alike for the same day. */
+const alike: readonly (readonly QuestType[])[] = [
+	['fix', 'amends'],
+	['try', 'explore'],
+	['row', 'toolRow', 'hardRow'],
+	['volume', 'correct'],
+	['hard', 'hardRow'],
+	['flawless', 'sets'],
+	['run', 'sharpRun']
+];
+const areAlike = (a: QuestType, b: QuestType) =>
+	alike.some((types) => types.includes(a) && types.includes(b));
 
 /** Topics that fade within this many days are worth rescuing. */
 export const rescueDays = 3;
@@ -114,6 +160,15 @@ function candidatesFor(
 	const toolsWhere = (matches: (tool: QuestTool) => boolean) =>
 		tools.filter(matches).map(({ tool }) => ({ tool }));
 	const isGood = (tier: Tier) => tier === 'solid' || tier === 'mastered';
+	const { target = 1 } = questTarget(type) ?? {};
+	const anythingIf = (possible: boolean): readonly Candidate[] => (possible ? [{}] : []);
+	/** Only for those who got that far in some topic. */
+	const reached = (difficulty: Difficulty, easier: Difficulty) =>
+		topics.some(
+			(topic) =>
+				(topic.difficulty === difficulty && topic.tier !== 'new') ||
+				(topic.difficulty === easier && isGood(topic.tier))
+		);
 
 	switch (type) {
 		case 'fix':
@@ -165,19 +220,44 @@ function candidatesFor(
 			return toolsWhere(({ lastUsed }) => lastUsed !== undefined && today - lastUsed >= dustyAfter);
 		case 'quick':
 			return toolsWhere(({ timed }) => timed);
+		case 'polish':
+			return some(({ tier, practicedToday }) => tier === 'mastered' && !practicedToday);
+		case 'amends':
+			return anythingIf(topics.filter(({ weak }) => weak).length >= target);
+		case 'promote':
+			return anythingIf(
+				topics.filter(
+					({ tier, weak, missing, flawlessDays, flawlessToday }) =>
+						(tier === 'progress' && !weak && missing <= solidifyAnswers) ||
+						(tier === 'solid' && flawlessDays === 2 && !flawlessToday)
+				).length >= target
+			);
+		case 'climb':
+			return toolsWhere(({ topics }) =>
+				topics.some(({ difficulty, tier }) => difficulty === 'medium' && tier !== 'new')
+			);
+		case 'sweep':
+			return toolsWhere(({ topics }) => new Set(topics.map(({ kind }) => kind)).size >= target);
+		case 'toolRow':
+			return toolsWhere(({ topics }) => topics.some(({ tier }) => isGood(tier)));
+		case 'explore':
+			return anythingIf(topics.filter(({ tried }) => !tried).length >= target);
 		case 'variety':
-			return tools.length >= questTypes.variety.target ? [{}] : [];
+			return anythingIf(tools.length >= target);
+		case 'medium':
+			return anythingIf(reached('medium', 'easy'));
 		case 'hard':
-			// Only for those who got that far in some topic.
-			return topics.some(
-				({ difficulty, tier }) =>
-					(difficulty === 'hard' && tier !== 'new') || (difficulty === 'medium' && isGood(tier))
-			)
-				? [{}]
-				: [];
+		case 'hardRow':
+			return anythingIf(reached('hard', 'medium'));
+		case 'sharpRun':
+			// Not before most answers have a chance to be right.
+			return anythingIf(topics.filter(({ tier }) => isGood(tier)).length * 2 >= topics.length);
 		case 'row':
 		case 'volume':
-			return tools.length ? [{}] : [];
+		case 'correct':
+		case 'sets':
+		case 'run':
+			return anythingIf(topics.length > 0);
 	}
 }
 
@@ -189,9 +269,11 @@ export function pickQuests(
 	today: number,
 	/** Types of the last time, to have some variety. */
 	previous: readonly QuestType[] = [],
-	rng: Rng = Math.random
+	rng: Rng = Math.random,
+	/** Those that were already picked for today. */
+	kept: readonly Quest[] = []
 ): Quest[] {
-	const quests: Quest[] = [];
+	const quests = [...kept];
 	const add = (types: readonly QuestType[]) => {
 		const options = types
 			.filter((type) => !quests.some((quest) => quest.type === type))
@@ -206,15 +288,32 @@ export function pickQuests(
 				return { type, candidates: otherTools.length ? otherTools : unused };
 			})
 			.filter(({ candidates }) => candidates.length);
-		const fresh = options.filter(({ type }) => !previous.includes(type));
 		if (!options.length) return;
-		const { type, candidates } = pick(rng, fresh.length ? fresh : options);
+		const different = options.filter(
+			({ type }) => !quests.some((quest) => areAlike(quest.type, type))
+		);
+		const fresh = different.filter(({ type }) => !previous.includes(type));
+		const { type, candidates } = pick(
+			rng,
+			[fresh, different, options].find((types) => types.length)!
+		);
 		quests.push({ type, ...pick(rng, candidates), count: 0, done: false });
 	};
-	for (const group of groups) add(group);
+	for (const group of groups)
+		while (
+			quests.length < questsPerDay &&
+			quests.filter(({ type }) => group.includes(type)).length < questsPerDay / groups.length
+		) {
+			const before = quests.length;
+			add(group);
+			if (quests.length === before) break;
+		}
 	// Nothing is urgent for new users, for example.
-	for (const group of [groups[1], groups[2], groups[0]])
-		if (quests.length < questsPerDay) add(group);
+	while (quests.length < questsPerDay) {
+		const before = quests.length;
+		add(groups.flat());
+		if (quests.length === before) break;
+	}
 	return quests;
 }
 
@@ -229,6 +328,20 @@ export interface ExerciseEvent {
 	/** After the exercise. */
 	topic: Topic;
 	tier: Tier;
+	/** The topic was never tried before. */
+	first: boolean;
+	/** Completed a flawless set. */
+	flawless: boolean;
+	/** The topic isn't failing anymore. */
+	fixed: boolean;
+	/** The topic became solid or mastered. */
+	promoted: boolean;
+}
+
+/** The quest after a run. */
+export function advanceRunQuest(quest: Quest, result: RunResult): Quest {
+	const matches = quest.type === 'run' || (quest.type === 'sharpRun' && isSharp(result));
+	return matches && !quest.done ? { ...quest, count: 1, done: true } : quest;
 }
 
 /** The quest after an exercise. Finished ones don't change anymore. */
@@ -250,6 +363,12 @@ export function advanceQuest(quest: Quest, event: ExerciseEvent, today: number):
 		done: count >= questTarget(quest.type)!.target
 	});
 	const countIf = (matches: boolean) => (matches ? counted(quest.count + 1) : quest);
+	const collect = (matches: boolean, entry: string) => {
+		if (!matches) return quest;
+		const seen = [...new Set([...(quest.seen ?? []), entry])];
+		return counted(seen.length, { seen });
+	};
+	const about = `${event.tool}:${event.kind}:${event.difficulty}`;
 
 	switch (quest.type) {
 		case 'fix':
@@ -268,16 +387,36 @@ export function advanceQuest(quest: Quest, event: ExerciseEvent, today: number):
 		case 'try':
 		case 'stepUp':
 		case 'dust':
+		case 'polish':
+		case 'correct':
 			return countIf(correct);
+		case 'medium':
+			return countIf(correct && event.difficulty === 'medium');
 		case 'hard':
 			return countIf(correct && event.difficulty === 'hard');
 		case 'quick':
 			return countIf(event.quick);
 		case 'row':
+		case 'toolRow':
 			return counted(correct ? quest.count + 1 : 0);
-		case 'variety': {
-			const tools = [...new Set([...(quest.tools ?? []), event.tool])];
-			return counted(tools.length, { tools });
-		}
+		case 'hardRow':
+			return event.difficulty === 'hard' ? counted(correct ? quest.count + 1 : 0) : quest;
+		case 'amends':
+			return collect(event.fixed, about);
+		case 'promote':
+			return collect(event.promoted, about);
+		case 'explore':
+			return collect(event.first, about);
+		case 'sets':
+			return collect(event.flawless, about);
+		case 'climb':
+			return collect(correct, event.difficulty);
+		case 'sweep':
+			return collect(correct, event.kind);
+		case 'variety':
+			return collect(true, event.tool);
+		case 'run':
+		case 'sharpRun':
+			return quest;
 	}
 }

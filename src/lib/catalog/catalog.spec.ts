@@ -27,3 +27,7 @@ describe('catalog', () => {
 		expect(findCourse('nope')).toBeUndefined();
 	});
 });
+
+it('leaves the addresses of other pages alone', () => {
+	for (const { slug } of courses) expect(['achievements', 'run']).not.toContain(slug);
+});

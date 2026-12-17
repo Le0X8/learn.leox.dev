@@ -1,3 +1,16 @@
+import RazorIcon from '@lucide/svelte/icons/pocket-knife';
+import FlagIcon from '@lucide/svelte/icons/flag';
+import WashingMachineIcon from '@lucide/svelte/icons/washing-machine';
+import SpoolIcon from '@lucide/svelte/icons/spool';
+import ScaleIcon from '@lucide/svelte/icons/scale';
+import CheckCheckIcon from '@lucide/svelte/icons/check-check';
+import CompassIcon from '@lucide/svelte/icons/compass';
+import MusicIcon from '@lucide/svelte/icons/music';
+import BrushCleaningIcon from '@lucide/svelte/icons/brush-cleaning';
+import MountainSnowIcon from '@lucide/svelte/icons/mountain-snow';
+import ChevronsUpIcon from '@lucide/svelte/icons/chevrons-up';
+import HeartHandshakeIcon from '@lucide/svelte/icons/heart-handshake';
+import BrushIcon from '@lucide/svelte/icons/brush';
 import AlarmClockIcon from '@lucide/svelte/icons/alarm-clock';
 import CrosshairIcon from '@lucide/svelte/icons/crosshair';
 import DumbbellIcon from '@lucide/svelte/icons/dumbbell';
@@ -27,5 +40,18 @@ export const questIcons = {
 	variety: ShuffleIcon,
 	row: CrosshairIcon,
 	volume: DumbbellIcon,
-	hard: MountainIcon
+	hard: MountainIcon,
+	polish: BrushIcon,
+	amends: HeartHandshakeIcon,
+	promote: ChevronsUpIcon,
+	climb: MountainSnowIcon,
+	sweep: BrushCleaningIcon,
+	toolRow: MusicIcon,
+	explore: CompassIcon,
+	correct: CheckCheckIcon,
+	medium: ScaleIcon,
+	hardRow: SpoolIcon,
+	sets: WashingMachineIcon,
+	run: FlagIcon,
+	sharpRun: RazorIcon
 };

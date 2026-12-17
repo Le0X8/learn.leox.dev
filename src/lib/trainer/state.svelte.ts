@@ -134,10 +134,11 @@ export class TrainerState<Kind extends string, Visual> {
 	}
 
 	nextExercise(
-		/** Only ask this kind, for a quest. */
-		only?: Kind
+		/** Only ask this kind, for a quest or a run. */
+		only?: Kind,
+		difficulty = this.settings.difficulty
 	): Exercise<Kind, Visual> {
-		const { kinds, difficulty } = this.settings;
+		const { kinds } = this.settings;
 		const today = currentDay();
 		const kind =
 			only ??
@@ -225,6 +226,7 @@ export class TrainerState<Kind extends string, Visual> {
 				practicedToday: topic.review?.day === currentDay(),
 				flawlessToday: topic.flawlessDays.includes(currentDay()),
 				flawlessDays: topic.flawlessDays.length,
+				target: targetTime(this.definition, { kind, difficulty }),
 				missing: roundsForSolid * set.questions - roundsDone(topic, set),
 				lastDay
 			})),

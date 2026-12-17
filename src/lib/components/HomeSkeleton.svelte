@@ -28,10 +28,14 @@
 					{#each { length: 3 }, index (index)}<Skeleton class="h-5 w-4/5" />{/each}
 				</div>
 			</div>
-			<div class="h-43">
+			<div>
+				<Skeleton class="h-8 w-full" />
+				<Skeleton class="mt-3 h-10 w-full" />
+			</div>
+			<div class="md:col-span-2">
 				<Skeleton class="h-6 w-32" />
-				<div class="mt-3 space-y-2">
-					{#each { length: 3 }, index (index)}<Skeleton class="h-10 w-full" />{/each}
+				<div class="mt-3 grid gap-x-12 gap-y-2 sm:grid-cols-2">
+					{#each { length: 6 }, index (index)}<Skeleton class="h-10 w-full" />{/each}
 				</div>
 			</div>
 		</Card.Content>

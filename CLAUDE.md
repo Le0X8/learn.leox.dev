@@ -33,7 +33,7 @@ a base path.
 - `src/lib/tools/<slug>/`: everything belonging to one tool. Logic in plain `.ts` with unit tests.
 - `src/lib/trainer/`: shared base of all exercise tools. `exercise.ts` has the types (`TrainerDefinition`,
   `Exercise`, `Field`, `AnswerFormat`), `formats.ts` common answer formats, `state.svelte.ts` the saved settings and
-  progress (`TrainerState`), `Trainer.svelte` the whole page. A tool only supplies generators and, if needed,
+  progress (`TrainerState`), `Trainer.svelte` what tools render, `TrainerPage.svelte` the whole page. A tool only supplies generators and, if needed,
   snippets (`visual` for figure/hint/solution, `customField` for own inputs such as the DNS diagram).
 - `src/lib/persisted.svelte.ts`: `Persisted`, reactive localStorage value. Use it for all saved state,
   with keys like `<tool-slug>:settings`. Progress belongs to the tool, not to the course it was opened from.
@@ -70,27 +70,38 @@ a base path.
     minimum changes again, keep the old one for past days (`minimumOn`). Quest targets and levels are based on the same 60. Free days and
     exam days never break the streak. Every 7 learning days in a row earn a freeze, which saves one missed day. Past days are
     settled when the site is opened, so changing the learning days later doesn't change them.
-  - `src/lib/quests.ts` (pure): three quests per day from 14 types, one of each group: what is urgent, a step ahead, a
-    challenge. They are picked once, stay the same all day, and avoid the types of the last time. Quests about a tool link to
-    `?quest=<number>`; if it is about a topic, `Trainer.svelte` only asks for that one until it is done. Quests also count when
-    they are fulfilled without the link. New types only need an entry in `questTypes`, a group, candidates, a rule in
-    `advanceQuest` and an icon.
-  - `src/lib/achievements.ts` (pure) and `achievements.svelte.ts` (saved): 17 achievements with five levels (bronze to diamond)
-    and five secret ones, shown on `/achievements`. The user wants them to be worth grinding for, so the last levels take
+  - `src/lib/quests.ts` (pure): six quests per day from 27 types, two of each group: what is urgent, a step ahead, a
+    challenge. They are picked once, stay the same all day, and avoid the types of the last time and similar ones (`alike`).
+    Quests about a tool link to `?quest=<number>`; if it is about a topic, the trainer only asks for that one until it is done.
+    Quests also count when they are fulfilled without the link. New types only need an entry in `questTypes`, a group,
+    candidates, a rule in `advanceQuest` and an icon.
+  - Runs (`/run`): 30 questions from all tools of today's courses in one go, 90% about topics that aren't mastered. Usually one
+    daily run; during the two weeks before an exam three that get harder: cold boot, load test, stress test (the names are
+    Claude's choice). `runs.ts` (pure): types, choice of questions, stars, what counts as an interruption. `runs.svelte.ts`: saved
+    results, never reset. `run-session.svelte.ts`: the run in progress, deliberately not saved.
+    - It ends after more than 60 seconds on other tabs, or 5 minutes without input (more for long exercises).
+    - Tools don't know about runs: `Trainer.svelte` shows only one question if there is a run context (`run-context.ts`,
+      `RunExercise.svelte`), else the whole page (`TrainerPage.svelte`). So every exercise tool works in runs automatically.
+    - Everything right within the target time is "overclocked": the quests of the whole day earn double stars, the daily ring
+      glows, and there are fireworks.
+  - `src/lib/achievements.ts` (pure) and `achievements.svelte.ts` (saved): 21 achievements with five levels (bronze to diamond)
+    and 15 secret ones, shown on `/achievements`. The user wants them to be worth grinding for, so the last levels take
     months. Reached levels are saved and never lost, even if topics fade. Most numbers come from the progress of the tools;
     the rest is counted in `Stats`. Runs of correct answers count across all tools, so never use the `streak` of a tool for them.
     A topic counts once a day for flawless sets and comebacks. Records also show the current run (`now`).
-  - Stars: 1 per quest, 2 more for all three, 5 to 80 per level, 25 per secret. They are never spent. They unlock styles of the
-    daily ring (`ringStyles`, colors in `components/ring-colors.ts`), the only place with colors other than the theme's.
-  - `src/lib/daily.svelte.ts`: today's courses, goal and quests, and `finishExercise`, which returns what an exercise earned
-    (tier, goal, streak, quest, achievement). `celebrate.ts` shows that as one animated toast. A tool without `Trainer` has to call both.
+    The user doesn't want to know the secret ones: never name or hint at them in messages, commit messages or this file.
+  - Stars: 1 per quest, 3 more for all six, 3 to 30 per run, 10 to 200 per level, 50 per secret. They are never spent. Stars
+    and runs unlock styles of the daily ring (`ringStyles`, colors in `components/ring-colors.ts`), the only place with colors
+    other than the theme's. When prices go up, styles that are already unlocked have to stay unlocked (`keptRings`).
+  - `src/lib/daily.svelte.ts`: today's courses, goal and quests, and `finishExercise` and `finishRun`, which return what
+    was earned (tier, goal, streak, quest, achievement). `celebrate.ts` shows that as one animated toast. A tool without `Trainer` has to call both.
   - Shown in `DailyCard.svelte` (home page) and `DailyStatus.svelte` (tool pages, which load the goal after the page).
 - `src/lib/recents.svelte.ts`: recently used tools, shown as a card slider (`RecentTools.svelte`) on the home page. Tools with scores
   register `loadProgress` in `tools.ts`, a module exporting `summarize()`, so their card and their entry on the course page (`ToolStats.svelte`) show metrics.
   `DailyChart` overlays the median time line on the attempt columns at the user's request; the line has its own
   scale, so its values must stay readable in the legend. "Needs practice" on cards is neutral, not red.
-  A tool only counts as used once an exercise is finished (right or wrong), not when it is opened: `Trainer.svelte` calls
-  `recordVisit`, and a tool without `Trainer` has to do it itself.
+  A tool only counts as used once an exercise is finished (right or wrong), not when it is opened: `TrainerPage.svelte` calls
+  `recordVisit` (runs don't), and a tool without `Trainer` has to do it itself.
 - `src/lib/time-tracking.svelte.ts`: per-tool "Track time" switch, rendered by the tool page for every tool and
   passed to it as `trackTime`. Tools measure with `Stopwatch` (pauses while the tab is hidden), show
   `ElapsedTime`, and only record times of correct first attempts. Correct answers over the tool's target time
@@ -115,7 +126,7 @@ a base path.
   - To test real signatures, don't rely on `s3rver`: it accepts every version 4 signature.
 - `src/lib/favorites.svelte.ts`: bookmarked courses, shown in the top bar without icons (too much teal otherwise). The user
   replaced the star with a bookmark; the storage key is still `favorite-courses`, so that nothing is lost.
-- Routes: `/` (courses), `/achievements` (so no course can have that slug), `/[course]` (groups and tools), `/[course]/[tool]`. Groups are not in the URL, so
+- Routes: `/` (courses), `/achievements` and `/run` (so no course can have these slugs), `/[course]` (groups and tools), `/[course]/[tool]`. Groups are not in the URL, so
   regrouping never breaks links.
 
 ## Adding things
