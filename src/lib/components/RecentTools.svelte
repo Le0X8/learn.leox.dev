@@ -36,7 +36,8 @@
 	setApi={watch}
 	class="**:data-[slot=carousel-content]:-mx-1 **:data-[slot=carousel-content]:p-1"
 >
-	<div class="mb-3 flex items-center justify-between gap-4">
+	<!-- As tall as the buttons, which only show up if there is something to scroll. -->
+	<div class="mb-3 flex min-h-9 items-center justify-between gap-4">
 		<h2 id="recent" class="text-2xl font-semibold tracking-tight">Recently used</h2>
 		{#if canScroll.back || canScroll.forward}
 			<div class="flex gap-2">

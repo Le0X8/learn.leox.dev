@@ -17,6 +17,7 @@
 	import { favorites } from '#lib/favorites.svelte.js';
 	import { currentDay, formatLongDay, intensiveDays, parseDay } from '#lib/planner.js';
 	import { saved } from '#lib/persisted.svelte.js';
+	import { rememberHeight } from '#lib/reserved-height.js';
 	import { schedule } from '#lib/schedule.svelte.js';
 
 	let { course }: { course: Course } = $props();
@@ -39,7 +40,12 @@
 	});
 </script>
 
-<Card.Root role="region" aria-label="Schedule">
+<Card.Root
+	role="region"
+	aria-label="Schedule"
+	class={saved.ready ? undefined : 'h-(--schedule-height)'}
+	{@attach saved.ready && rememberHeight('schedule')}
+>
 	<Card.Content class="grid gap-x-10 gap-y-6 sm:min-h-24 md:grid-cols-2">
 		{#if !saved.ready}
 			{#each { length: 2 }, index (index)}

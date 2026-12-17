@@ -23,6 +23,7 @@
 	import { questTool } from '#lib/quests.js';
 	import { median, totalAttempts } from '#lib/practice.js';
 	import { recordVisit } from '#lib/recents.svelte.js';
+	import { rememberHeight } from '#lib/reserved-height.js';
 	import { formatDuration } from '#lib/stopwatch.js';
 	import { celebrate } from '#lib/components/celebrate.js';
 	import QuestBanner from '#lib/components/QuestBanner.svelte';
@@ -137,17 +138,19 @@
 			/>
 		{/if}
 		{#key exercise}
-			<ExerciseCard
-				{exercise}
-				target={targetTime(definition, exercise)}
-				{hintLabel}
-				{visual}
-				{customField}
-				trackTime={timed}
-				medianTime={median(progress.times[exercise.difficulty][exercise.kind])}
-				onresult={recordResult}
-				onnext={showNext}
-			/>
+			<div {@attach rememberHeight('exercise')}>
+				<ExerciseCard
+					{exercise}
+					target={targetTime(definition, exercise)}
+					{hintLabel}
+					{visual}
+					{customField}
+					trackTime={timed}
+					medianTime={median(progress.times[exercise.difficulty][exercise.kind])}
+					onresult={recordResult}
+					onnext={showNext}
+				/>
+			</div>
 		{/key}
 
 		{#if reference}
@@ -164,8 +167,10 @@
 		{/if}
 	</div>
 
-	<aside aria-label="Settings and progress" class="space-y-8">
-		<PracticeMetrics {summary} showTime={trackTime} />
+	<aside aria-label="Settings and progress" class="space-y-8" {@attach rememberHeight('sidebar')}>
+		<div {@attach rememberHeight('metrics')}>
+			<PracticeMetrics {summary} showTime={trackTime} />
+		</div>
 
 		<Field.Set class="gap-3">
 			<Field.Legend>Difficulty</Field.Legend>

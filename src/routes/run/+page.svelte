@@ -18,6 +18,7 @@
 	import { saved } from '#lib/persisted.svelte.js';
 	import { currentDay } from '#lib/planner.js';
 	import { RunSession } from '#lib/run-session.svelte.js';
+	import { rememberHeight } from '#lib/reserved-height.js';
 	import { awayLimit, planRun, runLength, runsOn, runTypes, type RunType } from '#lib/runs.js';
 	import { runs } from '#lib/runs.svelte.js';
 	import { formatDuration } from '#lib/stopwatch.js';
@@ -181,9 +182,11 @@
 			{/if}
 
 			{#if !saved.ready}
-				<Skeleton class="h-32 w-full rounded-xl" />
+				<Skeleton
+					class="h-[var(--runs-height,8.25rem)] w-full rounded-xl sm:h-[var(--runs-height,6rem)]"
+				/>
 			{:else if !shown.length}
-				<Card.Root>
+				<Card.Root {@attach rememberHeight('runs')}>
 					<Card.Content>
 						<p>
 							Runs ask about the courses of the day.
@@ -195,44 +198,46 @@
 					</Card.Content>
 				</Card.Root>
 			{:else}
-				{#each types as type (type)}
-					{@const { title, german, description } = runTypes[type]}
-					{@const result = runs.result(today, type)}
-					{@const Icon = runIcons[type]}
-					<Card.Root role="group" aria-label={title}>
-						<Card.Content class="flex flex-row flex-wrap items-center gap-x-5 gap-y-4">
-							<span
-								class={[
-									'grid size-12 shrink-0 place-items-center rounded-full',
-									result || type === next
-										? 'bg-primary text-primary-foreground'
-										: 'bg-muted text-muted-foreground'
-								]}
-							>
-								<Icon class="size-6" aria-hidden="true" />
-							</span>
-							<div class="min-w-48 flex-1">
-								<h2 class="text-lg font-medium">
-									{title}
-									{#if type !== 'daily'}<GermanTerm term={german} />{/if}
-								</h2>
-								<p class="text-muted-foreground">{description}</p>
-							</div>
-							{#if result}
-								<p class="font-medium tabular-nums">
-									{result.correct} of {runLength} correct in {formatDuration(result.time)}
-								</p>
-							{:else if type === next}
-								<Button disabled={loading} onclick={() => start(type)}>
-									{#if loading}<LoaderCircleIcon class="animate-spin" />{/if}
-									Start
-								</Button>
-							{:else}
-								<p class="text-muted-foreground">Comes after the one before</p>
-							{/if}
-						</Card.Content>
-					</Card.Root>
-				{/each}
+				<div class="space-y-4" {@attach rememberHeight('runs')}>
+					{#each types as type (type)}
+						{@const { title, german, description } = runTypes[type]}
+						{@const result = runs.result(today, type)}
+						{@const Icon = runIcons[type]}
+						<Card.Root role="group" aria-label={title}>
+							<Card.Content class="flex flex-row flex-wrap items-center gap-x-5 gap-y-4">
+								<span
+									class={[
+										'grid size-12 shrink-0 place-items-center rounded-full',
+										result || type === next
+											? 'bg-primary text-primary-foreground'
+											: 'bg-muted text-muted-foreground'
+									]}
+								>
+									<Icon class="size-6" aria-hidden="true" />
+								</span>
+								<div class="min-w-48 flex-1">
+									<h2 class="text-lg font-medium">
+										{title}
+										{#if type !== 'daily'}<GermanTerm term={german} />{/if}
+									</h2>
+									<p class="text-muted-foreground">{description}</p>
+								</div>
+								{#if result}
+									<p class="font-medium tabular-nums">
+										{result.correct} of {runLength} correct in {formatDuration(result.time)}
+									</p>
+								{:else if type === next}
+									<Button disabled={loading} onclick={() => start(type)}>
+										{#if loading}<LoaderCircleIcon class="animate-spin" />{/if}
+										Start
+									</Button>
+								{:else}
+									<p class="text-muted-foreground">Comes after the one before</p>
+								{/if}
+							</Card.Content>
+						</Card.Root>
+					{/each}
+				</div>
 				{#if loadingFailed}
 					<p role="alert" class="text-destructive">
 						The questions could not be loaded. Check your connection and try again.

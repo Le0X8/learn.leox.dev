@@ -14,10 +14,12 @@
 	import RunButton from '#lib/components/RunButton.svelte';
 	import TodayCourse from '#lib/components/TodayCourse.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
 	import type { CourseSummaries } from '#lib/course-progress.js';
 	import { dailyGoal, quests, todaysCourses } from '#lib/daily.svelte.js';
 	import { habit } from '#lib/habit.svelte.js';
 	import { currentDay, formatDay, formatLongDay, planDays, weekday } from '#lib/planner.js';
+	import { rememberHeight } from '#lib/reserved-height.js';
 	import { runsOn } from '#lib/runs.js';
 	import { schedule } from '#lib/schedule.svelte.js';
 
@@ -80,10 +82,11 @@
 
 {#if shown.length}
 	<section aria-labelledby="today">
-		<div class="mb-4 flex items-center justify-between gap-x-4">
-			<div class="flex flex-wrap items-baseline gap-x-3">
+		<!-- On phones, the date has a line of its own below the buttons. -->
+		<div class="mb-4 flex flex-wrap items-center justify-between gap-x-4">
+			<div class="gap-x-3 max-sm:contents sm:flex sm:items-baseline">
 				<h2 id="today" class="text-2xl font-semibold tracking-tight">Today</h2>
-				<p class="text-muted-foreground">{formatLongDay(today)}</p>
+				<p class="text-muted-foreground max-sm:order-last max-sm:w-full">{formatLongDay(today)}</p>
 			</div>
 			<div class="flex shrink-0 items-center gap-2">
 				<RunButton {today} types={runsOn(plan)} />
@@ -91,15 +94,17 @@
 			</div>
 		</div>
 
-		<div class="space-y-4">
+		<Card.Root class="ring-2 ring-primary ring-inset">
 			<DailyCard {today} goal={dailyGoal(shown, today)} {hasSchedule} />
 			{#each shown as { course, progress } (course.slug)}
+				<hr class="mx-(--card-spacing)" />
 				<TodayCourse {course} {progress} reason={reason(course.slug)} />
 			{/each}
-		</div>
+		</Card.Root>
 
 		{#if hasSchedule}
 			<div
+				{@attach rememberHeight('days')}
 				class="mt-4 grid grid-cols-[repeat(7,minmax(0,1fr))_auto] gap-1 text-center text-sm sm:gap-2"
 			>
 				{#each days.slice(0, 7) as { day } (day)}
@@ -176,7 +181,7 @@
 				</ol>
 			</div>
 		{:else}
-			<p class="mt-4 text-sm text-muted-foreground">
+			<p class="mt-4 text-sm text-muted-foreground" {@attach rememberHeight('days')}>
 				Open a course to choose its learning days and exam date.
 			</p>
 		{/if}

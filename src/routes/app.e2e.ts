@@ -581,6 +581,50 @@ test('pages are prerendered and keep their layout while loading', async ({ page,
 	expect(problems).toEqual([]);
 });
 
+test('skeletons have the size of what they stand for', async ({ page }) => {
+	await page.addInitScript(() => {
+		const exam = new Date(Date.now() + 8 * 864e5).toLocaleDateString('sv');
+		localStorage.setItem('zzl:favorite-courses', '["rvs"]');
+		localStorage.setItem(
+			'zzl:schedule',
+			JSON.stringify({ learningDays: { rvs: [0, 2, 4] }, exams: { rvs: exam } })
+		);
+	});
+	/** Where the parts of the page are that exist with and without scripts. */
+	const positions = () =>
+		page.evaluate(() =>
+			[
+				...document.querySelectorAll(
+					'main h2[id], main dt, main hr, footer, [aria-label="Bookmarked courses"] a'
+				)
+			]
+				.filter((element) => element.getClientRects().length)
+				.map((element) => {
+					const { x, y } = element.getBoundingClientRect();
+					return { name: element.textContent.trim(), x: Math.round(x), y: Math.round(y + scrollY) };
+				})
+		);
+	const scripts = /\/_app\/.*\.js/;
+
+	for (const width of [375, 1280]) {
+		await page.setViewportSize({ width, height: 900 });
+		for (const path of ['/', '/rvs', '/achievements', '/run']) {
+			// The first visit remembers the heights.
+			await page.goto(path);
+			await expect(page.locator('main [data-slot=skeleton]')).toHaveCount(0);
+			const loaded = await positions();
+			await page.route(scripts, (route) => route.abort());
+			await page.reload();
+			await expect(page.locator('main [data-slot=skeleton]').first()).toBeAttached();
+			const skeleton = await positions();
+			await page.unroute(scripts);
+
+			expect(skeleton.length).toBeGreaterThan(0);
+			for (const part of skeleton) expect(loaded, `${path} at ${width}px`).toContainEqual(part);
+		}
+	}
+});
+
 test('tall exercises start at the question on phones', async ({ page }) => {
 	await page.setViewportSize({ width: 375, height: 500 });
 	await page.goto('/rvs/distance-vector');

@@ -1,6 +1,9 @@
 <script lang="ts">
 	import './layout.css';
 	import { onMount } from 'svelte';
+	import cascadiaCode from '@fontsource-variable/cascadia-code/files/cascadia-code-latin-wght-normal.woff2?url';
+	import crimsonPro from '@fontsource-variable/crimson-pro/files/crimson-pro-latin-wght-normal.woff2?url';
+	import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 	import HouseIcon from '@lucide/svelte/icons/house';
 	import TrophyIcon from '@lucide/svelte/icons/trophy';
 	import { ModeWatcher } from 'mode-watcher';
@@ -8,6 +11,7 @@
 	import { page } from '$app/state';
 	import { achievements } from '#lib/achievements.svelte.js';
 	import favicon from '#lib/assets/favicon.svg';
+	import { courses } from '#lib/catalog/index.js';
 	import DataControls from '#lib/components/DataControls.svelte';
 	import ModeMenu from '#lib/components/ModeMenu.svelte';
 	import * as Breadcrumb from '#lib/components/ui/breadcrumb/index.js';
@@ -38,6 +42,10 @@
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
+	<!-- Otherwise, they are only found in the CSS, and text moves when they replace the fallback. -->
+	{#each [inter, crimsonPro, cascadiaCode] as font (font)}
+		<link rel="preload" href={font} as="font" type="font/woff2" crossorigin="anonymous" />
+	{/each}
 </svelte:head>
 
 {#snippet home()}
@@ -100,16 +108,26 @@
 		</Breadcrumb.Root>
 
 		<div class="flex shrink-0 items-center gap-1">
-			{#if favorites.courses.length}
+			{#if !saved.ready || favorites.courses.length}
+				<!-- Until the bookmarks are loaded, app.html decides which links are visible. -->
 				<nav
 					aria-label="Bookmarked courses"
-					class={['items-center gap-1 sm:flex', tool ? 'hidden' : 'flex']}
+					class={[
+						'items-center gap-1',
+						saved.ready
+							? ['sm:flex', tool ? 'hidden' : 'flex']
+							: [
+									'hidden sm:in-[.has-favorite-courses]:flex',
+									!tool && 'in-[.has-favorite-courses]:flex'
+								]
+					]}
 				>
-					{#each favorites.courses as favorite (favorite.slug)}
+					{#each saved.ready ? favorites.courses : courses as favorite (favorite.slug)}
 						<Button
 							href={resolve('/[course]', { course: favorite.slug })}
 							variant={favorite.slug === course ? 'secondary' : 'ghost'}
 							title={favorite.title}
+							style={saved.ready ? undefined : `display: var(--bookmark-${favorite.slug}, none)`}
 						>
 							{favorite.short}
 						</Button>

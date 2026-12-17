@@ -22,6 +22,8 @@
 		{/each}
 	</dl>
 {:else}
-	<!-- As tall as the stats on phones, where they have a line of their own. -->
-	<p class="flex h-11 items-center text-sm text-muted-foreground sm:h-auto">No attempts yet</p>
+	<!-- The same size as the stats and their skeleton, so that the text next to it wraps the same way. -->
+	<p class="flex h-11 items-center text-sm text-muted-foreground sm:w-64 sm:justify-end">
+		No attempts yet
+	</p>
 {/if}

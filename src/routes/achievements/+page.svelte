@@ -98,8 +98,9 @@
 <Card.Root role="region" aria-label="Stars" class="mt-6">
 	<Card.Content class="grid gap-x-12 gap-y-8 md:grid-cols-2">
 		<div>
-			<div class="flex gap-x-10">
-				<div>
+			<div class="flex gap-x-6">
+				<!-- Wide enough for four digits, so that the levels stay in place. -->
+				<div class="min-w-42">
 					<div
 						class="flex h-12 items-center gap-2 text-5xl leading-none font-semibold tabular-nums"
 					>

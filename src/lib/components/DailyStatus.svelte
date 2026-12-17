@@ -27,9 +27,13 @@
 <svelte:document onvisibilitychange={() => (today = currentDay())} />
 
 {#if !saved.ready}
-	<Skeleton class="hidden h-7 w-32 in-[.has-favorite-courses]:block" />
+	<Skeleton class="hidden h-7 w-36 in-[.has-favorite-courses]:block" />
 {:else if favorites.courses.length}
-	<div role="group" aria-label="Daily goal" class="flex h-7 min-w-32 items-center gap-4 text-sm">
+	<div
+		role="group"
+		aria-label="Daily goal"
+		class="flex h-7 min-w-36 items-center gap-4 text-sm sm:justify-end"
+	>
 		{#if goal === undefined}
 			<Skeleton class="h-7 w-full" />
 		{:else}

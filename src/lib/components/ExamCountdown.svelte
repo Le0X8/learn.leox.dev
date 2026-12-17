@@ -14,6 +14,7 @@
 	import { daysForMastery } from '#lib/mastery.js';
 	import { currentDay, formatDay, formatLongDay, toGermanDate } from '#lib/planner.js';
 	import { totalAttempts } from '#lib/practice.js';
+	import { rememberHeight } from '#lib/reserved-height.js';
 	import { schedule } from '#lib/schedule.svelte.js';
 
 	let { course, progress }: { course: Course; progress?: CourseProgress } = $props();
@@ -35,7 +36,7 @@
 {/snippet}
 
 {#if !progress}
-	<Card.Root class="hidden in-[.has-exam]:flex" aria-hidden="true">
+	<Card.Root class="hidden h-(--exam-height) in-[.has-exam]:flex" aria-hidden="true">
 		<Card.Content class="grid grid-cols-2 gap-x-6 gap-y-6 md:grid-cols-4 md:gap-x-10">
 			{#each { length: 2 }, index (index)}
 				<div class="h-24">
@@ -52,7 +53,7 @@
 	</Card.Root>
 {:else if plan}
 	{@const { exam, daysLeft, learningDays, isLearningDay, attempts, pace } = plan}
-	<Card.Root role="region" aria-label="Exam countdown">
+	<Card.Root role="region" aria-label="Exam countdown" {@attach rememberHeight('exam')}>
 		<Card.Content class="grid grid-cols-2 gap-x-6 gap-y-6 md:grid-cols-4 md:gap-x-10">
 			{@render countdown(
 				daysLeft,

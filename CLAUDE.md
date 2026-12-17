@@ -48,7 +48,7 @@ a base path.
   - Progress of quizzes is stored by the position of the question, so add new questions at the end of a list.
 - `src/lib/planner.ts` (pure, tested) and `src/lib/schedule.svelte.ts` (saved settings): learning days per weekday and one
   exam date per course, set on the course page (`CourseSchedule.svelte`). The home page shows the result above the recent
-  tools (`Today.svelte`, `TodayCourse.svelte`). Rules the user asked for:
+  tools: `Today.svelte` is one card with the daily goal and, below a line, each course (`TodayCourse.svelte`). Rules the user asked for:
   - The two weeks before an exam replace all learning days. The exam day and the day before always belong to its course.
   - With several exams close together, courses take turns in blocks of 2 to 3 days, never daily. The plan depends only on
     the dates, so it doesn't change while it is being followed.
@@ -158,8 +158,10 @@ a base path.
   `entries` in the `+page.ts` files lists the pages. Unknown paths get `404.html`. Don't add server-side code.
 - Anything that depends on saved data, the current date or random values can't be prerendered: show it only when
   `saved.ready` (`persisted.svelte.ts`) is true, and a skeleton of the same size before, so that nothing moves.
-  An e2e test checks layout shifts and hydration warnings. `app.html` reserves the space of the home page sections before
-  the first paint, with their last height (`reserved-height.ts`).
+  e2e tests check layout shifts, hydration warnings and that skeletons have the positions of the loaded page. Where the size
+  depends on data or wrapping text, attach `rememberHeight('<name>')` to the real element and use `h-(--<name>-height)` in the
+  skeleton: `app.html` sets the heights of the last visit before the first paint. It also shows the bookmarked courses in the top bar.
+  When a component changes, change its skeleton too. The Latin fonts are preloaded, as text moves when they arrive late.
 - Dates are shown the German way, with English names: `Monday, 08. February 2027` (`formatLongDay`) and `08.02.2027`
   (`DateInput.svelte`). Don't use native date fields, they follow the browser's language.
 - UI: use shadcn-svelte components (`src/lib/components/ui/`) wherever one fits; add more with

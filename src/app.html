@@ -6,34 +6,44 @@
 		<meta name="text-scale" content="scale" />
 		<meta name="color-scheme" content="light dark" />
 		<script>
-			// Before the first paint: only reserve space for the parts of the home page that will show up.
-			for (const key of ['favorite-courses', 'recent-tools'])
+			// Before the first paint: reserve space for what depends on saved data, but only if it will show up.
+			const root = document.documentElement;
+			const read = (key) => {
 				try {
-					if (JSON.parse(localStorage.getItem('zzl:' + key)).length)
-						document.documentElement.classList.add('has-' + key);
+					return JSON.parse(localStorage.getItem('zzl:' + key));
 				} catch {
 					// Nothing saved
 				}
-			// The countdown on the page of a course with an upcoming exam.
-			try {
+			};
+			const bookmarks = read('favorite-courses');
+			const recent = read('recent-tools');
+			if (Array.isArray(bookmarks) && bookmarks.length) {
+				root.classList.add('has-favorite-courses');
+				// Their links in the top bar
+				for (const slug of bookmarks) root.style.setProperty(`--bookmark-${slug}`, 'inline-flex');
+				// The countdown on the page of a course with an upcoming exam.
 				const course = location.pathname.split('/')[1];
-				const { exams } = JSON.parse(localStorage.getItem('zzl:schedule'));
-				const bookmarks = JSON.parse(localStorage.getItem('zzl:favorite-courses'));
+				const exam = read('schedule')?.exams?.[course];
 				// Swedish dates look like the stored ones: YYYY-MM-DD
-				if (bookmarks.includes(course) && exams[course] >= new Date().toLocaleDateString('sv'))
-					document.documentElement.classList.add('has-exam');
-			} catch {
-				// Nothing planned
+				if (bookmarks.includes(course) && exam >= new Date().toLocaleDateString('sv'))
+					root.classList.add('has-exam');
 			}
-			// Height of the home page sections on the last visit, see reserved-height.ts.
-			for (const section of ['today', 'recent'])
-				try {
-					const [width, height] = localStorage.getItem('height:' + section).split(' ');
+			if (Array.isArray(recent) && recent.length) {
+				root.classList.add('has-recent-tools');
+				root.dataset.recent = recent.length;
+			}
+			// Heights of the last visit, see reserved-height.ts.
+			try {
+				const prefix = `height:${location.pathname}:`;
+				for (const key of Object.keys(localStorage)) {
+					if (!key.startsWith(prefix)) continue;
+					const [width, height] = localStorage.getItem(key).split(' ');
 					if (Number(width) === innerWidth)
-						document.documentElement.style.setProperty(`--${section}-height`, height + 'px');
-				} catch {
-					// First visit
+						root.style.setProperty(`--${key.slice(prefix.length)}-height`, height + 'px');
 				}
+			} catch {
+				// Storage is blocked
+			}
 		</script>
 		%sveltekit.head%
 	</head>
