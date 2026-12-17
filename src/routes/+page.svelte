@@ -64,10 +64,8 @@
 			<BookmarkedCourses summaries={bookmarked} />
 		</div>
 	{/if}
-	{#if Object.keys(habit.counts).length}
-		<div class="mb-10" {@attach rememberHeight('activity')}>
-			<Activity summaries={data.summaries} />
-		</div>
+	{#if habit.hasPractice}
+		<div class="mb-10"><Activity summaries={data.summaries} /></div>
 	{/if}
 {/if}
 

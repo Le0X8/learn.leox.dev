@@ -38,7 +38,7 @@
 	let onAchievements = $derived(page.route.id === '/achievements');
 	/** Pages next to the courses. */
 	let section = $derived(
-		['/achievements', '/run', '/review', '/week'].find((route) => route === page.route.id)?.slice(1)
+		['/achievements', '/run', '/review'].find((route) => route === page.route.id)?.slice(1)
 	);
 
 	onMount(() => {

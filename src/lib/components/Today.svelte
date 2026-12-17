@@ -94,7 +94,7 @@
 				<p class="text-muted-foreground max-sm:order-last max-sm:w-full">{formatLongDay(today)}</p>
 			</div>
 			<div class="flex shrink-0 items-center gap-2">
-				{#if isReviewDay(today)}<WeekButton {today} />{/if}
+				{#if isReviewDay(today) && habit.hasPractice}<WeekButton {today} />{/if}
 				<ReviewButton due={dueOn(reviewable(summaries), today).length} />
 				<RunButton {today} types={runsOn(plan)} />
 				<RandomToolButton tools={openTools} />

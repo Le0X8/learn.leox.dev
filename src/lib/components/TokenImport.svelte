@@ -40,7 +40,7 @@
 </script>
 
 <Dialog.Root bind:open={() => token !== undefined, (open) => !open && close()}>
-	<Dialog.Content>
+	<Dialog.Content class="max-h-[calc(100svh-2rem)] overflow-y-auto">
 		<Dialog.Header>
 			<Dialog.Title>Import token</Dialog.Title>
 			<Dialog.Description class="font-serif text-base">

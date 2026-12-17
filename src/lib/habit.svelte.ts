@@ -72,6 +72,10 @@ export const habit = {
 	get counts(): DayCounts {
 		return stored.current.counts;
 	},
+	/** On any day so far. */
+	get hasPractice(): boolean {
+		return Object.keys(stored.current.counts).length > 0;
+	},
 	/**
 	 * Adds the past days to the streak, with the learning days as they are planned now. Called when
 	 * the site is opened, so changing the plan later can't change the past.

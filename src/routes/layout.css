@@ -85,6 +85,15 @@
 	--color-correct: var(--color-lime-600);
 	--color-slow: var(--color-yellow-600);
 	--color-failed: var(--color-red-600);
+	/* Code, as in the One Monokai theme. */
+	--color-code: #282c34;
+	--color-code-foreground: #abb2bf;
+	--color-code-comment: #7f848e;
+	--color-code-string: #e5c07b;
+	--color-code-constant: #c678dd;
+	--color-code-keyword: #e06c75;
+	--color-code-type: #61afef;
+	--color-code-function: #98c379;
 	/* Levels of achievements. */
 	--color-bronze: var(--color-amber-700);
 	--color-silver: var(--color-zinc-400);

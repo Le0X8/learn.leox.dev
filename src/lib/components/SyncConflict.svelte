@@ -49,11 +49,16 @@
 </script>
 
 <AlertDialog.Root bind:open={() => remote !== undefined, (open) => !open && sync.postpone()}>
-	<AlertDialog.Content class="sm:max-w-xl">
+	<!-- Short enough for phones, where all of it should be visible. -->
+	<AlertDialog.Content
+		class="max-h-[calc(100svh-2rem)] gap-4 overflow-y-auto p-4 data-[size=default]:max-w-[min(24rem,calc(100%-2rem))] sm:gap-6 sm:p-6 data-[size=default]:sm:max-w-xl"
+	>
 		{#if remote && here && there}
 			<AlertDialog.Header>
-				<AlertDialog.Title>There is progress from another place</AlertDialog.Title>
-				<AlertDialog.Description class="font-serif text-base">
+				<AlertDialog.Title class="max-sm:text-base">
+					There is progress from another place
+				</AlertDialog.Title>
+				<AlertDialog.Description class="font-serif text-base leading-snug">
 					Uploaded {timeAgo(uploadedAt.getTime(), sync.now)} from
 					<strong class="font-semibold text-foreground">{remote.upload.device}</strong>
 					({remote.upload.timeZone}), on {formatMoment(uploadedAt)}. Which version do you want to
@@ -61,7 +66,9 @@
 				</AlertDialog.Description>
 			</AlertDialog.Header>
 
-			<Table.Root>
+			<Table.Root
+				class="max-sm:text-xs max-sm:**:data-[slot=table-cell]:py-1 max-sm:**:data-[slot=table-head]:h-7"
+			>
 				<Table.Header>
 					<Table.Row>
 						<Table.Head class="px-1"><span class="sr-only">Progress</span></Table.Head>
@@ -84,17 +91,20 @@
 				</Table.Body>
 			</Table.Root>
 
-			<p class="text-sm text-muted-foreground">
+			<p class="text-xs text-muted-foreground sm:text-sm">
 				{#if untouched}
 					You haven’t finished any exercises in this browser since its last sync, so the uploaded
 					version should be the right one.
 				{:else}
 					There are exercises in this browser that were never uploaded.
 				{/if}
-				The other version stays available in the sync settings until the next time you have to choose.
+				The other version stays available in the sync settings.
 			</p>
 
-			<AlertDialog.Footer>
+			<!-- The decision stays visible, even if the rest has to scroll. -->
+			<AlertDialog.Footer
+				class="sticky -bottom-4 -mx-4 -mb-4 bg-popover px-4 pt-1 pb-4 max-sm:gap-1.5 max-sm:*:h-8 sm:static sm:m-0 sm:p-0"
+			>
 				<AlertDialog.Cancel variant="ghost" class="sm:mr-auto">Decide later</AlertDialog.Cancel>
 				<Button variant="outline" onclick={keepLocal}>Keep this browser’s</Button>
 				<Button variant={untouched ? 'default' : 'outline'} onclick={keepRemote}>

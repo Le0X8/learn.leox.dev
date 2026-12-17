@@ -9,6 +9,7 @@
 	import TrophyIcon from '@lucide/svelte/icons/trophy';
 	import XIcon from '@lucide/svelte/icons/x';
 	import { medalColors } from '#lib/components/achievement-icons.js';
+	import { centerIcon } from '#lib/components/center-icon.js';
 	import { tierStyles } from '#lib/components/tiers.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import type { Reward } from '#lib/daily.svelte.js';
@@ -56,7 +57,7 @@
 							medal ? medalColors[medal] : 'bg-primary text-primary-foreground'
 						]}
 					>
-						<Icon class="size-5" aria-hidden="true" />
+						<Icon class="size-5" aria-hidden="true" {@attach centerIcon} />
 					</span>
 				</span>
 				<span class="min-w-0">

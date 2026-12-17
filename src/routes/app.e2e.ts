@@ -89,6 +89,7 @@ test('yes/no exercises work with the keyboard', async ({ page }) => {
 	await expect(yes).toBeChecked();
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('button', { name: 'Next exercise' })).toBeFocused();
+	await expect(page.getByLabel('Correct answer')).toHaveCount(1);
 });
 
 test('difficulty stays selected when clicked again', async ({ page }) => {
@@ -313,7 +314,8 @@ test('table exercises: blanks are not an attempt, solutions fill every field', a
 		await expect(page.getByRole('button', { name: 'Show solution' })).toBeVisible();
 		await expect(failed).toHaveText('0');
 		await page.getByRole('button', { name: 'Show solution' }).click();
-		await expect(page.getByText(/^Answer:/).first()).toBeAttached();
+		const answer = page.getByText(/^Answer:/).or(page.getByLabel('Correct answer'));
+		await expect(answer.first()).toBeAttached();
 		await expect(page.getByRole('button', { name: 'Next exercise' })).toBeFocused();
 		await expect(failed).toHaveText('1');
 	}
@@ -369,16 +371,24 @@ test('recently used tools slide, and course entries show their stats', async ({ 
 });
 
 test('quizzes show the right option after a single try', async ({ page }) => {
-	await page.goto('/rvs/encryption-quiz');
+	await page.goto('/rvs/encryption-quiz?topic=keys&level=easy');
 	const options = page.getByRole('radiogroup').getByRole('radio');
+	const next = page.getByRole('button', { name: 'Next exercise' });
+	// Some questions of this topic have several answers.
+	await expect(page.getByRole('button', { name: 'Check' })).toBeVisible();
+	while (!(await options.count())) {
+		await page.getByRole('button', { name: 'Show solution' }).click();
+		await next.click();
+	}
 	await expect(options).toHaveCount(4);
+	await expect(page.getByText('Single choice: select one answer.')).toBeVisible();
 	await page.getByRole('button', { name: 'Check' }).click();
 	await expect(page.getByText('Choose an answer.')).toBeVisible();
 
 	await options.first().click();
 	await page.keyboard.press('Enter');
 	await expect(page.getByLabel('Correct answer')).toHaveCount(1);
-	await expect(page.getByRole('button', { name: 'Next exercise' })).toBeFocused();
+	await expect(next).toBeFocused();
 });
 
 test('a table can be filled in with the help of a drawn graph', async ({ page }) => {
@@ -569,8 +579,7 @@ test('pages are prerendered and keep their layout while loading', async ({ page,
 		'/rvs/boss',
 		'/rvs/exam',
 		'/achievements',
-		'/review',
-		'/week'
+		'/review'
 	]) {
 		await page.goto(path);
 		await expect(page.getByRole('link', { name: 'RvS', exact: true })).toBeVisible();
@@ -624,8 +633,7 @@ test('skeletons have the size of what they stand for', async ({ page }) => {
 			'/rvs/boss',
 			'/achievements',
 			'/run',
-			'/review',
-			'/week'
+			'/review'
 		]) {
 			// The first visit remembers the heights.
 			await page.goto(path);
@@ -1055,6 +1063,18 @@ test('progress is synced with a bucket, and asks before replacing anything', asy
 	const table = conflict(other).locator('[data-slot=table-container]');
 	expect(await table.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
 	await other.screenshot({ path: testInfo.outputPath('conflict.png') });
+	for (const size of [
+		{ width: 320, height: 568 },
+		{ width: 360, height: 640 }
+	]) {
+		await other.setViewportSize(size);
+		const fits = async () => {
+			const { x, y, width, height } = (await conflict(other).boundingBox())!;
+			return x > 0 && y > 0 && x + width < size.width && y + height < size.height;
+		};
+		await expect.poll(fits).toBe(true);
+		await other.screenshot({ path: testInfo.outputPath(`conflict-${size.width}.png`) });
+	}
 	const before = bucket.file;
 	await conflict(other).getByRole('button', { name: 'Decide later' }).click();
 	expect(bucket.file).toBe(before);
@@ -1342,7 +1362,7 @@ test('a mock exam shows no solutions until it is handed in, and survives a reloa
 	await page.getByRole('button', { name: 'Start the exam' }).click();
 	await expect(page.getByRole('timer')).toContainText(/(90:00|89:5\d) left/);
 	const questions = page.getByRole('navigation', { name: 'Questions' }).getByRole('button');
-	expect(await questions.count()).toBeGreaterThan(20);
+	await expect(questions.nth(20)).toBeAttached();
 	await expect(page.getByRole('button', { name: /Check|Show solution|hint/ })).toHaveCount(0);
 
 	// Quizzes come first, as the groups keep their order.
@@ -1424,31 +1444,31 @@ test('the weekly review is suggested on Sundays', async ({ page }) => {
 			})
 		);
 	});
-	const link = page
-		.getByRole('region', { name: 'Today' })
-		.getByRole('link', { name: /Weekly review/ });
+	const suggestion = page.getByRole('button', { name: /Weekly review/ });
 
 	await page.goto('/');
 	await expect(page.getByRole('region', { name: 'Today' })).toBeVisible();
-	await expect(link).toHaveCount(0);
+	await expect(suggestion).toHaveCount(0);
 
 	await page.clock.setFixedTime(new Date(2027, 0, 10, 10));
 	await page.goto('/');
-	await expect(link).toHaveAccessibleName('Weekly review, new');
-	await link.click();
-	await expect(page.getByText('04. January to 10. January')).toBeVisible();
-	const numbers = page.getByRole('region', { name: 'Numbers' });
+	await expect(suggestion).toHaveAccessibleName('Weekly review, new');
+	await suggestion.click();
+	const activity = page.getByRole('region', { name: 'Activity' });
+	await expect(activity).toBeInViewport();
+	const numbers = activity.getByRole('group', { name: 'Numbers of the week' });
+	await expect(numbers).toContainText('04. Jan to 10. Jan');
 	await expect(numbers).toContainText('40');
 	await expect(numbers).toContainText('75%');
 	await expect(numbers).toContainText('1/3');
-	await expect(page.getByRole('region', { name: 'Learned this week' })).toContainText('Mastered');
-	await expect(page.getByRole('region', { name: 'About to fade' })).toContainText('3 days left');
-	await expect(page.getByRole('region', { name: 'Pace for RvS' })).toContainText(
-		'behind your pace'
-	);
+	const region = (name: string) => activity.getByRole('region', { name });
+	await expect(region('Learned this week')).toContainText('Mastered');
+	await expect(region('About to fade')).toContainText('3 days left');
+	await expect(region('Pace for RvS')).toContainText('behind your pace');
+	await expect(suggestion).toHaveAccessibleName('Weekly review');
 
-	await page.goto('/');
-	await expect(link).toHaveAccessibleName('Weekly review');
+	await activity.getByRole('button', { name: 'Details' }).click();
+	await expect(region('About to fade')).toBeHidden();
 });
 
 /** Progress with every topic of the link layer solid, its last review being on the given day. */
@@ -1613,6 +1633,8 @@ test('gems go dull before they fade, and open their topic', async ({ page }) => 
 	const gems = page.getByRole('region', { name: 'Gems and bosses' });
 	await gems.getByRole('button', { name: 'Show gems' }).click();
 	await expect(gems).toContainText('Fades within a week: 9');
+	// In the row at the top, and at the end of its group
+	await expect(gems.getByRole('link', { name: /^The Packet Rat/ })).toHaveCount(2);
 	await gems.getByTitle(/^How many parity bits\? \(Hard\): solid, fades in 2 days$/).click();
 	await expect(page.getByRole('region', { name: 'Topic' })).toContainText(
 		'Only: How many parity bits?'
@@ -1655,12 +1677,21 @@ test('the activity calendar opens past weeks', async ({ page }) => {
 	await expect(numbers).toContainText(/Exercises\s*95/);
 	await expect(numbers).toContainText(/Days with practice\s*2\/7/);
 
-	await activity.getByRole('link', { name: 'Weekly review' }).click();
-	await expect(page.getByText('21. December to 27. December')).toBeVisible();
-	await expect(page.getByRole('region', { name: 'Numbers' })).toContainText(/Exercises\s*95/);
-	await expect(page.getByRole('region', { name: 'About to fade' })).toBeHidden();
-	await page.getByRole('button', { name: 'Week after' }).click();
-	await expect(page.getByText('28. December to 03. January')).toBeVisible();
+	await activity.getByRole('button', { name: 'Details' }).click();
+	await expect(activity.getByRole('region', { name: 'Learned this week' })).toBeVisible();
+	await expect(activity.getByRole('region', { name: 'About to fade' })).toBeHidden();
+	await numbers.getByRole('button', { name: 'Week after' }).click();
+	await expect(numbers).toContainText('28. Dec to 03. Jan');
+	// No text is cut off, whatever the width.
+	for (const width of [1920, 1366, 1280, 1024, 800, 360]) {
+		await page.setViewportSize({ width, height: 800 });
+		const cut = await numbers.evaluate((group) =>
+			[group, ...group.querySelectorAll('*')].some(
+				(part) => part.scrollWidth > part.clientWidth + 1 && part.clientWidth > 0
+			)
+		);
+		expect(cut, `${width}px`).toBe(false);
+	}
 });
 
 test('the home page has bookmarked courses, and the last achievements at the end', async ({
@@ -1714,4 +1745,17 @@ test('quests are only picked once a course is bookmarked', async ({ page }) => {
 			return (JSON.parse(stored) as { items?: unknown[] }).items?.length;
 		});
 	await expect.poll(quests).toBe(6);
+});
+
+test('code in exercises is colored', async ({ page }) => {
+	await page.goto('/rvs/c-memory?topic=arrays&level=easy');
+	const code = page.locator('form pre');
+	const next = page.getByRole('button', { name: 'Next exercise' });
+	await expect(page.getByRole('button', { name: 'Check' })).toBeVisible();
+	while (!(await code.count())) {
+		await page.getByRole('button', { name: 'Show solution' }).click();
+		await next.click();
+	}
+	await expect(code).toContainText('char name');
+	await expect(code.getByText('char', { exact: true })).toHaveCSS('color', 'rgb(97, 175, 239)');
 });

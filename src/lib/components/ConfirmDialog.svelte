@@ -19,7 +19,7 @@
 </script>
 
 <AlertDialog.Root bind:open>
-	<AlertDialog.Content>
+	<AlertDialog.Content class="max-h-[calc(100svh-2rem)] overflow-y-auto">
 		<AlertDialog.Header>
 			<AlertDialog.Title>{title}</AlertDialog.Title>
 			<AlertDialog.Description class="font-serif text-base">{description}</AlertDialog.Description>

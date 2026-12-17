@@ -17,6 +17,7 @@
 	} from '#lib/achievements.js';
 	import { achievementIcons, medalColors } from '#lib/components/achievement-icons.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
+	import { centerIcon } from '#lib/components/center-icon.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 
@@ -59,7 +60,7 @@
 							: 'bg-muted text-muted-foreground'
 				]}
 			>
-				<Icon class="size-6" aria-hidden="true" />
+				<Icon class="size-6" aria-hidden="true" {@attach centerIcon} />
 			</span>
 			{#if !isSecret(id)}
 				<span class="flex gap-1" aria-hidden="true">

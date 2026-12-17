@@ -75,10 +75,12 @@ a base path.
 - Home page order (the user's request): Today, recently used, bookmarked courses, activity, all courses, recent achievements. Bookmarked
   courses are also in the list of all courses, in catalog order, not pinned to its top. The rows of cards share `CardSlider.svelte`.
 - Activity (`Activity.svelte`): the calendar of the last year (`activity.ts`, `ActivityCalendar.svelte`), whose columns choose the week, with
-  its numbers as a small list on the right (`week-stats.ts`). The user wants the highlight of the week subtle, and no large numbers.
-- Weekly review (`/week`, `week.ts`, `week.svelte.ts`): the same numbers, whether the pace is enough for the exams, what was learned and what
-  fades within 7 days. Linked from the calendar (`?week=<date>`), and suggested next to the runs on Sundays, and on Mondays for the last week.
-  `finishExercise` logs when topics become solid or mastered, as the progress of the tools only knows the current tier.
+  its numbers on the right (`week-stats.ts`), or below if there is no room. The user wants the highlight of the week subtle, and no large
+  numbers, but no text that is cut off either.
+- Weekly review (`WeekReview.svelte`, `week.ts`, `week.svelte.ts`): the "Details" of the chosen week in the same card, not a page of its own
+  (the user's request): whether the pace is enough for the exams, what was learned and what fades within 7 days. Suggested next to the runs
+  on Sundays, and on Mondays for the last week. `finishExercise` logs when topics become solid or mastered, as the progress of the tools only
+  knows the current tier.
 - Offline (`src/service-worker/`, with its own `tsconfig.json`): the first visit saves the whole site (about 3 MB), so that it works on the
   bus. Pages come from the server if it answers within 3 seconds, so new versions show up at once. Old files stay until no tab uses them.
   `static/manifest.webmanifest` makes it installable. Playwright blocks the service worker, except in the test for offline use.
@@ -109,7 +111,8 @@ a base path.
       glows, and there are fireworks.
   - Gems and bosses (`GemMap.svelte`, in the overview of the course page): every topic is a gem in the color of its difficulty, which
     fills with the tiers and goes dull a week before it fades (`fadesSoon`, as in the weekly review). Only the row of bosses is visible at
-    first, as the gems take up too much space (the user's request); a button expands them.
+    first, as the gems take up too much space (the user's request); a button expands them. There, each group ends with its boss again
+    (`BossBadge.svelte`).
     - Every course group has a `boss` in `courses.ts`, with a name and an icon that really match. It appears once all topics of the group are solid, and
       stays after the first fight. `boss.ts` (pure): ranks, questions, stars. `bosses.svelte.ts`: saved fights, never reset.
     - A fight (`/[course]/boss`, so no tool can have the slug `boss`) has 10 hard questions against one clock, which stops while
@@ -160,7 +163,7 @@ a base path.
   - To test real signatures, don't rely on `s3rver`: it accepts every version 4 signature.
 - `src/lib/favorites.svelte.ts`: bookmarked courses, shown in the top bar without icons (too much teal otherwise). The user
   replaced the star with a bookmark; the storage key is still `favorite-courses`, so that nothing is lost.
-- Routes: `/` (courses), `/achievements`, `/review`, `/run` and `/week` (so no course can have these slugs), `/[course]` (groups and tools), `/[course]/[tool]`. Groups are not in the URL, so
+- Routes: `/` (courses), `/achievements`, `/review` and `/run` (so no course can have these slugs), `/[course]` (groups and tools), `/[course]/[tool]`. Groups are not in the URL, so
   regrouping never breaks links.
 
 ## Adding things
@@ -175,7 +178,8 @@ a base path.
   and difficulty. One correct and three plausible wrong options; the correct one must not stand out by its length.
   Questions with numbers should be functions with random values. A wrong answer ends the question, without a retry.
   Include real multiple choice questions (`correct: [...]` instead of `answer`) as well, mainly on medium and hard, since
-  the user wants them for being harder: at least one per topic. Vary the number of correct options, and make sure that each
+  the user wants them for being harder: at least one per topic and difficulty, also on easy (checked by `definitions.spec.ts`).
+  They have checkboxes, single choice has radio buttons, and a line above the options says which one it is. Vary the number of correct options, and make sure that each
   option is clearly true or false. All of them have to be right to count.
 - **Matching questions**: `classify` (one item, pick its category) and `statements` (several statements, two categories) in
   `trainer/quiz.ts`. Quiz kinds can be mixed into a trainer by spreading `quizGenerators` into its `generators`.
@@ -207,6 +211,9 @@ a base path.
   addresses and prefixes inside prose in mono, at 0.8em to match the size of the serif letters.
 - Outcome colors (user's choice): `correct` lime-600, `slow` yellow-600, `failed` red-600, for graph fills and
   icons, not for text. Use `bg-slow-striped` next to `bg-correct`: the two hues look alike when color-blind.
+- Checked answers are highlighted as a whole in `correct` or `failed`, not in teal (the user's request). Teal only means selected.
+- Code is shown with `CodeBlock.svelte`, in the colors of One Monokai (the user's choice). `highlight.ts` knows C and HTTP.
+- Icons inside circles use `{@attach centerIcon}`, as many Lucide icons are slightly off-center.
 - A difficulty next to a topic is a `DifficultyBadge` (colored icon and name), never text in brackets. Its colors `easy`,
   `medium` and `hard` differ from the outcome colors on purpose.
 - German terms after an English heading or label use `GermanTerm.svelte`, which keeps enough distance (the user's request).

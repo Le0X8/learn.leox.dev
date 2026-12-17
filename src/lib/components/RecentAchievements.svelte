@@ -7,6 +7,7 @@
 	import { goalText, isSecret, leveled, medals, secrets, type Reached } from '#lib/achievements.js';
 	import { achievementIcons, medalColors } from '#lib/components/achievement-icons.js';
 	import CardSlider from '#lib/components/CardSlider.svelte';
+	import { centerIcon } from '#lib/components/center-icon.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { currentDay, formatDay } from '#lib/planner.js';
 
@@ -41,7 +42,7 @@
 							medal ? medalColors[medal] : 'bg-primary text-primary-foreground'
 						]}
 					>
-						<Icon class="size-6" aria-hidden="true" />
+						<Icon class="size-6" aria-hidden="true" {@attach centerIcon} />
 					</span>
 					<div class="min-w-0">
 						<h3 id="achieved-{id}" class="truncate text-base font-medium">

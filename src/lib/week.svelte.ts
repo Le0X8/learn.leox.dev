@@ -15,7 +15,16 @@ const stored = new Persisted<Stored>('weeks', (value) => {
 	};
 });
 
+/** Monday of the week whose details should be shown. Not saved. */
+let opened = $state<number>();
+
 export const weeks = {
+	get opened(): number | undefined {
+		return opened;
+	},
+	set opened(monday: number | undefined) {
+		opened = monday;
+	},
 	get promotions(): readonly Promotion[] {
 		return stored.current.promotions;
 	},

@@ -7,6 +7,7 @@
 	import { untrack, type Snippet } from 'svelte';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import XIcon from '@lucide/svelte/icons/x';
+	import CodeBlock from '#lib/components/CodeBlock.svelte';
 	import ElapsedTime from '#lib/components/ElapsedTime.svelte';
 	import RichText from '#lib/components/RichText.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -148,6 +149,39 @@
 		inputs[field.id] = (selected ? [...others, option] : others).join('\n');
 	}
 
+	const isSelected = (field: AnswerField, option: string) =>
+		selectedOptions(field).includes(option);
+
+	/** How an option is highlighted once the answer is known. */
+	function markOf(field: AnswerField, option: string): 'correct' | 'failed' | undefined {
+		if (!done) return undefined;
+		if (field.answer.split('\n').includes(option)) return 'correct';
+		return isSelected(field, option) ? 'failed' : undefined;
+	}
+
+	type Mark = ReturnType<typeof markOf>;
+
+	/** The selected option is teal until it is checked. */
+	const optionClass = (mark: Mark) => [
+		'min-h-9 w-full rounded-md border px-3 py-2 font-serif text-base leading-snug font-normal text-foreground [-webkit-tap-highlight-color:transparent] pointer-fine:has-focus-visible:ring-3 pointer-fine:has-focus-visible:ring-ring/50',
+		mark === 'correct' &&
+			'border-correct bg-correct/10 has-data-checked:border-correct has-data-checked:bg-correct/10 dark:has-data-checked:border-correct dark:has-data-checked:bg-correct/10',
+		mark === 'failed' &&
+			'border-failed bg-failed/10 has-data-checked:border-failed has-data-checked:bg-failed/10 dark:has-data-checked:border-failed dark:has-data-checked:bg-failed/10',
+		!mark && 'has-data-checked:border-primary dark:has-data-checked:border-primary',
+		!done && 'hover:bg-muted/50'
+	];
+
+	const controlClass = (mark: Mark) => [
+		// The whole option has a ring on computers.
+		'pointer-fine:focus-visible:ring-0',
+		mark && 'disabled:opacity-100 [&_.lucide-circle]:bg-white',
+		mark === 'correct' &&
+			'border-correct data-checked:border-correct data-checked:bg-correct data-checked:text-white dark:data-checked:bg-correct',
+		mark === 'failed' &&
+			'border-failed data-checked:border-failed data-checked:bg-failed data-checked:text-white dark:data-checked:bg-failed'
+	];
+
 	const focus = (node: HTMLElement) => node.focus();
 
 	/** Focusing must not scroll past the question: in tall exercises, the first field is far below. */
@@ -200,6 +234,15 @@
 	{/if}
 {/snippet}
 
+{#snippet outcomeIcon(mark: Mark, selected: boolean)}
+	{#if mark === 'correct'}
+		{#if !selected}<span class="font-sans text-sm text-muted-foreground">Missed</span>{/if}
+		<CheckIcon class="size-4 text-correct" aria-label="Correct answer" />
+	{:else if mark === 'failed'}
+		<XIcon class="size-4 text-failed" aria-label="Wrong answer" />
+	{/if}
+{/snippet}
+
 <form onsubmit={submit} class="scroll-mt-4">
 	<Card.Root>
 		<Card.Header>
@@ -220,9 +263,7 @@
 
 		<Card.Content class="space-y-6">
 			{#if exercise.code}
-				<pre class="overflow-x-auto rounded-md bg-muted p-4 text-sm leading-relaxed"><code
-						>{exercise.code}</code
-					></pre>
+				<CodeBlock code={exercise.code} />
 			{/if}
 
 			{#if exercise.figure}{@render visual?.(exercise.figure)}{/if}
@@ -250,7 +291,10 @@
 					{#each looseFields as field (field.id)}
 						{@const verdict = verdicts[field.id]}
 						{@const wrong = verdict && verdict.status !== 'correct'}
-						<Field.Field data-invalid={wrong ? true : undefined} class="content-start gap-2">
+						<Field.Field
+							data-invalid={wrong && !(done && field.format.options) ? true : undefined}
+							class="content-start gap-2"
+						>
 							{#if field.format.control === 'custom'}
 								{@render customField?.({
 									field,
@@ -259,10 +303,8 @@
 									done
 								})}
 							{:else if field.format.control === 'multiple'}
-								{@const selected = selectedOptions(field)}
-								{@const correct = field.answer.split('\n')}
 								<Field.Description id="several-{field.id}">
-									Select all that apply.
+									Multiple choice: select all that apply.
 								</Field.Description>
 								<div
 									role="group"
@@ -271,31 +313,20 @@
 									class="grid max-w-prose gap-2"
 								>
 									{#each field.format.options ?? [] as option, index (option)}
-										{@const isSelected = selected.includes(option)}
-										{@const isCorrect = correct.includes(option)}
-										<Field.Label
-											class={[
-												'min-h-9 w-full rounded-md border px-3 py-2 font-serif text-base leading-snug font-normal text-foreground has-data-[state=checked]:border-primary',
-												!done && 'hover:bg-muted/50'
-											]}
-										>
+										{@const mark = markOf(field, option)}
+										<Field.Label class={optionClass(mark)}>
 											<Checkbox
 												bind:checked={
-													() => isSelected, (checked) => toggleOption(field, option, checked)
+													() => isSelected(field, option),
+													(checked) => toggleOption(field, option, checked)
 												}
 												disabled={done}
 												onkeydown={submitOnEnter}
+												class={controlClass(mark)}
 												{@attach field === fields[0] && index === 0 && focusFirstField}
 											/>
 											<span class="flex-1"><RichText text={option} /></span>
-											{#if done && isCorrect}
-												{#if !isSelected}
-													<span class="font-sans text-sm text-muted-foreground">Missed</span>
-												{/if}
-												<CheckIcon class="size-4 text-correct" aria-label="Correct answer" />
-											{:else if done && isSelected}
-												<XIcon class="size-4 text-failed" aria-label="Wrong answer" />
-											{/if}
+											{@render outcomeIcon(mark, isSelected(field, option))}
 										</Field.Label>
 									{/each}
 								</div>
@@ -305,42 +336,36 @@
 									{#if field.german}
 										<Field.Description lang="de">{field.german}</Field.Description>
 									{/if}
+								{:else if !isShort(field)}
+									<Field.Description>Single choice: select one answer.</Field.Description>
 								{/if}
 								<RadioGroup.Root
 									bind:value={() => inputs[field.id] ?? '', (value) => (inputs[field.id] = value)}
 									disabled={done}
 									aria-label={field.label}
 									onkeydown={submitOnEnter}
-									class={isShort(field) ? 'flex w-fit gap-6' : 'max-w-prose gap-2'}
+									class={isShort(field) ? 'flex w-fit flex-wrap gap-2' : 'max-w-prose gap-2'}
 								>
 									{#each field.format.options ?? [] as option, index (option)}
+										{@const mark = markOf(field, option)}
 										{@const short = isShort(field)}
 										<Field.Label
 											class={[
-												'min-h-9',
-												short
-													? option.length <= 3 && 'capitalize'
-													: 'w-full rounded-md border px-3 py-2 font-serif text-base leading-snug font-normal text-foreground has-data-[state=checked]:border-primary',
-												!short && !done && 'hover:bg-muted/50'
+												optionClass(mark),
+												short && 'w-fit font-sans text-sm',
+												short && option.length <= 3 && 'capitalize'
 											]}
 										>
 											<RadioGroup.Item
 												value={option}
-												aria-invalid={wrong && (short || option === inputs[field.id])
+												aria-invalid={!done && wrong && isSelected(field, option)
 													? true
 													: undefined}
+												class={controlClass(mark)}
 												{@attach field === fields[0] && index === 0 && focusFirstField}
 											/>
-											{#if short}
-												{option}
-											{:else}
-												<span class="flex-1"><RichText text={option} /></span>
-												{#if done && option === field.answer}
-													<CheckIcon class="size-4 text-correct" aria-label="Correct answer" />
-												{:else if done && option === inputs[field.id]}
-													<XIcon class="size-4 text-failed" aria-label="Your answer" />
-												{/if}
-											{/if}
+											<span class="flex-1"><RichText text={option} /></span>
+											{@render outcomeIcon(mark, true)}
 										</Field.Label>
 									{/each}
 								</RadioGroup.Root>
@@ -366,7 +391,7 @@
 								/>
 							{/if}
 							<div id="feedback-{field.id}" class="text-sm text-foreground empty:hidden">
-								{#if done && field.format.options && !isShort(field)}
+								{#if done && field.format.options}
 									<!-- Already marked in the list. -->
 								{:else if verdict?.status === 'correct'}
 									<p class="flex items-center gap-1.5">

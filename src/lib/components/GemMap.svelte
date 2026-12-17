@@ -1,14 +1,13 @@
 <!--
 	@component
 	The bosses of a course in one row, each with a ring that shows how much of its group is solid. Below, if
-	expanded, all topics as gems.
+	expanded, all topics as gems, with the boss at the end of its group.
 -->
 <script lang="ts">
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
-	import SwordsIcon from '@lucide/svelte/icons/swords';
 	import { resolve } from '$app/paths';
 	import { tools } from '#lib/catalog/index.js';
-	import { medalColors } from '#lib/components/achievement-icons.js';
+	import BossBadge from '#lib/components/BossBadge.svelte';
 	import Gem from '#lib/components/Gem.svelte';
 	import { tierStyles } from '#lib/components/tiers.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -61,43 +60,8 @@
 	<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
 		<h2 id="gems" class="text-base font-medium max-sm:order-1">Gems and bosses</h2>
 		<ul class="flex justify-between gap-x-3 max-sm:order-3 max-sm:w-full max-sm:gap-x-1">
-			{#each rows as { group, solid, total, unlocked, beaten, ready } (group.slug)}
-				{@const BossIcon = group.boss.icon}
-				{@const status = ready
-					? 'ready to fight'
-					: unlocked
-						? 'back tomorrow'
-						: `${solid} of ${total} topics solid`}
-				{@const share = unlocked ? 100 : (solid / total) * 100}
-				<li>
-					<a
-						href="{resolve('/[course]/boss', { course })}#{group.slug}"
-						title="{group.boss.name} ({group.title}): {status}"
-						aria-label="{group.boss.name}, {status}"
-						style:background="conic-gradient(var(--primary) {share}%, var(--border) 0)"
-						class="relative block rounded-full p-0.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-					>
-						<span
-							class={[
-								'grid size-9 place-items-center rounded-full border-2 border-card',
-								beaten
-									? medalColors[beaten]
-									: ready
-										? 'bg-primary text-primary-foreground'
-										: 'bg-muted text-muted-foreground'
-							]}
-						>
-							<BossIcon class="size-5" />
-						</span>
-						{#if ready}
-							<span
-								class="absolute -right-1 -bottom-1 grid size-4.5 place-items-center rounded-full border bg-card"
-							>
-								<SwordsIcon class="size-3 text-primary" />
-							</span>
-						{/if}
-					</a>
-				</li>
+			{#each rows as boss (boss.group.slug)}
+				<li><BossBadge {course} {boss} /></li>
 			{/each}
 		</ul>
 		<Button
@@ -116,13 +80,18 @@
 	{#if expanded}
 		<div id="gem-map" class="mt-5">
 			<ul class="divide-y border-t">
-				{#each rows as { group, tools: groupTools, solid, total } (group.slug)}
-					<li class="grid items-center gap-x-4 gap-y-2 py-3 md:grid-cols-[11rem_minmax(0,1fr)]">
-						<div class="min-w-0 max-md:flex max-md:justify-between">
+				{#each rows as boss (boss.group.slug)}
+					{@const { group, tools: groupTools, solid, total } = boss}
+					<li
+						class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-3 md:grid-cols-[11rem_minmax(0,1fr)_auto]"
+					>
+						<div class="min-w-0">
 							<h3 lang="de" class="truncate font-medium">{group.title}</h3>
 							<p class="shrink-0 text-muted-foreground tabular-nums">{solid} of {total} solid</p>
 						</div>
-						<ul class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+						<ul
+							class="flex flex-wrap items-center gap-x-4 gap-y-1.5 max-md:order-last max-md:col-span-2"
+						>
 							{#each groupTools as { tool, topics } (tool)}
 								{@const ToolIcon = tools[tool].icon}
 								<li class="flex flex-wrap items-center gap-x-0.5">
@@ -157,6 +126,7 @@
 								</li>
 							{/each}
 						</ul>
+						<BossBadge {course} {boss} />
 					</li>
 				{/each}
 			</ul>

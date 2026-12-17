@@ -115,7 +115,9 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content class="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-lg">
+	<Dialog.Content
+		class="max-h-[calc(100svh-2rem)] gap-4 overflow-y-auto p-4 sm:max-w-lg sm:gap-6 sm:p-6"
+	>
 		<Dialog.Header>
 			<Dialog.Title>Sync with a bucket</Dialog.Title>
 			<Dialog.Description class="font-serif text-base">
