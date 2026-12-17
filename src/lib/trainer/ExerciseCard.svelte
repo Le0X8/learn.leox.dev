@@ -25,6 +25,7 @@
 		type Field as AnswerField,
 		type Verdict
 	} from './exercise';
+	import type { ExamMode } from './question-context';
 	import ExerciseTable from './ExerciseTable.svelte';
 
 	interface Props {
@@ -41,6 +42,7 @@
 		/** Show the solution right after a wrong answer, instead of asking again. */
 		singleAttempt?: boolean;
 		nextLabel?: string;
+		exam?: ExamMode;
 		visual?: Snippet<[Visual]>;
 		customField?: Snippet<[CustomField]>;
 	}
@@ -55,6 +57,7 @@
 		hintLabel = 'Show hint',
 		singleAttempt = false,
 		nextLabel = 'Next exercise',
+		exam,
 		visual,
 		customField
 	}: Props = $props();
@@ -68,7 +71,7 @@
 	let fields = $derived(fieldsOf(exercise));
 	let looseFields = $derived(exercise.fields ?? []);
 
-	let inputs = $state<Record<string, string>>({});
+	let inputs = $state<Record<string, string>>(untrack(() => ({ ...exam?.answers })));
 	let verdicts = $state.raw<Record<string, Verdict>>({});
 	let attempted = $state(false);
 	let showHint = $state(false);
@@ -90,12 +93,24 @@
 		attempted = true;
 	}
 
+	const checkAll = () =>
+		Object.fromEntries(fields.map((field) => [field.id, check(field, inputs[field.id] ?? '')]));
+
+	/** Only points out what can't be read, and only once: the answer may stay incomplete. */
+	function submitExam() {
+		const malformed = Object.entries(checkAll()).filter(
+			([id, { status }]) => status === 'malformed' && inputs[id]
+		);
+		const noted = malformed.every(([id]) => verdicts[id]);
+		if (noted) onnext();
+		else verdicts = Object.fromEntries(malformed);
+	}
+
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
 		if (done) return;
-		verdicts = Object.fromEntries(
-			fields.map((field) => [field.id, check(field, inputs[field.id] ?? '')])
-		);
+		if (exam) return submitExam();
+		verdicts = checkAll();
 		const statuses = Object.values(verdicts).map((verdict) => verdict.status);
 		if (statuses.includes('malformed')) return;
 
@@ -111,11 +126,10 @@
 	}
 
 	function reveal() {
-		recordAttempt(false);
-		verdicts = Object.fromEntries(
-			fields.map((field) => [field.id, check(field, inputs[field.id] ?? '')])
-		);
-		finish('revealed');
+		if (!exam) recordAttempt(false);
+		verdicts = checkAll();
+		const solved = Object.values(verdicts).every(({ status }) => status === 'correct');
+		finish(exam && solved ? 'solved' : 'revealed');
 	}
 
 	function finish(result: 'solved' | 'revealed') {
@@ -151,6 +165,11 @@
 		event.preventDefault();
 		event.currentTarget.closest('form')?.requestSubmit();
 	}
+
+	if (untrack(() => exam?.handedIn)) reveal();
+	$effect(() => {
+		if (exam && !exam.handedIn) exam.onchange({ ...inputs });
+	});
 </script>
 
 <svelte:document
@@ -367,7 +386,11 @@
 			{/if}
 
 			<div class="flex flex-wrap items-center gap-2">
-				{#if done}
+				{#if exam}
+					<Button type={done ? 'button' : 'submit'} onclick={done ? onnext : undefined}>
+						{nextLabel}
+					</Button>
+				{:else if done}
 					<Button onclick={onnext} {@attach focus}>{nextLabel}</Button>
 				{:else}
 					<Button type="submit">Check</Button>
@@ -377,7 +400,9 @@
 					<Button variant="outline" onclick={reveal}>Show solution</Button>
 				{/if}
 				<p role="status" class="ml-1 text-sm text-muted-foreground">
-					{#if outcome === 'solved'}
+					{#if exam}
+						{#if outcome === 'solved'}Correct.{/if}
+					{:else if outcome === 'solved'}
 						{#if trackTime}
 							Solved in {formatDuration(stopwatch.elapsed)}{stopwatch.elapsed > target
 								? `, over the ${formatDuration(target)} target`

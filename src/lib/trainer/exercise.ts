@@ -55,6 +55,8 @@ export interface Exercise<Kind extends string = string, Visual = unknown> {
 	difficulty: Difficulty;
 	/** Which one of a fixed list of questions this is. Missing for exercises with random values. */
 	questionIndex?: number;
+	/** Brings back the same exercise, see `replay`. */
+	seed?: number;
 	question: string;
 	/** Values the question refers to, shown large. */
 	given?: string[];
@@ -93,6 +95,18 @@ export function check(field: Field, input: string): Verdict {
 
 /** Returns a float in [0, 1), like Math.random. */
 export type Rng = () => number;
+
+/** Deterministic PRNG (mulberry32): the same seed always gives the same exercise. */
+export function seededRng(seed: number): Rng {
+	return () => {
+		seed = (seed + 0x6d2b79f5) | 0;
+		let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+		return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
+	};
+}
+
+export const randomSeed = (rng: Rng = Math.random) => Math.floor(rng() * 2 ** 32);
 
 export const int = (rng: Rng, min: number, max: number) =>
 	min + Math.floor(rng() * (max - min + 1));
@@ -152,6 +166,27 @@ export function generate<Kind extends string, Visual>(
 	questionIndex?: number
 ): Exercise<Kind, Visual> {
 	return { kind, difficulty, ...definition.generators[kind](rng, difficulty, questionIndex) };
+}
+
+/** Everything it takes to ask the same exercise again, small enough to be saved. */
+export interface ExerciseRef<Kind extends string = string> {
+	kind: Kind;
+	difficulty: Difficulty;
+	seed: number;
+	/** Any of the fixed questions if it is missing; the seed decides. */
+	questionIndex?: number;
+}
+
+/** The exercise as it was, unless its generator was changed since then. */
+export function replay<Kind extends string, Visual>(
+	definition: TrainerDefinition<Kind, Visual>,
+	{ kind, difficulty, seed, questionIndex }: ExerciseRef<Kind>
+): Exercise<Kind, Visual> {
+	const known =
+		questionIndex !== undefined &&
+		questionIndex < (definition.generators[kind].questions?.[difficulty] ?? 0);
+	const index = known ? questionIndex : undefined;
+	return { ...generate(definition, kind, difficulty, seededRng(seed), index), seed };
 }
 
 const targetFactor: Record<Difficulty, number> = { easy: 1, medium: 1.5, hard: 2 };

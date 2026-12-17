@@ -18,6 +18,10 @@ import SplitIcon from '@lucide/svelte/icons/split';
 import WaypointsIcon from '@lucide/svelte/icons/waypoints';
 import type { Component } from 'svelte';
 import type { PracticeSummary } from '../practice';
+import type { TrainerState } from '../trainer/state.svelte';
+
+/** Trainer of a tool that isn't known at build time. */
+export type AnyTrainer = TrainerState<string, unknown>;
 
 /** Props every tool component receives from the tool page. */
 export interface ToolProps {
@@ -32,8 +36,8 @@ export interface Tool {
 	description: string;
 	/** Lazy, so opening one tool never downloads the others. */
 	load: () => Promise<{ default: Component<ToolProps> }>;
-	/** For tools that score attempts: lets other pages show the metrics without loading the tool. */
-	loadProgress?: () => Promise<{ summarize: () => PracticeSummary }>;
+	/** For exercise tools: lets other pages use their progress without loading the tool. */
+	loadProgress?: () => Promise<{ summarize: () => PracticeSummary; trainer: AnyTrainer }>;
 }
 
 /**

@@ -1,12 +1,13 @@
 <!--
 	@component
-	Shows the current question of a run. Mount it in a `{#key}` block, as each one gets its own context.
+	Shows the current question of a run. Mount it in a `{#key}` block.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import SingleQuestion from '#lib/components/SingleQuestion.svelte';
 	import type { RunSession } from '#lib/run-session.svelte.js';
 	import { runTypes } from '#lib/runs.js';
-	import { setRun } from '#lib/trainer/run-context.js';
+	import type { QuestionContext } from '#lib/trainer/question-context.js';
 
 	interface Props {
 		session: RunSession;
@@ -16,9 +17,9 @@
 
 	let { session, oncomplete }: Props = $props();
 
-	const Tool = untrack(() => {
-		const { question, index, questions, type } = session;
-		setRun({
+	const { component, question } = untrack(() => {
+		const { question, index, questions, type, component } = session;
+		const context: QuestionContext = {
 			kind: question.kind,
 			difficulty: question.difficulty,
 			target: question.target,
@@ -29,9 +30,9 @@
 				if (session.complete) oncomplete();
 			},
 			onnext: () => session.next()
-		});
-		return session.component;
+		};
+		return { component, question: context };
 	});
 </script>
 
-<Tool trackTime />
+<SingleQuestion {component} {question} />

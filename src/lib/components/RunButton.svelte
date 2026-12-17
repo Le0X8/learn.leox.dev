@@ -32,7 +32,7 @@
 >
 	<FlagIcon />
 	<span class="max-sm:hidden">{name}</span>
-	<span class="flex w-14 gap-1 sm:w-18">
+	<span class="flex w-10 gap-1 sm:w-18">
 		{#each parts as { type, result } (type)}
 			<span
 				class={[

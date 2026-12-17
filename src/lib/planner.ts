@@ -38,6 +38,9 @@ export const dayNumber = (date: Date) =>
 
 export const currentDay = () => dayNumber(new Date());
 
+/** For milliseconds like `Date.now()`. */
+export const dayAt = (time: number) => dayNumber(new Date(time));
+
 /** 0 to 23 */
 export const currentHour = () => new Date().getHours();
 

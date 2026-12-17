@@ -35,12 +35,14 @@ import {
 } from '#lib/practice.js';
 import { currentDay, parseDay } from '#lib/planner.js';
 import {
-	generate,
 	levels,
+	randomSeed,
+	replay,
 	setOf,
 	targetTime,
 	type Difficulty,
 	type Exercise,
+	type ExerciseRef,
 	type TrainerDefinition
 } from './exercise';
 
@@ -149,8 +151,13 @@ export class TrainerState<Kind extends string, Visual> {
 		const { topic, set } = this.topic(kind, difficulty);
 		const last = this.#last?.kind === kind ? this.#last.questionIndex : undefined;
 		const question = chooseQuestion(topic, set, today, last);
-		this.#last = generate(this.definition, kind, difficulty, Math.random, question);
+		this.#last = this.replay({ kind, difficulty, seed: randomSeed(), questionIndex: question });
 		return this.#last;
+	}
+
+	/** Asks an earlier exercise again. */
+	replay(exercise: ExerciseRef<Kind>): Exercise<Kind, Visual> {
+		return replay(this.definition, exercise);
 	}
 
 	record(

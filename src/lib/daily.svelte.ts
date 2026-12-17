@@ -23,6 +23,7 @@ import {
 	type CourseProgress,
 	type CourseSummaries
 } from './course-progress';
+import { examStars, gradeOf, hasPassed, type ExamResult } from './exam';
 import { favorites } from './favorites.svelte';
 import { daysPerFreeze, goalFor } from './habit';
 import { habit } from './habit.svelte';
@@ -46,6 +47,7 @@ import { isOverclocked, runLength, runStars, runTypes, type RunResult } from './
 import { runs } from './runs.svelte';
 import { schedule } from './schedule.svelte';
 import { levels } from './trainer/exercise';
+import { weeks } from './week.svelte';
 import type { TopicState } from './trainer/state.svelte';
 
 /** How much to do per learning day until the exam of a course; undefined if there is none ahead. */
@@ -197,7 +199,8 @@ export const daily = {
 };
 
 export interface Reward {
-	type: 'mastered' | 'solid' | 'run' | 'quest' | 'streak' | 'goal' | 'achievement' | 'ring';
+	type:
+		'mastered' | 'solid' | 'run' | 'exam' | 'quest' | 'streak' | 'goal' | 'achievement' | 'ring';
 	title: string;
 	description?: string;
 	/** For the type `achievement`. Secret ones have no medal. */
@@ -234,12 +237,14 @@ export function finishExercise(
 	const { tier } = after;
 	const promoted =
 		tiers.indexOf(tier) < tiers.indexOf(before.tier) && (tier === 'mastered' || tier === 'solid');
-	if (promoted)
+	if (promoted) {
+		weeks.promote({ day: today, tool, kind, name, difficulty, tier });
 		rewards.push({
 			type: tier,
 			title: `${name} is ${tier}`,
 			description: tierCount(tool, tier)
 		});
+	}
 
 	const count = habit.record();
 	const { learningDay, minimum, streak, goalReached, lastDay } = habit.on(today);
@@ -377,4 +382,30 @@ export function finishRun(result: RunResult): Reward[] {
 	achievements.countRun(result);
 	rewards.push(...achievementRewards(rings));
 	return rewards;
+}
+
+/** An exam achieves a lot at once, so only the best of it is shown. */
+const examRewards: readonly Reward['type'][] = ['exam', 'achievement', 'ring', 'goal', 'quest'];
+const shownExamRewards = 5;
+
+/** Call this after the answers of an exam were recorded, with what they achieved. */
+export function finishExam(
+	result: ExamResult,
+	/** Only the first one of a day earns stars. */
+	isFirst: boolean,
+	earned: readonly Reward[]
+): Reward[] {
+	const rings = achievements.rings;
+	const grade = gradeOf(result.points, result.total);
+	const stars = isFirst ? examStars(grade) : 0;
+	achievements.addStars(stars);
+	const exam: Reward = {
+		type: 'exam',
+		title: hasPassed(grade) ? `Mock exam passed: ${grade}` : 'Mock exam handed in',
+		description: `${result.points} of ${result.total} points${stars ? `, +${stars} stars` : ''}`
+	};
+	return [exam, ...earned, ...achievementRewards(rings)]
+		.filter(({ type }) => examRewards.includes(type))
+		.toSorted((a, b) => examRewards.indexOf(a.type) - examRewards.indexOf(b.type))
+		.slice(0, shownExamRewards);
 }

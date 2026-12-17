@@ -1,5 +1,5 @@
 import type { Component } from 'svelte';
-import { tools, type ToolProps, type ToolSlug } from './catalog';
+import { loadComponents, type ToolComponents, type ToolProps } from './catalog';
 import { isInterrupted, type RunQuestion, type RunResult, type RunType } from './runs';
 
 export interface RunAnswer {
@@ -8,14 +8,12 @@ export interface RunAnswer {
 	time: number;
 }
 
-type Components = Partial<Record<ToolSlug, Component<ToolProps>>>;
-
 /** A run in progress. It isn't saved, as it has to be done in one go. */
 export class RunSession {
 	readonly type: RunType;
 	readonly questions: readonly RunQuestion[];
 	readonly day: number;
-	readonly #components: Components;
+	readonly #components: ToolComponents;
 
 	index = $state(0);
 	answers = $state.raw<readonly RunAnswer[]>([]);
@@ -29,7 +27,7 @@ export class RunSession {
 		type: RunType,
 		questions: readonly RunQuestion[],
 		day: number,
-		components: Components
+		components: ToolComponents
 	) {
 		this.type = type;
 		this.questions = questions;
@@ -39,13 +37,8 @@ export class RunSession {
 
 	/** Loads all tools first, so that nothing has to load during the run. */
 	static async start(type: RunType, questions: readonly RunQuestion[], day: number) {
-		const slugs = questions
-			.map(({ tool }) => tool)
-			.filter((tool, index, all) => all.indexOf(tool) === index);
-		const loaded = await Promise.all(
-			slugs.map(async (slug) => [slug, (await tools[slug].load()).default] as const)
-		);
-		return new RunSession(type, questions, day, Object.fromEntries(loaded));
+		const components = await loadComponents(questions.map(({ tool }) => tool));
+		return new RunSession(type, questions, day, components);
 	}
 
 	get question(): RunQuestion {

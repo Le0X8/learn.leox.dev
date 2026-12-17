@@ -62,6 +62,22 @@ a base path.
 - `src/lib/pacing.ts`: suggested topics and exercises per learning day, so that everything is mastered the day before the
   exam, including repetitions of what fades until then. Shown with the countdowns (days and learning days left) on the
   course page (`ExamCountdown.svelte`) if an exam date is set. The exam day itself doesn't count as a learning day.
+- Exercises can be repeated exactly: each one has a `seed`, and `replay` (`trainer/exercise.ts`) generates it again. So
+  generators and tools must not use `Math.random` or the date, only `rng`. Changing a generator changes the saved exercises, too.
+- Mistake review (`/review`): questions with a wrong first attempt, from tools, runs and exams, come back after 1, 3 and 7 days until all
+  three reviews are right; another mistake starts over. `mistakes.ts` (pure), `mistakes.svelte.ts` (saved). Only the last 3 mistakes of
+  a topic with random values are kept, or else the list would never end. The button with the number of due questions is next to the runs.
+- Mock exams (`/[course]/exam`, so no tool can have the slug `exam`): 90 minutes for 90 points. A question is worth its target time in
+  minutes, and tools with longer exercises get more points. `exam.ts` (pure: choice, points, grades), `exams.svelte.ts` (saved).
+  - The paper is saved with all answers, so it survives a reload. The clock goes on, and it is handed in when the time is up.
+  - No checks, hints or solutions before that. Then every question with an answer counts as an exercise; empty ones only earn no points.
+  - The grades are a common scale (50% to pass), not the one of a real exam. The first passed exam of a day earns 10 to 30 stars.
+- Weekly review (`/week`, `week.ts`, `week.svelte.ts`): numbers of the week, whether the pace is enough for the exams, what was learned and
+  what fades within 7 days. Suggested next to the runs on Sundays, and on Mondays for the last week; always linked from `/achievements`.
+  `finishExercise` logs when topics become solid or mastered, as the progress of the tools only knows the current tier.
+- Offline (`src/service-worker/`, with its own `tsconfig.json`): the first visit saves the whole site (about 3 MB), so that it works on the
+  bus. Pages come from the server if it answers within 3 seconds, so new versions show up at once. Old files stay until no tab uses them.
+  `static/manifest.webmanifest` makes it installable. Playwright blocks the service worker, except in the test for offline use.
 - Motivation ("get myself hooked", the user's request). It mainly rewards mastering topics and regularity. There are no
   leaderboards, and no lives that would stop the user from practicing. Nothing is shown for mistakes.
   - `src/lib/habit.ts` (pure) and `habit.svelte.ts` (saved): exercises per day, daily goal, learning day streak.
@@ -82,8 +98,9 @@ a base path.
     - It ends after more than 60 seconds on other tabs, or 5 minutes without input (more for long exercises).
     - On the home page, they are only a button with a short bar next to the dice (`RunButton.svelte`), as the card of the day
       must stay low (the user's request).
-    - Tools don't know about runs: `Trainer.svelte` shows only one question if there is a run context (`run-context.ts`,
-      `RunExercise.svelte`), else the whole page (`TrainerPage.svelte`). So every exercise tool works in runs automatically.
+    - Tools don't know about runs, reviews and exams: `Trainer.svelte` shows only one question if there is a question context
+      (`question-context.ts`, `SingleExercise.svelte`), else the whole page (`TrainerPage.svelte`). So every exercise tool works in
+      all of them automatically.
     - Everything right within the target time is "overclocked": the quests of the whole day earn double stars, the daily ring
       glows, and there are fireworks.
   - `src/lib/achievements.ts` (pure) and `achievements.svelte.ts` (saved): 21 achievements with five levels (bronze to diamond)
@@ -117,8 +134,8 @@ a base path.
     signed with `aws4fetch` in the address, so that the bucket's CORS settings need no extra headers.
   - Only `<bucket>/zufaulzumlernen/memory.json` is read or written. It is a backup plus where and when it was uploaded (device
     name and time zone, no location lookup), so it can also be imported by hand.
-  - It syncs when the site is opened, every five minutes if something changed, when coming back to the tab after that time, and
-    with "Sync now".
+  - It syncs when the site is opened, every five minutes if something changed, when coming back to the tab after that time, when
+    the connection comes back, and with "Sync now".
   - A version from elsewhere is never overwritten or taken over without asking (`SyncConflict.svelte`, with statistics from
     `memory-stats.ts`). The version that wasn't chosen is kept in this browser and can be downloaded in the settings. A file that can't
     be read is left alone.
@@ -129,7 +146,7 @@ a base path.
   - To test real signatures, don't rely on `s3rver`: it accepts every version 4 signature.
 - `src/lib/favorites.svelte.ts`: bookmarked courses, shown in the top bar without icons (too much teal otherwise). The user
   replaced the star with a bookmark; the storage key is still `favorite-courses`, so that nothing is lost.
-- Routes: `/` (courses), `/achievements` and `/run` (so no course can have these slugs), `/[course]` (groups and tools), `/[course]/[tool]`. Groups are not in the URL, so
+- Routes: `/` (courses), `/achievements`, `/review`, `/run` and `/week` (so no course can have these slugs), `/[course]` (groups and tools), `/[course]/[tool]`. Groups are not in the URL, so
   regrouping never breaks links.
 
 ## Adding things

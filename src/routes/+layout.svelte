@@ -26,11 +26,13 @@
 
 	let { children }: LayoutProps = $props();
 
-	let { course, tool } = $derived(page.params);
+	let course = $derived(page.params.course);
+	/** The last part of the path inside a course. */
+	let tool = $derived(page.route.id === '/[course]/exam' ? 'exam' : page.params.tool);
 	let onAchievements = $derived(page.route.id === '/achievements');
 	/** Pages next to the courses. */
 	let section = $derived(
-		onAchievements ? 'achievements' : page.route.id === '/run' ? 'run' : undefined
+		['/achievements', '/run', '/review', '/week'].find((route) => route === page.route.id)?.slice(1)
 	);
 
 	onMount(() => {

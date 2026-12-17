@@ -30,7 +30,8 @@
 			</div>
 		</div>
 		<div class="flex shrink-0 items-center gap-2">
-			<Skeleton class="h-9 w-25 sm:w-47" />
+			<Skeleton class="h-9 w-14 sm:w-16" />
+			<Skeleton class="h-9 w-21 sm:w-46" />
 			<Skeleton class="size-9" />
 		</div>
 	</div>

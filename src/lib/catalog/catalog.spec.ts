@@ -29,5 +29,8 @@ describe('catalog', () => {
 });
 
 it('leaves the addresses of other pages alone', () => {
-	for (const { slug } of courses) expect(['achievements', 'run']).not.toContain(slug);
+	for (const { slug } of courses)
+		expect(['achievements', 'review', 'run', 'week']).not.toContain(slug);
+	// Within every course
+	expect(slugs).not.toContain('exam');
 });

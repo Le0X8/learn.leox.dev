@@ -1,5 +1,6 @@
 import type { ToolSlug } from '#lib/catalog/index.js';
 import { finishExercise, type Reward } from '#lib/daily.svelte.js';
+import { mistakes } from '#lib/mistakes.svelte.js';
 import { targetTime, type Exercise } from './exercise';
 import type { TrainerState } from './state.svelte';
 
@@ -19,6 +20,17 @@ export function recordAnswer<Kind extends string, Visual>(
 	const { kind, difficulty } = exercise;
 	const before = trainer.topic(kind, difficulty);
 	trainer.record(exercise, correct, timed ? time : undefined);
+	const { seed, questionIndex, question } = exercise;
+	if (!correct && seed !== undefined)
+		mistakes.add({
+			tool: definition.slug as ToolSlug,
+			kind,
+			difficulty,
+			seed,
+			questionIndex,
+			name: definition.kinds[kind],
+			question
+		});
 	return finishExercise(
 		{
 			tool: definition.slug as ToolSlug,

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ClipboardPenIcon from '@lucide/svelte/icons/clipboard-pen';
 	import FolderOpenIcon from '@lucide/svelte/icons/folder-open';
 	import { resolve } from '$app/paths';
 	import { coursesLinking, tools } from '#lib/catalog/index.js';
@@ -8,6 +9,7 @@
 	import BookmarkButton from '#lib/components/BookmarkButton.svelte';
 	import RandomToolButton from '#lib/components/RandomToolButton.svelte';
 	import ToolStats from '#lib/components/ToolStats.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import * as Item from '#lib/components/ui/item/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
@@ -34,6 +36,16 @@
 		<p class="mt-1 text-muted-foreground">{course.titleEn}</p>
 	</div>
 	<div class="flex shrink-0 gap-2">
+		<Button
+			href={resolve('/[course]/exam', { course: course.slug })}
+			variant="outline"
+			class="max-sm:size-9 max-sm:px-0"
+			aria-label="Mock exam"
+			title="Mock exam"
+		>
+			<ClipboardPenIcon />
+			<span class="max-sm:hidden">Mock exam</span>
+		</Button>
 		<RandomToolButton tools={openTools} />
 		<BookmarkButton {course} />
 	</div>

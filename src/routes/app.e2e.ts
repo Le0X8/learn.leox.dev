@@ -558,11 +558,20 @@ test('pages are prerendered and keep their layout while loading', async ({ page,
 
 	const problems: string[] = [];
 	page.on('console', (message) => {
-		if (['warning', 'error'].includes(message.type())) problems.push(message.text());
+		const isExpected = message.text().startsWith('Service Worker registration blocked');
+		if (['warning', 'error'].includes(message.type()) && !isExpected) problems.push(message.text());
 	});
 	page.on('pageerror', (error) => problems.push(error.message));
 	await bookmarkRvs(page);
-	for (const path of ['/', '/rvs', '/rvs/tcp-trainer', '/achievements']) {
+	for (const path of [
+		'/',
+		'/rvs',
+		'/rvs/tcp-trainer',
+		'/rvs/exam',
+		'/achievements',
+		'/review',
+		'/week'
+	]) {
 		await page.goto(path);
 		await expect(page.getByRole('link', { name: 'RvS', exact: true })).toBeVisible();
 		const shift = await page.evaluate(
@@ -608,7 +617,7 @@ test('skeletons have the size of what they stand for', async ({ page }) => {
 
 	for (const width of [375, 1280]) {
 		await page.setViewportSize({ width, height: 900 });
-		for (const path of ['/', '/rvs', '/achievements', '/run']) {
+		for (const path of ['/', '/rvs', '/rvs/exam', '/achievements', '/run', '/review', '/week']) {
 			// The first visit remembers the heights.
 			await page.goto(path);
 			await expect(page.locator('main [data-slot=skeleton]')).toHaveCount(0);
@@ -1213,4 +1222,221 @@ test('exam training has three runs in order, and an overclocked one doubles the 
 	await page.goto('/rvs/hamming-trainer');
 	await page.getByRole('button', { name: 'Show solution' }).click();
 	await expect(page.getByRole('region', { name: /Notifications/ })).toContainText('+2 stars');
+});
+
+test('what was practiced offline is synced once the connection is back', async ({
+	page,
+	context
+}) => {
+	const { bucket, serve } = fakeBucket();
+	await serve(context);
+	await page.addInitScript(() =>
+		localStorage.setItem(
+			'zzl-private:credentials',
+			JSON.stringify({
+				endpoint: 'https://s3.example.org',
+				region: '',
+				bucket: 'notes',
+				accessKeyId: 'a',
+				secretAccessKey: 'b'
+			})
+		)
+	);
+	await page.goto('/rvs/hamming-trainer');
+	await expect.poll(() => bucket.file).toBeDefined();
+	await expect(page.locator('form [data-slot=card-title]')).toBeVisible();
+	expect(bucket.file).not.toContain('hamming-trainer:progress');
+
+	await context.setOffline(true);
+	await page.getByRole('button', { name: 'Show solution' }).click();
+	await expect(page.getByText(/with changes since then/)).toBeVisible();
+	expect(bucket.file).not.toContain('hamming-trainer:progress');
+	await context.setOffline(false);
+	await expect.poll(() => bucket.file).toContain('hamming-trainer:progress');
+});
+
+test.describe('offline', () => {
+	test.use({ serviceWorkers: 'allow' });
+
+	test('works without a connection after the first visit', async ({ page, context }) => {
+		await page.goto('/');
+		await page.evaluate(async () => {
+			const { active } = await navigator.serviceWorker.ready;
+			if (active?.state !== 'activated')
+				await new Promise((resolve) => active?.addEventListener('statechange', resolve));
+		});
+		await context.setOffline(true);
+
+		// Never opened before
+		await page.goto('/rvs/hamming-trainer?quest=1');
+		await expect(page.locator('form [data-slot=card-title]')).toBeVisible();
+		await page.getByRole('button', { name: 'Show solution' }).click();
+		await expect(page.getByRole('button', { name: 'Next exercise' })).toBeVisible();
+		await page.getByRole('link', { name: 'All courses' }).click();
+		await expect(page.getByRole('region', { name: 'Recently used' })).toContainText('Hamming code');
+		expect(await page.evaluate(() => document.fonts.check('16px "Inter Variable"'))).toBe(true);
+	});
+});
+
+test('mistakes come back as the same question, until they are right three times', async ({
+	page
+}) => {
+	await page.clock.setFixedTime(new Date(2027, 0, 5, 10));
+	await bookmarkRvs(page);
+	await page.addInitScript(
+		(known) =>
+			localStorage.setItem(
+				'zzl:cidr-trainer:settings',
+				JSON.stringify({ difficulty: 'easy', kinds: ['mask-to-prefix'], known })
+			),
+		allCidrKinds
+	);
+	const mask = page.locator('form').getByText(/^255\.[\d.]+$/);
+	const answer = page.getByLabel(/Prefix length/);
+	const next = page.getByRole('button', { name: 'Finish review' });
+
+	await page.goto('/rvs/cidr-trainer');
+	const asked = await mask.innerText();
+	await page.getByRole('button', { name: 'Show solution' }).click();
+
+	await page.goto('/review');
+	await expect(page.getByText('Nothing to review today')).toBeVisible();
+	await expect(page.getByText('tomorrow')).toBeVisible();
+
+	for (const day of [6, 9, 16]) {
+		await page.clock.setFixedTime(new Date(2027, 0, day, 10));
+		await page.goto('/');
+		await page.getByRole('link', { name: 'Review mistakes: 1 due today' }).click();
+		await page.getByRole('button', { name: 'Start review' }).click();
+		await expect(mask).toHaveText(asked);
+		const bits = asked
+			.split('.')
+			.map((part) => Number(part).toString(2).replaceAll('0', '').length)
+			.reduce((sum, ones) => sum + ones);
+		await answer.fill(`/${bits}`);
+		await answer.press('Enter');
+		await next.click();
+		await expect(page.getByText('1 of 1 question correct')).toBeVisible();
+	}
+	await expect(page.getByText('1 question learned this way so far.')).toBeVisible();
+	await page.reload();
+	await expect(page.getByText('No open mistakes')).toBeVisible();
+});
+
+test('a mock exam shows no solutions until it is handed in, and survives a reload', async ({
+	page
+}) => {
+	await page.clock.install({ time: new Date(2027, 0, 5, 10) });
+	await bookmarkRvs(page);
+	await page.goto('/rvs');
+	await page.getByRole('link', { name: 'Mock exam' }).click();
+	await page.getByRole('button', { name: 'Start the exam' }).click();
+	await expect(page.getByRole('timer')).toContainText(/(90:00|89:5\d) left/);
+	const questions = page.getByRole('navigation', { name: 'Questions' }).getByRole('button');
+	expect(await questions.count()).toBeGreaterThan(20);
+	await expect(page.getByRole('button', { name: /Check|Show solution|hint/ })).toHaveCount(0);
+
+	// Quizzes come first, as the groups keep their order.
+	const option = page.locator('form').locator('[role=radio], [role=checkbox]').first();
+	await option.click();
+	await expect(questions.first()).toHaveAccessibleName('Question 1, answered');
+	await page.clock.runFor(10 * 60_000);
+	await page.reload();
+	await expect(page.getByRole('timer')).toContainText(/(80:00|79:5\d) left/);
+	await expect(option).toBeChecked();
+
+	await page.getByRole('button', { name: 'Next question', exact: true }).click();
+	await expect(questions.nth(1)).toHaveAttribute('aria-current', 'true');
+
+	// The clock goes on while the page is closed.
+	await page.goto('/');
+	await page.clock.runFor(81 * 60_000);
+	await page.goto('/rvs/exam');
+	const result = page.getByRole('region', { name: 'Result' });
+	await expect(result).toContainText('Not passed yet');
+	await expect(result).toContainText('5.0');
+	await expect(result).toContainText('of 90 points');
+	await expect(page.getByText(/of 90 points in 90 min/)).toBeVisible();
+	await expect(questions.first()).toHaveAccessibleName(/Question 1, (correct|partly|wrong)/);
+	await expect(questions.nth(1)).toHaveAccessibleName('Question 2, wrong');
+	await expect(page.locator('form ol li, form [data-slot=separator]').first()).toBeVisible();
+
+	// Only the answered question counts as an exercise.
+	const stored = await page.evaluate(() => localStorage.getItem('zzl:habit')!);
+	expect(Object.values((JSON.parse(stored) as { counts: object }).counts)).toEqual([1]);
+	await page.reload();
+	await expect(result).toBeVisible();
+	const again = await page.evaluate(() => localStorage.getItem('zzl:exams')!);
+	expect((JSON.parse(again) as { results: unknown[] }).results).toHaveLength(1);
+});
+
+test('the weekly review is suggested on Sundays', async ({ page }) => {
+	await page.clock.setFixedTime(new Date(2027, 0, 9, 10));
+	await bookmarkRvs(page);
+	await page.addInitScript(() => {
+		localStorage.setItem(
+			'zzl:schedule',
+			JSON.stringify({ learningDays: { rvs: [0, 2, 4] }, exams: { rvs: '2027-03-01' } })
+		);
+		if (localStorage.getItem('zzl:habit')) return;
+		const topic = (day: number) => ({
+			recent: Array.from({ length: 8 }, () => true),
+			correct: [3],
+			run: { day, questions: [] },
+			flawlessDays: [day - 2, day - 1, day],
+			review: { day, interval: 7 }
+		});
+		// Wednesday, 6 January
+		const day = Date.UTC(2027, 0, 6) / 864e5;
+		localStorage.setItem(
+			'zzl:habit',
+			JSON.stringify({ counts: { [day - 7]: 20, [day]: 40 }, streak: { settled: day + 2 } })
+		);
+		localStorage.setItem(
+			'zzl:cidr-trainer:progress',
+			JSON.stringify({
+				topics: { easy: { 'mask-to-prefix': topic(day) } },
+				days: { '2027-01-06': { correct: 30, slow: 0, failed: 10, times: [] } }
+			})
+		);
+		localStorage.setItem(
+			'zzl:weeks',
+			JSON.stringify({
+				promotions: [
+					{
+						day,
+						tool: 'cidr-trainer',
+						kind: 'mask-to-prefix',
+						name: 'Subnet mask → prefix',
+						difficulty: 'easy',
+						tier: 'mastered'
+					}
+				]
+			})
+		);
+	});
+	const link = page.getByRole('link', { name: /Weekly review/ });
+
+	await page.goto('/');
+	await expect(page.getByRole('region', { name: 'Today' })).toBeVisible();
+	await expect(link).toHaveCount(0);
+
+	await page.clock.setFixedTime(new Date(2027, 0, 10, 10));
+	await page.goto('/');
+	await expect(link).toHaveAccessibleName('Weekly review, new');
+	await link.click();
+	await expect(page.getByText('04. January to 10. January')).toBeVisible();
+	const numbers = page.getByRole('region', { name: 'Numbers' });
+	await expect(numbers).toContainText('40');
+	await expect(numbers).toContainText('20 the week before');
+	await expect(numbers).toContainText('75%');
+	await expect(numbers).toContainText('1/3');
+	await expect(page.getByRole('region', { name: 'Learned this week' })).toContainText('Mastered');
+	await expect(page.getByRole('region', { name: 'About to fade' })).toContainText('3 days left');
+	await expect(page.getByRole('region', { name: 'Pace for RvS' })).toContainText(
+		'behind your pace'
+	);
+
+	await page.goto('/');
+	await expect(link).toHaveAccessibleName('Weekly review');
 });

@@ -11,16 +11,21 @@
 	import { courses as allCourses } from '#lib/catalog/index.js';
 	import DailyCard from '#lib/components/DailyCard.svelte';
 	import RandomToolButton from '#lib/components/RandomToolButton.svelte';
+	import ReviewButton from '#lib/components/ReviewButton.svelte';
 	import RunButton from '#lib/components/RunButton.svelte';
 	import TodayCourse from '#lib/components/TodayCourse.svelte';
+	import WeekButton from '#lib/components/WeekButton.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import type { CourseSummaries } from '#lib/course-progress.js';
 	import { dailyGoal, quests, todaysCourses } from '#lib/daily.svelte.js';
 	import { habit } from '#lib/habit.svelte.js';
+	import { dueOn } from '#lib/mistakes.js';
+	import { reviewable } from '#lib/mistakes.svelte.js';
 	import { currentDay, formatDay, formatLongDay, planDays, weekday } from '#lib/planner.js';
 	import { rememberHeight } from '#lib/reserved-height.js';
 	import { runsOn } from '#lib/runs.js';
+	import { isReviewDay } from '#lib/week.js';
 	import { schedule } from '#lib/schedule.svelte.js';
 
 	/** Of the bookmarked courses; others are never suggested. */
@@ -89,6 +94,8 @@
 				<p class="text-muted-foreground max-sm:order-last max-sm:w-full">{formatLongDay(today)}</p>
 			</div>
 			<div class="flex shrink-0 items-center gap-2">
+				{#if isReviewDay(today)}<WeekButton {today} />{/if}
+				<ReviewButton due={dueOn(reviewable(summaries), today).length} />
 				<RunButton {today} types={runsOn(plan)} />
 				<RandomToolButton tools={openTools} />
 			</div>

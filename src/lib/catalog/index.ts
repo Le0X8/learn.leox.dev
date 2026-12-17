@@ -1,6 +1,7 @@
 import { courses, type Course } from './courses';
 import type { PracticeSummary } from '../practice';
-import { tools, type Tool, type ToolProps, type ToolSlug } from './tools';
+import type { Component } from 'svelte';
+import { tools, type AnyTrainer, type Tool, type ToolProps, type ToolSlug } from './tools';
 
 export { courses, tools };
 export type { Course, Tool, ToolProps, ToolSlug };
@@ -24,8 +25,23 @@ export function coursesLinking(tool: ToolSlug): Course[] {
 	return courses.filter((course) => courseTools(course).includes(tool));
 }
 
+export type ToolComponents = Partial<Record<ToolSlug, Component<ToolProps>>>;
+
+/** Loads several tools at once, so that nothing has to load between their questions. */
+export async function loadComponents(slugs: readonly ToolSlug[]): Promise<ToolComponents> {
+	const loaded = await Promise.all(
+		[...new Set(slugs)].map(async (slug) => [slug, (await tools[slug].load()).default] as const)
+	);
+	return Object.fromEntries(loaded);
+}
+
 /** Gives access to a tool's metrics without loading the tool; undefined if it doesn't keep scores. */
 export async function loadSummarize(slug: ToolSlug): Promise<(() => PracticeSummary) | undefined> {
 	const tool: Tool = tools[slug];
 	return (await tool.loadProgress?.())?.summarize;
+}
+
+export async function loadTrainer(slug: ToolSlug): Promise<AnyTrainer | undefined> {
+	const tool: Tool = tools[slug];
+	return (await tool.loadProgress?.())?.trainer;
 }

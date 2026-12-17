@@ -110,6 +110,15 @@ export const habit = {
 			streak: withToday(streak, today, learningDay, count)
 		};
 	},
+	/** Exercises on some days in a row. */
+	total(first: number, count: number): number {
+		const { counts } = stored.current;
+		return Object.entries(counts)
+			.filter(([day]) => Number(day) >= first && Number(day) < first + count)
+			.reduce((sum, [, count]) => sum + count, 0);
+	},
+	/** Whether the minimum of a day was reached, however it was planned. */
+	reached: (day: number) => (stored.current.counts[day] ?? 0) >= minimumOn(day),
 	/** What became of a learning day; undefined if nothing did. */
 	outcome(day: number): 'reached' | 'frozen' | undefined {
 		const { counts, streak } = stored.current;
