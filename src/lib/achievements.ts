@@ -373,16 +373,24 @@ export interface RingProgress {
 	overclocked: number;
 }
 
-/** Looks of the daily ring, by what unlocks them. Those for stars first, the cheapest at the start. */
+/** Looks of the daily ring. Those for stars fill the first row, the cheapest first, and the others the second one. */
 export const ringStyles = {
 	teal: { name: 'Teal', needs: 'stars', count: 0 },
 	ocean: { name: 'Ocean', needs: 'stars', count: 100 },
 	ember: { name: 'Ember', needs: 'stars', count: 400 },
+	forest: { name: 'Forest', needs: 'stars', count: 750 },
 	aurora: { name: 'Aurora', needs: 'stars', count: 1200 },
+	blossom: { name: 'Blossom', needs: 'stars', count: 2000 },
 	gold: { name: 'Pure gold', needs: 'stars', count: 3000 },
 	prism: { name: 'Prism', needs: 'stars', count: 6000 },
+	copper: { name: 'Copper', needs: 'runs', count: 10 },
 	circuit: { name: 'Circuit', needs: 'runs', count: 25 },
-	plasma: { name: 'Plasma', needs: 'overclocked', count: 1 }
+	chrome: { name: 'Chrome', needs: 'runs', count: 75 },
+	fiber: { name: 'Fiber', needs: 'runs', count: 150 },
+	plasma: { name: 'Plasma', needs: 'overclocked', count: 1 },
+	neon: { name: 'Neon', needs: 'overclocked', count: 5 },
+	lightning: { name: 'Lightning', needs: 'overclocked', count: 15 },
+	supernova: { name: 'Supernova', needs: 'overclocked', count: 40 }
 } as const satisfies Record<string, { name: string; needs: keyof RingProgress; count: number }>;
 export type RingStyle = keyof typeof ringStyles;
 export const ringStyleIds = Object.keys(ringStyles) as RingStyle[];

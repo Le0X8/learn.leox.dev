@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import FlagIcon from '@lucide/svelte/icons/flag';
 	import LockIcon from '@lucide/svelte/icons/lock';
 	import StarIcon from '@lucide/svelte/icons/star';
@@ -24,6 +25,7 @@
 	import { achievementIcons } from '#lib/components/achievement-icons.js';
 	import GermanTerm from '#lib/components/GermanTerm.svelte';
 	import GoalRing from '#lib/components/GoalRing.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
@@ -31,6 +33,7 @@
 	import { saved } from '#lib/persisted.svelte.js';
 	import { currentDay } from '#lib/planner.js';
 	import { questsPerDay } from '#lib/quests.js';
+	import { rememberRows } from '#lib/reserved-height.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -77,11 +80,12 @@
 				.slice(0, 3)
 	);
 	let unlocked = $derived(achievements.rings);
+	let choosingRing = $state(false);
 	const ringNeeds = (id: RingStyle) => {
 		const { needs, count } = ringStyles[id];
 		if (needs === 'stars') return `${count} stars`;
 		if (needs === 'runs') return `${count} runs`;
-		return 'an overclocked run';
+		return count === 1 ? 'an overclocked run' : `${count} overclocked runs`;
 	};
 </script>
 
@@ -96,7 +100,7 @@
 <p class="mt-1 text-muted-foreground">Levels stay once you reach them, even if topics fade.</p>
 
 <Card.Root role="region" aria-label="Stars" class="mt-6">
-	<Card.Content class="grid gap-x-12 gap-y-8 md:grid-cols-2">
+	<Card.Content class="grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-8 md:grid-cols-2">
 		<div>
 			<div class="flex gap-x-6">
 				<!-- Wide enough for four digits, so that the levels stay in place. -->
@@ -104,8 +108,9 @@
 					<div
 						class="flex h-12 items-center gap-2 text-5xl leading-none font-semibold tabular-nums"
 					>
+						<!-- First, as the width of the number isn't known before. -->
+						<StarIcon class="size-8 shrink-0 fill-gold text-gold" aria-hidden="true" />
 						{#if saved.ready}{stars}{:else}<Skeleton class="h-10 w-20" />{/if}
-						<StarIcon class="size-8 fill-gold text-gold" aria-hidden="true" />
 					</div>
 					<p class="mt-2 font-medium">{stars === 1 ? 'star' : 'stars'}</p>
 				</div>
@@ -151,58 +156,95 @@
 			</ul>
 		</div>
 
-		<div class="md:col-span-2">
-			<h2 class="text-base font-medium">Ring style</h2>
-			<p class="text-muted-foreground">
-				{#if unlocked.length < ringStyleIds.length}
-					Stars and runs unlock new looks for your daily ring. Stars are never spent.
-				{:else}
-					You unlocked all of them.
-				{/if}
-			</p>
-			<ToggleGroup.Root
-				type="single"
-				variant="outline"
-				spacing={2}
-				aria-label="Ring style"
-				class="mt-4 grid w-full grid-cols-2 min-[26rem]:grid-cols-4 lg:grid-cols-8"
-				bind:value={
-					() => ring,
-					// Empty when the active one is clicked again: keep it.
-					(style) => {
-						achievements.ring = ringStyleIds.find((id) => id === style) ?? ring;
-					}
-				}
-			>
-				{#each ringStyleIds as id (id)}
-					{@const { name, needs, count } = ringStyles[id]}
-					{@const locked = !unlocked.includes(id)}
-					<ToggleGroup.Item
-						value={id}
-						disabled={locked}
-						aria-label={locked ? `${name}, unlocked with ${ringNeeds(id)}` : name}
-						class="h-auto flex-col gap-2 py-3 data-[state=on]:border-primary"
+		<div class="border-t pt-6 md:col-span-2">
+			<div class="flex items-center gap-x-4">
+				<GoalRing count={7} goal={10} done={false} strokeWidth={13} class="size-10 shrink-0" />
+				<div class="min-w-0 flex-1">
+					<h2 class="text-base font-medium">Ring style</h2>
+					<div class="flex h-5 items-center text-muted-foreground tabular-nums">
+						{#if saved.ready}
+							<p class="truncate">
+								{ringStyles[ring].name}, {unlocked.length} of {ringStyleIds.length}
+								<span class="max-sm:sr-only">unlocked</span>
+							</p>
+						{:else}
+							<Skeleton class="h-4 w-36" />
+						{/if}
+					</div>
+				</div>
+				<Button
+					variant="outline"
+					size="sm"
+					aria-expanded={choosingRing}
+					aria-controls="ring-styles"
+					onclick={() => (choosingRing = !choosingRing)}
+				>
+					{choosingRing ? 'Hide' : 'Show'} <span class="-ml-0.5 max-sm:sr-only">styles</span>
+					<ChevronDownIcon class={['transition-transform', choosingRing && 'rotate-180']} />
+				</Button>
+			</div>
+			{#if choosingRing}
+				<div id="ring-styles">
+					<ToggleGroup.Root
+						type="single"
+						variant="outline"
+						spacing={2}
+						aria-label="Ring style"
+						class="mt-4 grid w-full grid-cols-2 min-[21rem]:grid-cols-4 lg:grid-cols-8"
+						bind:value={
+							() => ring,
+							// Empty when the active one is clicked again: keep it.
+							(style) => {
+								achievements.ring = ringStyleIds.find((id) => id === style) ?? ring;
+							}
+						}
 					>
-						<GoalRing count={7} goal={10} done={false} strokeWidth={13} look={id} class="size-12" />
-						<span class="leading-5">{name}</span>
-						<span class="flex h-5 items-center gap-1 text-xs text-muted-foreground tabular-nums">
-							{#if locked}
-								<LockIcon class="size-3" />
-								{count}
-								{#if needs === 'stars'}
-									<StarIcon class="size-3 fill-gold text-gold" />
-								{:else if needs === 'runs'}
-									<FlagIcon class="size-3" />
-								{:else}
-									<ZapIcon class="size-3" />
-								{/if}
-							{:else}
-								{id === ring ? 'In use' : 'Unlocked'}
-							{/if}
-						</span>
-					</ToggleGroup.Item>
-				{/each}
-			</ToggleGroup.Root>
+						{#each ringStyleIds as id (id)}
+							{@const { name, needs, count } = ringStyles[id]}
+							{@const locked = !unlocked.includes(id)}
+							<ToggleGroup.Item
+								value={id}
+								disabled={locked}
+								aria-label={locked ? `${name}, unlocked with ${ringNeeds(id)}` : name}
+								class="h-auto min-w-0 flex-col gap-2 px-1 py-3 data-[state=on]:border-primary max-sm:text-xs"
+							>
+								<GoalRing
+									count={7}
+									goal={10}
+									done={false}
+									strokeWidth={13}
+									look={id}
+									class="size-12"
+								/>
+								<span class="leading-5">{name}</span>
+								<span
+									class="flex h-5 items-center gap-1 text-xs text-muted-foreground tabular-nums"
+								>
+									{#if locked}
+										<LockIcon class="size-3" />
+										{count}
+										{#if needs === 'stars'}
+											<StarIcon class="size-3 fill-gold text-gold" />
+										{:else if needs === 'runs'}
+											<FlagIcon class="size-3" />
+										{:else}
+											<ZapIcon class="size-3" />
+										{/if}
+									{:else}
+										{id === ring ? 'In use' : 'Unlocked'}
+									{/if}
+								</span>
+							</ToggleGroup.Item>
+						{/each}
+					</ToggleGroup.Root>
+					{#if unlocked.length < ringStyleIds.length}
+						<p class="mt-4 text-muted-foreground">
+							Stars, finished runs and overclocked runs unlock new looks for your daily ring. Stars
+							are never spent.
+						</p>
+					{/if}
+				</div>
+			{/if}
 		</div>
 	</Card.Content>
 </Card.Root>
@@ -210,7 +252,12 @@
 {#snippet list(name: string, ids: readonly AchievementId[])}
 	<section class="mt-10" aria-labelledby="group-{name}">
 		<h2 id="group-{name}" class="text-xl font-semibold tracking-tight">{name}</h2>
-		<div role="list" class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+		<div
+			role="list"
+			class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+			style:grid-template-rows={values ? undefined : `var(--${name.toLowerCase()}-rows)`}
+			{@attach values && rememberRows(name.toLowerCase())}
+		>
 			{#each ids as id (id)}
 				<AchievementCard
 					{id}

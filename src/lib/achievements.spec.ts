@@ -58,11 +58,13 @@ it('adds up stars, which unlock all ring styles in the end', () => {
 		...secretIds.map((id) => [id, 1] as const)
 	]);
 	const stars = totalStars(everything, noStats);
-	expect(unlockedRings({ stars, runs: 25, overclocked: 1 })).toEqual(ringStyleIds);
-	expect(unlockedRings({ stars: 400, runs: 24, overclocked: 0 })).toEqual([
+	expect(unlockedRings({ stars, runs: 150, overclocked: 40 })).toEqual(ringStyleIds);
+	expect(unlockedRings({ stars: 750, runs: 24, overclocked: 0 })).toEqual([
 		'teal',
 		'ocean',
-		'ember'
+		'ember',
+		'forest',
+		'copper'
 	]);
 	expect(unlockedRings({ stars: 0, runs: 0, overclocked: 1 }, ['ember'])).toEqual([
 		'teal',
