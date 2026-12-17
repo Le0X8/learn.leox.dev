@@ -11,6 +11,7 @@
 	import { courses as allCourses } from '#lib/catalog/index.js';
 	import DailyCard from '#lib/components/DailyCard.svelte';
 	import RandomToolButton from '#lib/components/RandomToolButton.svelte';
+	import RunButton from '#lib/components/RunButton.svelte';
 	import TodayCourse from '#lib/components/TodayCourse.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import type { CourseSummaries } from '#lib/course-progress.js';
@@ -84,11 +85,14 @@
 				<h2 id="today" class="text-2xl font-semibold tracking-tight">Today</h2>
 				<p class="text-muted-foreground">{formatLongDay(today)}</p>
 			</div>
-			<RandomToolButton tools={openTools} />
+			<div class="flex shrink-0 items-center gap-2">
+				<RunButton {today} types={runsOn(plan)} />
+				<RandomToolButton tools={openTools} />
+			</div>
 		</div>
 
 		<div class="space-y-4">
-			<DailyCard {today} goal={dailyGoal(shown, today)} runTypes={runsOn(plan)} {hasSchedule} />
+			<DailyCard {today} goal={dailyGoal(shown, today)} {hasSchedule} />
 			{#each shown as { course, progress } (course.slug)}
 				<TodayCourse {course} {progress} reason={reason(course.slug)} />
 			{/each}

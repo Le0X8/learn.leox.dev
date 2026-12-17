@@ -13,7 +13,6 @@
 		type PracticeSummary
 	} from '#lib/practice.js';
 	import { timeAgo } from '#lib/time-ago.js';
-	import { timeTracking } from '#lib/time-tracking.svelte.js';
 
 	interface Props {
 		tool: ToolSlug;
@@ -68,7 +67,7 @@
 				<p class="font-serif text-base text-muted-foreground">{tools[tool].description}</p>
 			{:else}
 				<MetricGrid metrics={metricsOf(summary)} />
-				<DailyChart days={summary.days} showTime={timeTracking.isOn(tool)} />
+				<DailyChart days={summary.days} />
 				{#if summary.weakAreas.length}
 					<div class="text-sm">
 						<p class="font-medium">Needs practice</p>

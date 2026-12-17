@@ -13,7 +13,6 @@
 	import { allQuestsStars } from '#lib/achievements.js';
 	import { achievements } from '#lib/achievements.svelte.js';
 	import { coursesLinking, tools } from '#lib/catalog/index.js';
-	import DailyRuns from '#lib/components/DailyRuns.svelte';
 	import DifficultyBadge from '#lib/components/DifficultyBadge.svelte';
 	import GoalRing from '#lib/components/GoalRing.svelte';
 	import { questIcons } from '#lib/components/quest-icons.js';
@@ -23,19 +22,16 @@
 	import { favorites } from '#lib/favorites.svelte.js';
 	import { habit } from '#lib/habit.svelte.js';
 	import { questTarget, questTool, questTypes, type Quest } from '#lib/quests.js';
-	import type { RunType } from '#lib/runs.js';
 	import { runs } from '#lib/runs.svelte.js';
 
 	interface Props {
 		today: number;
 		goal: number;
-		/** Runs of the day. */
-		runTypes: readonly RunType[];
 		/** Without learning days or exams, there is no streak. */
 		hasSchedule: boolean;
 	}
 
-	let { today, goal, runTypes, hasSchedule }: Props = $props();
+	let { today, goal, hasSchedule }: Props = $props();
 
 	let { count, learningDay, minimum, goalReached, streak } = $derived(habit.on(today));
 	let done = $derived(goalReached || count >= goal);
@@ -65,7 +61,7 @@
 </script>
 
 <Card.Root role="group" aria-label="Daily goal">
-	<Card.Content class="grid gap-x-12 gap-y-6 md:grid-cols-2">
+	<Card.Content class="grid gap-x-12 gap-y-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
 		<div class="flex min-h-32 items-center gap-4 sm:gap-5">
 			<GoalRing {count} {goal} {minimum} {done} glowing={overclocked} class="size-24 sm:size-28">
 				<p class="text-center">
@@ -109,9 +105,7 @@
 			</div>
 		</div>
 
-		<div class="min-w-0"><DailyRuns {today} types={runTypes} /></div>
-
-		<div class="min-w-0 md:col-span-2">
+		<div class="min-w-0">
 			<div class="flex items-center justify-between gap-x-4">
 				<h3 class="flex flex-wrap items-center gap-x-2 text-base font-medium">
 					Quests of the day
@@ -128,7 +122,7 @@
 				</a>
 			</div>
 			{#if items.length}
-				<ol aria-label="Quests" class="mt-3 grid gap-x-12 gap-y-2 sm:grid-cols-2">
+				<ol aria-label="Quests" class="mt-3 grid gap-x-8 gap-y-2 sm:grid-cols-2">
 					{#each items as quest, index (quest.type)}
 						{@const { type, topic, count, done } = quest}
 						{@const Icon = done ? CircleCheckIcon : questIcons[type]}

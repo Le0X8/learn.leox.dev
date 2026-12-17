@@ -18,10 +18,13 @@
 			<p class="text-2xl font-semibold tracking-tight">Today</p>
 			<Skeleton class="h-6 w-52 max-sm:basis-full" />
 		</div>
-		<Skeleton class="size-9 shrink-0" />
+		<div class="flex shrink-0 gap-2">
+			<Skeleton class="h-9 w-28 sm:w-44" />
+			<Skeleton class="size-9" />
+		</div>
 	</div>
 	<Card.Root class="mb-4 shrink-0">
-		<Card.Content class="grid gap-x-12 gap-y-6 md:grid-cols-2">
+		<Card.Content class="grid gap-x-12 gap-y-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
 			<div class="flex h-32 items-center gap-4 sm:gap-5">
 				<Skeleton class="size-24 shrink-0 rounded-full sm:size-28" />
 				<div class="w-full space-y-2">
@@ -29,12 +32,8 @@
 				</div>
 			</div>
 			<div>
-				<Skeleton class="h-8 w-full" />
-				<Skeleton class="mt-3 h-10 w-full" />
-			</div>
-			<div class="md:col-span-2">
 				<Skeleton class="h-6 w-32" />
-				<div class="mt-3 grid gap-x-12 gap-y-2 sm:grid-cols-2">
+				<div class="mt-3 grid gap-x-8 gap-y-2 sm:grid-cols-2">
 					{#each { length: 6 }, index (index)}<Skeleton class="h-10 w-full" />{/each}
 				</div>
 			</div>

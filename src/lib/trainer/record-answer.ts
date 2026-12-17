@@ -18,7 +18,7 @@ export function recordAnswer<Kind extends string, Visual>(
 	const { definition } = trainer;
 	const { kind, difficulty } = exercise;
 	const before = trainer.topic(kind, difficulty);
-	trainer.record(exercise, correct, trackTime ? time : undefined);
+	trainer.record(exercise, correct, time, trackTime);
 	return finishExercise(
 		{
 			tool: definition.slug as ToolSlug,

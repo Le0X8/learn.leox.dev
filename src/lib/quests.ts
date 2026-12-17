@@ -22,7 +22,7 @@ export const questTypes = {
 	focus: { scope: 'tool', title: 'Focus on one tool', target: 20, unit: 'exercises' },
 	dust: { scope: 'tool', title: 'Dust off an old tool', target: 10, unit: 'correct' },
 	climb: { scope: 'tool', title: 'Climb the ladder', target: 3, unit: 'difficulties correct' },
-	sweep: { scope: 'tool', title: 'Clean sweep', target: 3, unit: 'kinds of exercises correct' },
+	sweep: { scope: 'tool', title: 'Clean sweep', target: 3, unit: 'kinds correct' },
 	toolRow: { scope: 'tool', title: 'Find your rhythm', target: 8, unit: 'correct in a row' },
 	explore: { scope: 'any', title: 'Break new ground', target: 4, unit: 'new topics tried' },
 	variety: { scope: 'any', title: 'Mix it up', target: 5, unit: 'different tools' },

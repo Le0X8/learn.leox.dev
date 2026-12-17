@@ -15,7 +15,7 @@
 	} from '#lib/practice.js';
 	import { formatDuration } from '#lib/stopwatch.js';
 
-	let { days, showTime }: { days: Days; showTime: boolean } = $props();
+	let { days }: { days: Days } = $props();
 
 	const shownDays = 14;
 	const dateFormat = new Intl.DateTimeFormat('en-GB', {
@@ -38,7 +38,7 @@
 			`${correct} correct`,
 			slow && `${slow} slow`,
 			`${failed} failed`,
-			showTime && time !== undefined && `median time ${formatDuration(time)}`
+			time !== undefined && `median time ${formatDuration(time)}`
 		]
 			.filter(Boolean)
 			.join(', ');
@@ -56,7 +56,7 @@
 	let slowest = $derived(Math.max(...columns.map((column) => column.time ?? 0)));
 	/** In percent of the plot. Stays below the top edge, so the dots aren't cut off. */
 	let points = $derived(
-		!showTime || slowest === 0
+		slowest === 0
 			? []
 			: columns.flatMap(({ time }, index) =>
 					time === undefined
@@ -165,11 +165,11 @@
 		</div>
 		<dl class="flex flex-wrap gap-x-3 gap-y-1">
 			{@render legend('Correct', shown.counts.correct, 'size-2 bg-correct')}
-			{#if showTime || sumCounts(columns).slow}
+			{#if sumCounts(columns).slow}
 				{@render legend('Slow', shown.counts.slow, 'size-2 bg-slow-striped')}
 			{/if}
 			{@render legend('Failed', shown.counts.failed, 'size-2 bg-failed')}
-			{#if showTime}
+			{#if points.length}
 				{@render legend('Median time', formatTime(shown.time), 'h-0.5 w-3 bg-foreground')}
 			{/if}
 		</dl>

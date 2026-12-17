@@ -80,6 +80,8 @@ a base path.
     Claude's choice). `runs.ts` (pure): types, choice of questions, stars, what counts as an interruption. `runs.svelte.ts`: saved
     results, never reset. `run-session.svelte.ts`: the run in progress, deliberately not saved.
     - It ends after more than 60 seconds on other tabs, or 5 minutes without input (more for long exercises).
+    - On the home page, they are only a button with a short bar next to the dice (`RunButton.svelte`), as the card of the day
+      must stay low (the user's request).
     - Tools don't know about runs: `Trainer.svelte` shows only one question if there is a run context (`run-context.ts`,
       `RunExercise.svelte`), else the whole page (`TrainerPage.svelte`). So every exercise tool works in runs automatically.
     - Everything right within the target time is "overclocked": the quests of the whole day earn double stars, the daily ring
@@ -103,10 +105,10 @@ a base path.
   A tool only counts as used once an exercise is finished (right or wrong), not when it is opened: `TrainerPage.svelte` calls
   `recordVisit` (runs don't), and a tool without `Trainer` has to do it itself.
 - `src/lib/time-tracking.svelte.ts`: per-tool "Track time" switch, rendered by the tool page for every tool and
-  passed to it as `trackTime`. Tools measure with `Stopwatch` (pauses while the tab is hidden), show
-  `ElapsedTime`, and only record times of correct first attempts. Correct answers over the tool's target time
-  (per exercise kind, scaled by difficulty) have the outcome `slow`; they still count as successes for
-  ratings and streaks.
+  passed to it as `trackTime`. Tools measure with `Stopwatch` (pauses while the tab is hidden). Times of correct first attempts
+  are always recorded, so that the line in `DailyChart` never goes missing (the user missed it). The switch only decides
+  whether the timer (`ElapsedTime`) is shown and correct answers over the tool's target time (per exercise kind, scaled by
+  difficulty) have the outcome `slow`; they still count as successes for ratings and streaks.
 - `src/lib/backup.ts`: export/import of all `zzl:` localStorage keys (footer on every page). New `Persisted`
   values are included automatically, so their `parse` must tolerate old or invalid data.
 - Memory sync (the user's own S3-like bucket), next to export and import in the footer (`DataControls.svelte`):

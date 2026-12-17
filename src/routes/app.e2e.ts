@@ -210,6 +210,14 @@ test('time tracking is off by default and records correct first attempts', async
 	};
 	await expect(answer).toBeVisible();
 	await expect(timer).toBeHidden();
+
+	// Times are recorded without the switch too, but nothing counts as slow.
+	const recent = page.getByRole('region', { name: 'Recently used' });
+	await page.clock.runFor(60_000);
+	await solve();
+	await page.getByRole('link', { name: 'All courses' }).click();
+	await expect(recent).toContainText('1 correct, 0 failed, median time 1:00');
+	await page.goto('/rvs/cidr-trainer');
 	await page.getByRole('switch', { name: 'Track time' }).click();
 
 	await page.clock.runFor(42_000);
@@ -223,9 +231,8 @@ test('time tracking is off by default and records correct first attempts', async
 	await expect(page.getByText('Solved in 0:08.')).toBeVisible();
 
 	await page.getByRole('link', { name: 'All courses' }).click();
-	const recent = page.getByRole('region', { name: 'Recently used' });
-	await expect(recent).toContainText(/Median time\s*0:25/);
-	await expect(recent).toContainText('1 correct, 1 slow, 0 failed, median time 0:25');
+	await expect(recent).toContainText(/Median time\s*0:42/);
+	await expect(recent).toContainText('2 correct, 1 slow, 0 failed, median time 0:42');
 });
 
 test('unknown paths show an error', async ({ page }) => {
@@ -1048,7 +1055,9 @@ test('a daily run has to be done in one go', async ({ page }) => {
 	await page.clock.install({ time: new Date(2027, 0, 6, 10) });
 	await page.goto('/');
 	const goal = page.getByRole('group', { name: 'Daily goal' });
-	await goal.getByRole('link', { name: 'Start' }).click();
+	const run = page.getByRole('link', { name: /^Daily run/ });
+	await expect(run).toHaveAccessibleName('Daily run: 0 of 1 done');
+	await run.click();
 	const start = page.getByRole('button', { name: 'Start' });
 	await start.click();
 	await expect(page.getByText('Question 1 of 30')).toBeVisible();
@@ -1082,7 +1091,7 @@ test('a daily run has to be done in one go', async ({ page }) => {
 		.filter({ has: page.getByRole('heading', { name: 'Daily driver' }) });
 	await expect(card).toContainText('1 of 3');
 	await page.goto('/');
-	await expect(goal).toContainText('0 of 30 correct in');
+	await expect(run).toHaveAccessibleName('Daily run: 1 of 1 done');
 	await expect(goal).toContainText(/32\s*of 60/);
 });
 
@@ -1117,7 +1126,7 @@ test('exam training has three runs in order, and an overclocked one doubles the 
 
 	await page.goto('/');
 	const goal = page.getByRole('group', { name: 'Daily goal' });
-	await expect(goal.getByRole('link', { name: 'Start load test' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Daily runs: 1 of 3 done' })).toBeVisible();
 	await expect(goal).toContainText('Double stars');
 	// Earlier versions only had three quests a day; the missing ones are added.
 	const quests = goal.getByRole('list', { name: 'Quests' }).getByRole('listitem');
