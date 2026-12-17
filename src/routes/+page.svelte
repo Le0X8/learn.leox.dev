@@ -4,13 +4,18 @@
 	import { resolve } from '$app/paths';
 	import { achievements } from '#lib/achievements.svelte.js';
 	import { courses, courseTools } from '#lib/catalog/index.js';
+	import Activity from '#lib/components/Activity.svelte';
 	import BookmarkButton from '#lib/components/BookmarkButton.svelte';
+	import BookmarkedCourses from '#lib/components/BookmarkedCourses.svelte';
 	import HomeSkeleton from '#lib/components/HomeSkeleton.svelte';
+	import RecentAchievements from '#lib/components/RecentAchievements.svelte';
+	import SectionSkeleton from '#lib/components/SectionSkeleton.svelte';
 	import RecentTools from '#lib/components/RecentTools.svelte';
 	import Today from '#lib/components/Today.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import * as Item from '#lib/components/ui/item/index.js';
 	import { favorites } from '#lib/favorites.svelte.js';
+	import { habit } from '#lib/habit.svelte.js';
 	import { saved } from '#lib/persisted.svelte.js';
 	import { totalAttempts } from '#lib/practice.js';
 	import { recentTools } from '#lib/recents.svelte.js';
@@ -24,6 +29,8 @@
 	});
 
 	let bookmarked = $derived(data.summaries.filter(({ course }) => favorites.has(course.slug)));
+	const shownAchievements = 12;
+	let reached = $derived(saved.ready ? achievements.recent.slice(0, shownAchievements) : []);
 	let recent = $derived(
 		recentTools()
 			.map((visit) => ({
@@ -51,6 +58,16 @@
 	{/if}
 	{#if recent.length}
 		<div class="mb-10" {@attach rememberHeight('recent')}><RecentTools visits={recent} /></div>
+	{/if}
+	{#if bookmarked.length}
+		<div class="mb-10" {@attach rememberHeight('bookmarked')}>
+			<BookmarkedCourses summaries={bookmarked} />
+		</div>
+	{/if}
+	{#if Object.keys(habit.counts).length}
+		<div class="mb-10" {@attach rememberHeight('activity')}>
+			<Activity summaries={data.summaries} />
+		</div>
 	{/if}
 {/if}
 
@@ -92,3 +109,12 @@
 		</Item.Root>
 	{/each}
 </Item.Group>
+
+{#if !saved.ready}
+	<SectionSkeleton
+		title="Recent achievements"
+		class="mt-10 h-(--achieved-height,10rem) in-[.has-achievements]:flex"
+	/>
+{:else if reached.length}
+	<div class="mt-10" {@attach rememberHeight('achieved')}><RecentAchievements {reached} /></div>
+{/if}

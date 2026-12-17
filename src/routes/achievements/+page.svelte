@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import CalendarDaysIcon from '@lucide/svelte/icons/calendar-days';
 	import FlagIcon from '@lucide/svelte/icons/flag';
 	import LockIcon from '@lucide/svelte/icons/lock';
 	import StarIcon from '@lucide/svelte/icons/star';
@@ -25,8 +24,6 @@
 	import { achievementIcons } from '#lib/components/achievement-icons.js';
 	import GermanTerm from '#lib/components/GermanTerm.svelte';
 	import GoalRing from '#lib/components/GoalRing.svelte';
-	import { resolve } from '$app/paths';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
@@ -92,13 +89,10 @@
 	<title>Achievements · zufaulzumlernen</title>
 </svelte:head>
 
-<div class="flex items-center justify-between gap-x-4">
-	<h1 class="text-2xl font-semibold tracking-tight">
-		Achievements
-		<GermanTerm term="Erfolge" />
-	</h1>
-	<Button href={resolve('/week')} variant="outline"><CalendarDaysIcon /> Activity</Button>
-</div>
+<h1 class="text-2xl font-semibold tracking-tight">
+	Achievements
+	<GermanTerm term="Erfolge" />
+</h1>
 <p class="mt-1 text-muted-foreground">Levels stay once you reach them, even if topics fade.</p>
 
 <Card.Root role="region" aria-label="Stars" class="mt-6">

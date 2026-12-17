@@ -72,9 +72,12 @@ a base path.
   - The paper is saved with all answers, so it survives a reload. The clock goes on, and it is handed in when the time is up.
   - No checks, hints or solutions before that. Then every question with an answer counts as an exercise; empty ones only earn no points.
   - The grades are a common scale (50% to pass), not the one of a real exam. The first passed exam of a day earns 10 to 30 stars.
-- Weekly review (`/week`, `week.ts`, `week.svelte.ts`): the activity calendar of the last year (`activity.ts`,
-  `ActivityCalendar.svelte`), whose columns choose the week below it. Numbers of the week, whether the pace is enough for the exams, what was learned and
-  what fades within 7 days. Suggested next to the runs on Sundays, and on Mondays for the last week; always linked from `/achievements`.
+- Home page order (the user's request): Today, recently used, bookmarked courses, activity, all courses, recent achievements. Bookmarked
+  courses are also in the list of all courses, in catalog order, not pinned to its top. The rows of cards share `CardSlider.svelte`.
+- Activity (`Activity.svelte`): the calendar of the last year (`activity.ts`, `ActivityCalendar.svelte`), whose columns choose the week, with
+  its numbers as a small list on the right (`week-stats.ts`). The user wants the highlight of the week subtle, and no large numbers.
+- Weekly review (`/week`, `week.ts`, `week.svelte.ts`): the same numbers, whether the pace is enough for the exams, what was learned and what
+  fades within 7 days. Linked from the calendar (`?week=<date>`), and suggested next to the runs on Sundays, and on Mondays for the last week.
   `finishExercise` logs when topics become solid or mastered, as the progress of the tools only knows the current tier.
 - Offline (`src/service-worker/`, with its own `tsconfig.json`): the first visit saves the whole site (about 3 MB), so that it works on the
   bus. Pages come from the server if it answers within 3 seconds, so new versions show up at once. Old files stay until no tab uses them.
@@ -105,8 +108,9 @@ a base path.
     - Everything right within the target time is "overclocked": the quests of the whole day earn double stars, the daily ring
       glows, and there are fireworks.
   - Gems and bosses (`GemMap.svelte`, in the overview of the course page): every topic is a gem in the color of its difficulty, which
-    fills with the tiers and goes dull a week before it fades (`fadesSoon`, as in the weekly review).
-    - Every course group has a `boss` in `courses.ts`, with a name and an icon. It appears once all topics of the group are solid, and
+    fills with the tiers and goes dull a week before it fades (`fadesSoon`, as in the weekly review). Only the row of bosses is visible at
+    first, as the gems take up too much space (the user's request); a button expands them.
+    - Every course group has a `boss` in `courses.ts`, with a name and an icon that really match. It appears once all topics of the group are solid, and
       stays after the first fight. `boss.ts` (pure): ranks, questions, stars. `bosses.svelte.ts`: saved fights, never reset.
     - A fight (`/[course]/boss`, so no tool can have the slug `boss`) has 10 hard questions against one clock, which stops while
       reading solutions. A beaten boss comes back the next day on the next rank, bronze to diamond (names are Claude's choice).
@@ -114,7 +118,8 @@ a base path.
   - `?topic=<kind>&level=<difficulty>` opens a tool that only asks for that topic. Use `TopicLink.svelte` wherever a topic is listed.
   - `src/lib/achievements.ts` (pure) and `achievements.svelte.ts` (saved): 22 achievements with five levels (bronze to diamond)
     and 15 secret ones, shown on `/achievements`. The user wants them to be worth grinding for, so the last levels take
-    months. Reached levels are saved and never lost, even if topics fade. Most numbers come from the progress of the tools;
+    months. Reached levels are saved and never lost, even if topics fade. `log` has the
+    days for the recent achievements on the home page. Most numbers come from the progress of the tools;
     the rest is counted in `Stats`. Runs of correct answers count across all tools, so never use the `streak` of a tool for them.
     A topic counts once a day for flawless sets and comebacks. Records also show the current run (`now`).
     The user doesn't want to know the secret ones: never name or hint at them in messages, commit messages or this file.

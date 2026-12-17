@@ -411,6 +411,25 @@ function earlierRings(earned: Earned, { quests, boards }: Stats): RingStyle[] {
 	return ringStyleIds.filter((id) => id in prices && stars >= prices[id as keyof typeof prices]);
 }
 
+/** A level that was reached. */
+export interface Reached {
+	id: AchievementId;
+	level: number;
+	/** Missing for those from before the days were logged. */
+	day?: number;
+}
+
+/** The highest level of each achievement, the newest first. */
+export function recentlyReached(earned: Earned, log: readonly Reached[]): Reached[] {
+	return [...leveledIds, ...secretIds]
+		.filter((id) => earned[id])
+		.map((id) => {
+			const level = earned[id]!;
+			return { id, level, day: log.find((entry) => entry.id === id && entry.level === level)?.day };
+		})
+		.toSorted((a, b) => (b.day ?? 0) - (a.day ?? 0) || b.level - a.level);
+}
+
 export interface StoredAchievements {
 	stats: Stats;
 	earned: Earned;
@@ -419,6 +438,8 @@ export interface StoredAchievements {
 	ring: RingStyle;
 	/** Styles that stay unlocked, although they need more stars now. */
 	keptRings: readonly RingStyle[];
+	/** When the levels were reached. */
+	log: readonly Reached[];
 }
 
 const asRecord = (value: unknown) =>
@@ -438,7 +459,7 @@ const parseEarned = (value: unknown): Earned =>
 
 /** Turns whatever was saved into valid data. */
 export function parseAchievements(value: unknown): StoredAchievements {
-	const { stats, earned, seen, ring, keptRings } = asRecord(value);
+	const { stats, earned, seen, ring, keptRings, log } = asRecord(value);
 	const { secrets, today, same, ...counts } = asRecord(stats);
 	const { day, count, mistakes, tools, flawless, fixed, early } = asRecord(today);
 	const last = asRecord(same);
@@ -477,6 +498,12 @@ export function parseAchievements(value: unknown): StoredAchievements {
 		ring: ringStyleIds.find((id) => id === ring) ?? 'teal',
 		keptRings: Array.isArray(keptRings)
 			? ringStyleIds.filter((id) => keptRings.includes(id))
-			: earlierRings(parsedEarned, parsedStats)
+			: earlierRings(parsedEarned, parsedStats),
+		log: Array.isArray(log)
+			? log.filter((entry): entry is Reached => {
+					const { id, level, day } = asRecord(entry);
+					return allIds.some((known) => known === id) && asCount(level) > 0 && asCount(day) > 0;
+				})
+			: []
 	};
 }

@@ -2,6 +2,7 @@
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import HourglassIcon from '@lucide/svelte/icons/hourglass';
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
+	import SwordsIcon from '@lucide/svelte/icons/swords';
 	import { resolve } from '$app/paths';
 	import { medals } from '#lib/achievements.js';
 	import { bossQuestions, bossRanks, planBoss } from '#lib/boss.js';
@@ -207,53 +208,51 @@
 				</p>
 			{/if}
 
-			{#each bosses as { group, solid, total, unlocked, beaten, rank, beatenToday, ready } (group.slug)}
-				{@const BossIcon = group.boss.icon}
-				{@const { health, time, stars } = bossRanks[rank]}
-				<Card.Root
-					id={group.slug}
-					role="group"
-					aria-label={group.boss.name}
-					class="scroll-mt-4 target:ring-2 target:ring-primary"
-				>
-					<Card.Content
-						class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-5 gap-y-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]"
-					>
-						<span
-							class={[
-								'grid size-14 place-items-center rounded-full',
-								beaten
-									? medalColors[beaten]
-									: ready
-										? 'bg-primary text-primary-foreground'
-										: 'bg-muted text-muted-foreground'
-							]}
+			<Card.Root class="gap-0 py-0">
+				<ul class="divide-y">
+					{#each bosses as { group, solid, total, unlocked, beaten, rank, beatenToday, ready } (group.slug)}
+						{@const BossIcon = group.boss.icon}
+						{@const { health, time, stars } = bossRanks[rank]}
+						<!-- On phones, the ranks are below the text. -->
+						<li
+							id={group.slug}
+							aria-label={group.boss.name}
+							class="grid scroll-mt-4 grid-cols-[auto_minmax(0,1fr)_2.25rem] items-center gap-x-4 gap-y-1.5 px-4 py-3 target:bg-muted/60 sm:grid-cols-[auto_minmax(0,1fr)_auto_5.5rem]"
 						>
-							<BossIcon class="size-8" aria-hidden="true" />
-						</span>
-						<div class="min-w-0">
-							<h2 class="font-medium sm:text-lg">
-								{group.boss.name}
-								<GermanTerm term={group.title} />
-							</h2>
-							<!-- Room for two lines on phones, so that nothing moves when it is known. -->
-							<div class="text-muted-foreground tabular-nums max-sm:min-h-12">
-								{#if !saved.ready}
-									<div class="flex h-6 items-center"><Skeleton class="h-4 w-48" /></div>
-								{:else if beatenToday}
-									Beaten today. It comes back tomorrow{rank === beaten ? '' : ', stronger'}.
-								{:else if unlocked}
-									{capitalize(rank)}: {health} of {bossQuestions} correct, in {time * 100}% of the
-									target time
-								{:else}
-									Appears when all topics are solid: {solid} of {total}
-								{/if}
+							<span
+								class={[
+									'grid size-11 place-items-center rounded-full max-sm:row-span-2',
+									beaten
+										? medalColors[beaten]
+										: ready
+											? 'bg-primary text-primary-foreground'
+											: 'bg-muted text-muted-foreground'
+								]}
+							>
+								<BossIcon class="size-6" aria-hidden="true" />
+							</span>
+							<div class="min-w-0">
+								<h2 class="flex flex-wrap items-baseline gap-x-3 text-base font-medium">
+									{group.boss.name}
+									<span lang="de" class="text-sm font-normal text-muted-foreground">
+										{group.title}
+									</span>
+								</h2>
+								<!-- Room for two lines on phones, so that nothing moves when it is known. -->
+								<div class="text-muted-foreground tabular-nums max-sm:min-h-10">
+									{#if !saved.ready}
+										<div class="flex h-5 items-center"><Skeleton class="h-4 w-40" /></div>
+									{:else if beatenToday}
+										Beaten today, back tomorrow{rank === beaten ? '' : ' and stronger'}
+									{:else if unlocked}
+										{capitalize(rank)}: {health} of {bossQuestions} correct in {time * 100}% of the
+										time
+									{:else}
+										{solid} of {total} topics solid
+									{/if}
+								</div>
 							</div>
-						</div>
-						<div
-							class="flex items-center justify-between gap-x-5 max-sm:col-span-2 sm:min-w-64 sm:justify-end"
-						>
-							<ol class="flex gap-1.5" aria-label="Ranks">
+							<ol class="flex gap-1.5 max-sm:col-start-2" aria-label="Ranks">
 								{#each medals as medal, index (medal)}
 									{@const reached = beaten !== undefined && index <= medals.indexOf(beaten)}
 									<li
@@ -261,31 +260,41 @@
 											? 'beaten'
 											: `earns ${bossRanks[medal].stars} stars`}"
 										class={[
-											'size-4 rounded-full',
-											reached ? medalColors[medal] : 'border-2 border-dashed'
+											'size-3.5 rounded-full',
+											reached
+												? medalColors[medal]
+												: 'border border-dashed border-muted-foreground/50'
 										]}
 									>
 										<span class="sr-only">{medal} {reached ? 'beaten' : 'not beaten yet'}</span>
 									</li>
 								{/each}
 							</ol>
-							{#if saved.ready && ready}
-								<Button
-									disabled={loading !== undefined}
-									title="Earns up to {stars} stars"
-									onclick={() => start(group, rank)}
-								>
-									{#if loading === group.slug}<LoaderCircleIcon class="animate-spin" />{/if}
-									Fight
-								</Button>
-							{:else}
-								<!-- As tall as the button. -->
-								<span class="h-9"></span>
-							{/if}
-						</div>
-					</Card.Content>
-				</Card.Root>
-			{/each}
+							<!-- As tall as the button, also without it. -->
+							<div
+								class="flex h-9 justify-end max-sm:col-start-3 max-sm:row-span-2 max-sm:row-start-1"
+							>
+								{#if saved.ready && ready}
+									<Button
+										class="max-sm:size-9 max-sm:px-0"
+										disabled={loading !== undefined}
+										title="Earns up to {stars} stars"
+										aria-label="Fight"
+										onclick={() => start(group, rank)}
+									>
+										{#if loading === group.slug}
+											<LoaderCircleIcon class="animate-spin" />
+										{:else}
+											<SwordsIcon />
+										{/if}
+										<span class="max-sm:hidden">Fight</span>
+									</Button>
+								{/if}
+							</div>
+						</li>
+					{/each}
+				</ul>
+			</Card.Root>
 		</div>
 
 		<h2 class="mt-10 text-lg font-medium">How it works</h2>

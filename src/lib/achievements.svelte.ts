@@ -5,10 +5,12 @@ import {
 	leveledIds,
 	secretIds,
 	parseAchievements,
+	recentlyReached,
 	totalStars,
 	unlockedRings,
 	type AchievementId,
 	type Earned,
+	type Reached,
 	type RingStyle,
 	type SecretId,
 	type StatsEvent,
@@ -81,6 +83,9 @@ export const achievements = {
 		const { earned, stats } = stored.current;
 		return totalStars(earned, stats);
 	},
+	get recent(): Reached[] {
+		return recentlyReached(stored.current.earned, stored.current.log);
+	},
 	/** Correct answers in a row until now, across all tools. */
 	get row(): number {
 		return stored.current.stats.row;
@@ -142,7 +147,9 @@ export const achievements = {
 		const before = stored.current.earned;
 		const earned = addEarned(before, achievementValues(summaries));
 		if (earned === before) return [];
-		stored.current = { ...stored.current, earned };
-		return allIds.filter((id) => earned[id] !== before[id]);
+		const reached = allIds.filter((id) => earned[id] !== before[id]);
+		const log = reached.map((id) => ({ id, level: earned[id]!, day: currentDay() }));
+		stored.current = { ...stored.current, earned, log: [...stored.current.log, ...log] };
+		return reached;
 	}
 };

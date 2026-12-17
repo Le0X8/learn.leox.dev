@@ -159,6 +159,8 @@ export const quests = {
 	},
 	/** Picks the quests of today, unless there are some already. They stay the same all day. */
 	ensure(shown: TodaysCourses, today: number) {
+		// Without a bookmarked course, there would be almost nothing to choose from for the rest of the day.
+		if (!shown.length) return;
 		untrack(() => {
 			const kept = this.on(today);
 			if (kept.length && (storedQuests.current.complete || kept.length >= questsPerDay)) return;

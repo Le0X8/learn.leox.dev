@@ -53,6 +53,9 @@ export function parseDay(text: string): number | undefined {
 		: undefined;
 }
 
+/** YYYY-MM-DD */
+export const dateKey = (day: number) => new Date(day * msPerDay).toISOString().slice(0, 10);
+
 /** 0 is Monday. */
 export const weekday = (day: number) => (((day + 3) % 7) + 7) % 7;
 

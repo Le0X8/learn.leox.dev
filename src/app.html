@@ -36,6 +36,9 @@
 				root.classList.add('has-recent-tools');
 				root.dataset.recent = recent.length;
 			}
+			const hasEntries = (value) => Object.keys(value ?? {}).length > 0;
+			if (hasEntries(read('habit')?.counts)) root.classList.add('has-activity');
+			if (hasEntries(read('achievements')?.earned)) root.classList.add('has-achievements');
 			// Heights of the last visit, see reserved-height.ts.
 			try {
 				const prefix = `height:${location.pathname}:`;

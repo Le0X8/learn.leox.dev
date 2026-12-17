@@ -70,7 +70,7 @@ export const courses: Course[] = [
 					'distance-vector',
 					'ip-services'
 				],
-				boss: { name: 'The Loop Serpent', icon: WormIcon }
+				boss: { name: 'The Loop Worm', icon: WormIcon }
 			},
 			{
 				slug: 'link-layer',

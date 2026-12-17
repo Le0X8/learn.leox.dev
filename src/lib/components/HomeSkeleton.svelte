@@ -1,11 +1,12 @@
 <!--
 	@component
-	Placeholder for the parts of the home page that depend on saved data, with the layout of Today and
-	RecentTools. app.html sets the classes on the root element, so that nothing is reserved for
+	Placeholder for the parts of the home page that depend on saved data, with the layout of Today,
+	RecentTools and the sections below them. app.html sets the classes on the root element, so that nothing is reserved for
 	sections that won't show up, and the heights of the last visit (see reserved-height.ts).
 -->
 <script lang="ts">
 	import CourseMastery from '#lib/components/CourseMastery.svelte';
+	import SectionSkeleton from '#lib/components/SectionSkeleton.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 
@@ -103,3 +104,12 @@
 		{/each}
 	</div>
 </div>
+
+<SectionSkeleton
+	title="Bookmarked"
+	class="mb-10 h-(--bookmarked-height,12rem) in-[.has-favorite-courses]:flex"
+/>
+<SectionSkeleton
+	title="Activity"
+	class="mb-10 h-(--activity-height,20rem) in-[.has-activity]:flex"
+/>

@@ -1424,7 +1424,9 @@ test('the weekly review is suggested on Sundays', async ({ page }) => {
 			})
 		);
 	});
-	const link = page.getByRole('link', { name: /Weekly review/ });
+	const link = page
+		.getByRole('region', { name: 'Today' })
+		.getByRole('link', { name: /Weekly review/ });
 
 	await page.goto('/');
 	await expect(page.getByRole('region', { name: 'Today' })).toBeVisible();
@@ -1437,7 +1439,6 @@ test('the weekly review is suggested on Sundays', async ({ page }) => {
 	await expect(page.getByText('04. January to 10. January')).toBeVisible();
 	const numbers = page.getByRole('region', { name: 'Numbers' });
 	await expect(numbers).toContainText('40');
-	await expect(numbers).toContainText('20 the week before');
 	await expect(numbers).toContainText('75%');
 	await expect(numbers).toContainText('1/3');
 	await expect(page.getByRole('region', { name: 'Learned this week' })).toContainText('Mastered');
@@ -1522,12 +1523,14 @@ test('a boss appears once its topics are solid, and is lost after too many mista
 			localStorage.setItem('zzl:hamming-trainer:progress', progress);
 	}, solidHamming(day));
 	await page.goto('/rvs');
-	await expect(page.getByRole('link', { name: 'The Packet Rat, locked' })).toBeVisible();
+	await expect(
+		page.getByRole('link', { name: /^The Packet Rat, 0 of \d+ topics solid$/ })
+	).toBeVisible();
 	await page.getByRole('link', { name: 'The Bit Bug, ready to fight' }).click();
-	const boss = page.getByRole('group', { name: 'The Bit Bug' });
-	await expect(boss).toContainText('Bronze: 7 of 10 correct, in 150% of the target time');
-	await expect(page.getByRole('group', { name: 'The Packet Rat' })).toContainText(
-		'Appears when all topics are solid: 0 of'
+	const boss = page.getByRole('listitem', { name: 'The Bit Bug' });
+	await expect(boss).toContainText('Bronze: 7 of 10 correct in 150% of the time');
+	await expect(page.getByRole('listitem', { name: 'The Packet Rat' })).toContainText(
+		/0 of \d+ topics solid/
 	);
 	await expect(page.getByRole('button', { name: 'Fight' })).toHaveCount(1);
 
@@ -1576,7 +1579,7 @@ test('a beaten boss earns stars, and comes back stronger the next day', async ({
 	);
 	await page.goto('/');
 	await page.getByRole('link', { name: 'Beat a boss' }).click();
-	const boss = page.getByRole('group', { name: 'The Bit Bug' });
+	const boss = page.getByRole('listitem', { name: 'The Bit Bug' });
 	await boss.getByRole('button', { name: 'Fight' }).click();
 	const health = page.getByRole('meter', { name: 'Health of the boss' });
 	for (let hit = 0; hit < 7; hit++) {
@@ -1588,7 +1591,7 @@ test('a beaten boss earns stars, and comes back stronger the next day', async ({
 		'The Bit Bug is defeated!'
 	);
 	await expect(page.getByRole('region', { name: /Notifications/ })).toContainText('+5 stars');
-	await expect(boss).toContainText('Beaten today. It comes back tomorrow, stronger.');
+	await expect(boss).toContainText('Beaten today, back tomorrow and stronger');
 	await page.goto('/');
 	await expect(
 		page.getByRole('list', { name: 'Quests' }).getByRole('listitem').first()
@@ -1596,7 +1599,7 @@ test('a beaten boss earns stars, and comes back stronger the next day', async ({
 
 	await page.clock.setFixedTime(new Date(2027, 0, 7, 10));
 	await page.goto('/rvs/boss');
-	await expect(boss).toContainText('Silver: 8 of 10 correct, in 125% of the target time');
+	await expect(boss).toContainText('Silver: 8 of 10 correct in 125% of the time');
 });
 
 test('gems go dull before they fade, and open their topic', async ({ page }) => {
@@ -1608,6 +1611,7 @@ test('gems go dull before they fade, and open their topic', async ({ page }) => 
 	);
 	await page.goto('/rvs');
 	const gems = page.getByRole('region', { name: 'Gems and bosses' });
+	await gems.getByRole('button', { name: 'Show gems' }).click();
 	await expect(gems).toContainText('Fades within a week: 9');
 	await gems.getByTitle(/^How many parity bits\? \(Hard\): solid, fades in 2 days$/).click();
 	await expect(page.getByRole('region', { name: 'Topic' })).toContainText(
@@ -1637,22 +1641,77 @@ test('the activity calendar opens past weeks', async ({ page }) => {
 			})
 		);
 	});
-	await page.goto('/achievements');
-	await page.getByRole('link', { name: 'Activity' }).click();
-	const calendar = page.getByRole('region', { name: 'Activity' });
-	const numbers = page.getByRole('region', { name: 'Numbers' });
-	await expect(calendar).toContainText('135 exercises on 3 days');
-	await expect(calendar.getByRole('radio')).toHaveCount(53);
-	await expect(calendar.getByRole('radio', { name: /^Week of 04. January 2027/ })).toBeChecked();
-	await expect(calendar.getByTitle('Thursday, 24. December 2026: 70 exercises')).toBeVisible();
-	await expect(numbers).toContainText('40');
-	await expect(page.getByRole('region', { name: 'About to fade' })).toBeVisible();
+	await page.goto('/');
+	const activity = page.getByRole('region', { name: 'Activity' });
+	const numbers = activity.getByRole('group', { name: 'Numbers of the week' });
+	await expect(activity).toContainText('135 exercises on 3 days');
+	await expect(activity.getByRole('radio')).toHaveCount(53);
+	await expect(activity.getByRole('radio', { name: /^Week of 04. January 2027/ })).toBeChecked();
+	await expect(numbers).toContainText('04. Jan to 10. Jan');
+	await expect(numbers).toContainText(/Exercises\s*40/);
 
-	await calendar.getByTitle('Thursday, 24. December 2026: 70 exercises').click();
+	await activity.getByTitle('Thursday, 24. December 2026: 70 exercises').click();
+	await expect(numbers).toContainText('21. Dec to 27. Dec');
+	await expect(numbers).toContainText(/Exercises\s*95/);
+	await expect(numbers).toContainText(/Days with practice\s*2\/7/);
+
+	await activity.getByRole('link', { name: 'Weekly review' }).click();
 	await expect(page.getByText('21. December to 27. December')).toBeVisible();
-	await expect(numbers).toContainText('95');
-	await expect(numbers).toContainText('2/7');
+	await expect(page.getByRole('region', { name: 'Numbers' })).toContainText(/Exercises\s*95/);
 	await expect(page.getByRole('region', { name: 'About to fade' })).toBeHidden();
 	await page.getByRole('button', { name: 'Week after' }).click();
 	await expect(page.getByText('28. December to 03. January')).toBeVisible();
+});
+
+test('the home page has bookmarked courses, and the last achievements at the end', async ({
+	page
+}) => {
+	await page.clock.setFixedTime(new Date(2027, 0, 6, 10));
+	await page.goto('/');
+	await expect(page.getByRole('region', { name: 'Bookmarked' })).toBeHidden();
+	await page.getByRole('button', { name: 'Bookmark RvS' }).click();
+	const day = Date.UTC(2027, 0, 5) / 864e5;
+	await page.evaluate((day) => {
+		localStorage.setItem('zzl:habit', JSON.stringify({ counts: { [day]: 80 } }));
+		localStorage.setItem(
+			'zzl:achievements',
+			JSON.stringify({
+				earned: { exercises: 2, quests: 1 },
+				log: [{ id: 'quests', level: 1, day }]
+			})
+		);
+	}, day);
+	await page.reload();
+	const headings = page.locator('main h2');
+	await expect(headings).toHaveText([
+		'Today',
+		'Bookmarked',
+		'Activity',
+		'Courses',
+		'Recent achievements'
+	]);
+	await expect(page.getByRole('region', { name: 'Bookmarked' }).getByRole('link')).toContainText(
+		'topics mastered'
+	);
+	// Also still in the list of all courses
+	await expect(page.getByRole('link', { name: /^rvs\// })).toBeVisible();
+
+	const achieved = page.getByRole('region', { name: 'Recent achievements' }).getByRole('link');
+	// Reached when the page was opened: 80 exercises on one day
+	await expect(achieved.nth(0)).toContainText(/75 exercises on one day\s*bronze · Today/);
+	await expect(achieved.nth(1)).toContainText(/20 quests done\s*bronze · Yesterday/);
+	await expect(achieved.nth(2)).toContainText(/1,000 exercises finished\s*silver · Earlier/);
+});
+
+test('quests are only picked once a course is bookmarked', async ({ page }) => {
+	await page.goto('/rvs/hamming-trainer');
+	await page.getByRole('button', { name: 'Show solution' }).click();
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Bookmark RvS' }).click();
+	const quests = () =>
+		page.evaluate(() => {
+			const stored = localStorage.getItem('zzl:quests') ?? '{}';
+			return (JSON.parse(stored) as { items?: unknown[] }).items?.length;
+		});
+	await expect.poll(quests).toBe(6);
 });

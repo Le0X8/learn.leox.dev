@@ -8,6 +8,7 @@ import {
 	levelOf,
 	noStats,
 	parseAchievements,
+	recentlyReached,
 	ringStyleIds,
 	secretIds,
 	starsFor,
@@ -192,5 +193,26 @@ describe('stats', () => {
 		expect(of({ correct: 29 })).toEqual([]);
 		expect(of({ type: 'cold' })).toEqual([]);
 		expect(of({ correct: 3, time: 909_999 })).toEqual(['photoFinish']);
+	});
+});
+
+describe('recently reached levels', () => {
+	it('shows the newest first, and those without a day last', () => {
+		const { earned, log } = parseAchievements({
+			earned: { exercises: 2, quests: 1, streak: 1 },
+			log: [
+				{ id: 'exercises', level: 1, day: 100 },
+				{ id: 'quests', level: 1, day: 101 },
+				{ id: 'exercises', level: 2, day: 105 },
+				{ id: 'unknown', level: 1, day: 106 },
+				'broken'
+			]
+		});
+		expect(log).toHaveLength(3);
+		expect(recentlyReached(earned, log)).toEqual([
+			{ id: 'exercises', level: 2, day: 105 },
+			{ id: 'quests', level: 1, day: 101 },
+			{ id: 'streak', level: 1, day: undefined }
+		]);
 	});
 });
