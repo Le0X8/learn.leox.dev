@@ -254,12 +254,17 @@ export const sync = {
 			now = Date.now();
 			if (!document.hidden && isDue()) void this.sync();
 		};
+		// Uploads what was practiced offline, without waiting for the next interval.
+		const onOnline = () => {
+			if (!conflict && (changed || isDue())) void this.sync();
+		};
 		const onStorage = ({ key }: StorageEvent) => {
 			if (!key || key.startsWith(storagePrefix) || key.startsWith(privatePrefix)) refreshSoon();
 		};
 		const stopListening = onSave(refreshSoon);
 		document.addEventListener('visibilitychange', onVisible);
 		window.addEventListener('storage', onStorage);
+		window.addEventListener('online', onOnline);
 		if (navigator.onLine) void this.sync();
 		else refreshSoon();
 		return () => {
@@ -268,6 +273,7 @@ export const sync = {
 			stopListening();
 			document.removeEventListener('visibilitychange', onVisible);
 			window.removeEventListener('storage', onStorage);
+			window.removeEventListener('online', onOnline);
 		};
 	}
 };
