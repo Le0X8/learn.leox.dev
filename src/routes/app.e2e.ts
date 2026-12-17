@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { runnerImport } from 'vite';
 
 /** Saved as known, so the kinds a test leaves out stay disabled. */
 const allCidrKinds = [
@@ -282,7 +283,7 @@ test('DNS resolution: draw the arrows of a query', async ({ page }) => {
 			JSON.stringify({
 				difficulty: 'easy',
 				kinds: ['iterative'],
-				known: ['iterative', 'recursive', 'basics']
+				known: ['iterative', 'recursive', 'basics', 'records']
 			})
 		)
 	);
@@ -426,7 +427,10 @@ test('the window graph shows exact values', async ({ page }) => {
 	await page.addInitScript(() =>
 		localStorage.setItem(
 			'zzl:congestion-control:settings',
-			JSON.stringify({ kinds: ['graph'], known: ['graph', 'next', 'ideas'] })
+			JSON.stringify({
+				kinds: ['graph'],
+				known: ['graph', 'next', 'ideas', 'fairness', 'evolution']
+			})
 		)
 	);
 	await page.goto('/rvs/congestion-control');
@@ -441,7 +445,11 @@ test('multiple choice questions need every correct option', async ({ page }) => 
 	await page.addInitScript(() =>
 		localStorage.setItem(
 			'zzl:ip-services:settings',
-			JSON.stringify({ difficulty: 'hard', kinds: ['nat'], known: ['ipv6', 'dhcp', 'nat'] })
+			JSON.stringify({
+				difficulty: 'hard',
+				kinds: ['nat'],
+				known: ['ipv6', 'dhcp', 'nat', 'notation', 'transition', 'icmp']
+			})
 		)
 	);
 	await page.goto('/rvs/ip-services');
@@ -545,7 +553,7 @@ test('today lists failed topics first', async ({ page }) => {
 		.getByRole('listitem');
 	await expect(rows.first()).toContainText('Hamming code');
 	await expect(rows.first()).toContainText('Easy');
-	await expect(rows.nth(1)).toContainText(/Hamming code\s*8\s+topics left/);
+	await expect(rows.nth(1)).toContainText(/Hamming code\s*11\s+topics left/);
 });
 
 test('course pages sum up the progress of all tools', async ({ page }) => {
@@ -696,6 +704,15 @@ test('an exercise without an answer comes back after a reload', async ({ page })
 });
 
 test('tall exercises start at the question on phones', async ({ page }) => {
+	await page.addInitScript(() =>
+		localStorage.setItem(
+			'zzl:distance-vector:settings',
+			JSON.stringify({
+				kinds: ['one-router'],
+				known: ['one-router', 'all-routers', 'bellman-ford', 'ideas']
+			})
+		)
+	);
 	await page.setViewportSize({ width: 375, height: 500 });
 	await page.goto('/rvs/distance-vector');
 	const question = page.locator('form [data-slot=card-title]');
@@ -774,7 +791,7 @@ test('topics are mastered with flawless sets on three days, and fade without pra
 	await expect(overview).toContainText(/Mastered\s*0\s.*Solid\s*1\s.*In progress\s*0\s/s);
 	await page.clock.setFixedTime(new Date(2027, 5, 20, 10));
 	await page.reload();
-	await expect(overview).toContainText(/Solid\s*0\s.*In progress\s*0\s.*Not started\s*216\s/s);
+	await expect(overview).toContainText(/Solid\s*0\s.*In progress\s*0\s.*Not started\s*390\s/s);
 	// The attempts themselves are never lost.
 	await expect(overview).toContainText(/Attempts\s*15/);
 });
@@ -843,7 +860,7 @@ test('daily goal, streak and tiers are celebrated, and missed days cost the stre
 	await solve();
 	await solve();
 	await expect(toasts).toContainText('Prefix → subnet mask is solid');
-	await expect(toasts).toContainText('1 of 216 topics solid or better');
+	await expect(toasts).toContainText('1 of 390 topics solid or better');
 	await expect(goal).toContainText(/32\/60/);
 	for (let i = 0; i < 28; i++) await solve();
 	await expect(toasts).toContainText('Daily goal reached');
@@ -983,12 +1000,12 @@ test('an exam date starts a countdown with a suggested pace', async ({ page }) =
 	// Training from 11 to 24 January
 	await expect(countdown).toContainText(/14\s*learning days left/);
 	await expect(countdown).toContainText('Next learning day: Monday, 11. January 2027');
-	// 216 topics on 3 days each, in 14 days
-	await expect(countdown).toContainText('47 topics per learning day');
+	// 390 topics on 3 days each, in 14 days
+	await expect(countdown).toContainText('84 topics per learning day');
 
 	await page.getByRole('button', { name: 'Wednesday' }).click();
 	await expect(countdown).toContainText(/15\s*learning days left\s*including today/);
-	await expect(countdown).toContainText('44 topics per learning day');
+	await expect(countdown).toContainText('78 topics per learning day');
 	await expect(countdown).toContainText(/Today: 0 of \d+ exercises done/);
 
 	await page.clock.setFixedTime(new Date(2027, 0, 25, 8));
@@ -1138,8 +1155,12 @@ test('progress is synced with a bucket, and asks before replacing anything', asy
 
 	// Progress on the second device arrives at the first one.
 	await solveWrong(other, 'tcp-trainer');
-	await other.getByRole('button', { name: 'Sync now' }).click();
-	await expect(other.getByText('Progress uploaded')).toBeVisible();
+	// The sync that starts with the page may be faster than the button, so the message varies.
+	await expect(async () => {
+		await other.getByRole('button', { name: 'Sync now' }).click();
+		expect(bucket.file).toContain('tcp-trainer:progress');
+	}).toPass();
+	await expect(other.getByText('Synced just now')).toBeVisible();
 	await page.goto('/rvs');
 	await expect(conflict(page)).toContainText('You haven’t finished any exercises in this browser');
 	await expect(conflict(page).getByRole('row', { name: /^Exercises/ })).toContainText(/1\s*2/);
@@ -1520,9 +1541,8 @@ test('the weekly review is suggested on Sundays', async ({ page }) => {
 	await expect(region('About to fade')).toBeHidden();
 });
 
-/** Progress with every topic of the link layer solid, its last review being on the given day. */
-const solidHamming = (day: number, interval = 30) => {
-	const kinds = ['encode', 'check', 'overhead'];
+/** Progress of a tool with these topics solid, their last review being on the given day. */
+const solidProgress = (kinds: readonly string[], day: number, interval = 30) => {
 	const topic = {
 		recent: Array.from({ length: 8 }, () => true),
 		correct: Array.from({ length: 30 }, () => 3),
@@ -1537,48 +1557,30 @@ const solidHamming = (day: number, interval = 30) => {
 	});
 };
 
-/** Answers the Hamming exercise that is shown, whichever it is. */
-async function solveHamming(page: Page) {
+/** Answers the question about encryption that is shown, whichever it is. */
+async function solveEncryption(page: Page) {
 	const form = page.locator('form');
 	const text = await form.locator('[data-slot=card-title]').innerText();
-	const isParity = (position: number) => Number.isInteger(Math.log2(position));
-	const submit = () => form.getByRole('button', { name: 'Check' }).click();
-	const blocks = text.match(/blocks of (\d+) data bits/);
-	if (blocks) {
-		const data = Number(blocks[1]);
-		let parity = 1;
-		while (2 ** parity < data + parity + 1) parity++;
-		await form.getByLabel(/^Parity bits/).fill(String(parity));
-		await form.getByLabel(/^Length of the codeword/).fill(String(data + parity));
-		return submit();
-	}
-	const bits = [
-		...(await form
-			.getByText(/^[01]{4,}$/)
-			.first()
-			.innerText())
-	].map(Number);
-	const positionsOfOnes = (word: number[]) =>
-		word.reduce((sum, value, index) => (value ? sum ^ (index + 1) : sum), 0);
-	if (text.includes('arrives over a noisy line')) {
-		// The sum of the positions with a one, without carry, names the wrong checks and the error.
-		const error = positionsOfOnes(bits);
-		for (let index = 0; 2 ** index <= bits.length; index++)
-			await form
-				.getByRole('radiogroup', { name: new RegExp(`^Parity bit ${index + 1} `) })
-				.getByRole('radio', { name: error & (2 ** index) ? /^no$/i : /^yes$/i })
-				.click();
-		await form.getByLabel(/^Position of the error/).fill(String(error));
-		return submit();
-	}
-	const word: number[] = [];
-	for (let next = 0; next < bits.length;) word.push(isParity(word.length + 1) ? 0 : bits[next++]);
-	const parities = positionsOfOnes(word);
-	for (let parity = 1; parity <= word.length; parity *= 2)
+	// Vite resolves the imports of the tool, Playwright can't.
+	const { module } = await runnerImport<typeof import('../lib/tools/encryption-quiz/exercises')>(
+		'/src/lib/tools/encryption-quiz/exercises.ts',
+		{ configFile: false }
+	);
+	const { kinds, generators } = module.encryptionQuiz;
+	const exercise = Object.keys(kinds)
+		.flatMap((kind) => {
+			const generate = generators[kind as keyof typeof kinds];
+			return Array.from({ length: generate.questions!.hard }, (_, index) =>
+				generate(() => 0, 'hard', index)
+			);
+		})
+		.find(({ question }) => text.includes(question.replaceAll('`', '')))!;
+	const { format, answer } = exercise.fields![0];
+	for (const name of format.control === 'multiple' ? answer.split('\n') : [answer])
 		await form
-			.getByLabel(`Parity bit at position ${parity}`, { exact: true })
-			.fill(parities & parity ? '1' : '0');
-	return submit();
+			.getByRole(format.control === 'multiple' ? 'checkbox' : 'radio', { name, exact: true })
+			.click();
+	await form.getByRole('button', { name: 'Check' }).click();
 }
 
 test('a boss appears once its topics are solid, and is lost after too many mistakes', async ({
@@ -1587,16 +1589,19 @@ test('a boss appears once its topics are solid, and is lost after too many mista
 	const day = Date.UTC(2027, 0, 5) / 864e5;
 	await page.clock.install({ time: new Date(2027, 0, 6, 10) });
 	await bookmarkRvs(page);
-	await page.addInitScript((progress) => {
-		if (!localStorage.getItem('zzl:hamming-trainer:progress'))
-			localStorage.setItem('zzl:hamming-trainer:progress', progress);
-	}, solidHamming(day));
+	await page.addInitScript(
+		(progress) => {
+			if (!localStorage.getItem('zzl:encryption-quiz:progress'))
+				localStorage.setItem('zzl:encryption-quiz:progress', progress);
+		},
+		solidProgress(['keys', 'trust', 'sessions'], day)
+	);
 	await page.goto('/rvs');
 	await expect(
 		page.getByRole('link', { name: /^The Packet Rat, 0 of \d+ topics solid$/ })
 	).toBeVisible();
-	await page.getByRole('link', { name: 'The Bit Bug, ready to fight' }).click();
-	const boss = page.getByRole('listitem', { name: 'The Bit Bug' });
+	await page.getByRole('link', { name: 'The Man in the Middle, ready to fight' }).click();
+	const boss = page.getByRole('listitem', { name: 'The Man in the Middle' });
 	await expect(boss).toContainText('Bronze: 7 of 10 correct in 150% of the time');
 	await expect(page.getByRole('listitem', { name: 'The Packet Rat' })).toContainText(
 		/0 of \d+ topics solid/
@@ -1608,7 +1613,7 @@ test('a boss appears once its topics are solid, and is lost after too many mista
 	await expect(page.getByText('3 more mistakes allowed')).toBeVisible();
 	await giveUp(page, 4);
 	const result = page.getByRole('region', { name: 'Result' });
-	await expect(result).toContainText('The Bit Bug got away');
+	await expect(result).toContainText('The Man in the Middle got away');
 	await expect(result).toContainText('Too many mistakes');
 	await expect(result.getByRole('listitem')).toHaveCount(4);
 
@@ -1622,7 +1627,7 @@ test('a boss appears once its topics are solid, and is lost after too many mista
 	await expect(result).toContainText('The time ran out');
 	const stored = await page.evaluate(() => localStorage.getItem('zzl:bosses')!);
 	expect(JSON.parse(stored)).toMatchObject([
-		{ course: 'rvs', group: 'link-layer', rank: 'bronze', hits: 0, won: false },
+		{ course: 'rvs', group: 'security', rank: 'bronze', hits: 0, won: false },
 		{ won: false }
 	]);
 
@@ -1640,24 +1645,24 @@ test('a beaten boss earns stars, and comes back stronger the next day', async ({
 	await page.addInitScript(
 		({ progress, day }) => {
 			if (localStorage.getItem('zzl:quests')) return;
-			localStorage.setItem('zzl:hamming-trainer:progress', progress);
+			localStorage.setItem('zzl:encryption-quiz:progress', progress);
 			const quest = { type: 'boss', course: 'rvs', count: 0, done: false };
 			localStorage.setItem('zzl:quests', JSON.stringify({ day, items: [quest], complete: true }));
 		},
-		{ progress: solidHamming(day - 1), day }
+		{ progress: solidProgress(['keys', 'trust', 'sessions'], day - 1), day }
 	);
 	await page.goto('/');
 	await page.getByRole('link', { name: 'Beat a boss' }).click();
-	const boss = page.getByRole('listitem', { name: 'The Bit Bug' });
+	const boss = page.getByRole('listitem', { name: 'The Man in the Middle' });
 	await boss.getByRole('button', { name: 'Fight' }).click();
 	const health = page.getByRole('meter', { name: 'Health of the boss' });
 	for (let hit = 0; hit < 7; hit++) {
 		await expect(health).toHaveAttribute('aria-valuenow', String(7 - hit));
-		await solveHamming(page);
+		await solveEncryption(page);
 		await page.getByRole('button', { name: /^(Next question|See the result)$/ }).click();
 	}
 	await expect(page.getByRole('region', { name: 'Result' })).toContainText(
-		'The Bit Bug is defeated!'
+		'The Man in the Middle is defeated!'
 	);
 	await expect(page.getByRole('region', { name: /Notifications/ })).toContainText('+5 stars');
 	await expect(boss).toContainText('Beaten today, back tomorrow and stronger');
@@ -1676,7 +1681,7 @@ test('gems go dull before they fade, and open their topic', async ({ page }) => 
 	const day = Date.UTC(2027, 0, 1) / 864e5;
 	await page.addInitScript(
 		(progress) => localStorage.setItem('zzl:hamming-trainer:progress', progress),
-		solidHamming(day, 7)
+		solidProgress(['encode', 'check', 'overhead'], day, 7)
 	);
 	await page.goto('/rvs');
 	const gems = page.getByRole('region', { name: 'Gems and bosses' });

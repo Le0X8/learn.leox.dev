@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
-import { covered, encode, failingParities, parityCount } from './exercises';
+import { burstErrors, covered, encode, failingParities, parityCount } from './exercises';
 
 const bits = (text: string) => [...text].map(Number);
 
 it('computes even parity', () => {
-	expect(encode(bits('1011')).join('')).toBe('0110011');
+	expect(encode(bits('1101')).join('')).toBe('1010101');
 	expect(encode(bits('0000')).join('')).toBe('0000000');
 });
 
@@ -24,4 +24,9 @@ it('locates every single-bit error', () => {
 
 it('needs another parity bit whenever the positions run out', () => {
 	expect([1, 5, 11, 12, 26, 27, 57, 58].map(parityCount)).toEqual([2, 4, 4, 5, 5, 6, 6, 7]);
+});
+
+it('spreads a burst over the codewords', () => {
+	expect(burstErrors(5, 4, 8)).toEqual([1, 1, 1, 1, 1]);
+	expect(burstErrors(5, 4, 9)).toEqual([1, 1, 1, 2, 1]);
 });

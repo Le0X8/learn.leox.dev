@@ -256,7 +256,7 @@
 				class="flex flex-wrap gap-x-8 gap-y-1 pt-2 font-mono text-2xl font-semibold empty:hidden sm:text-3xl"
 			>
 				{#each exercise.given ?? [] as value (value)}
-					<span>{value}</span>
+					<span class="wrap-anywhere">{value}</span>
 				{/each}
 			</div>
 		</Card.Header>

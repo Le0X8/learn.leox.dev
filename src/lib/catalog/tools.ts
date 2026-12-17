@@ -16,6 +16,15 @@ import ShieldCheckIcon from '@lucide/svelte/icons/shield-check';
 import SigmaIcon from '@lucide/svelte/icons/sigma';
 import SplitIcon from '@lucide/svelte/icons/split';
 import WaypointsIcon from '@lucide/svelte/icons/waypoints';
+import HandshakeIcon from '@lucide/svelte/icons/handshake';
+import EarthIcon from '@lucide/svelte/icons/earth';
+import MailIcon from '@lucide/svelte/icons/mail';
+import GalleryHorizontalIcon from '@lucide/svelte/icons/gallery-horizontal';
+import CableIcon from '@lucide/svelte/icons/cable';
+import RouterIcon from '@lucide/svelte/icons/router';
+import MapIcon from '@lucide/svelte/icons/map';
+import ScanSearchIcon from '@lucide/svelte/icons/scan-search';
+import LinkIcon from '@lucide/svelte/icons/link';
 import type { Component } from 'svelte';
 import type { PracticeSummary } from '../practice';
 import type { TrainerState } from '../trainer/state.svelte';
@@ -57,7 +66,7 @@ export const tools = {
 		title: 'DNS resolution',
 		icon: GlobeIcon,
 		description:
-			'Draw the messages of iterative and recursive DNS queries, and learn how DNS works.',
+			'Draw the messages of iterative and recursive DNS queries, and learn about records and servers.',
 		load: () => import('../tools/dns-resolution/DnsTrainer.svelte'),
 		loadProgress: () => import('../tools/dns-resolution/progress.svelte')
 	},
@@ -73,14 +82,14 @@ export const tools = {
 		title: 'Distance vector routing',
 		icon: WaypointsIcon,
 		description:
-			'Compute the next iteration of the distance vector algorithm from the tables of all routers.',
+			'Compute the next iteration of the algorithm, use the Bellman-Ford equation and follow changes.',
 		load: () => import('../tools/distance-vector/DistanceVectorTrainer.svelte'),
 		loadProgress: () => import('../tools/distance-vector/progress.svelte')
 	},
 	'hamming-trainer': {
 		title: 'Hamming code',
 		icon: BinaryIcon,
-		description: 'Compute parity bits, check received codewords and locate single-bit errors.',
+		description: 'Compute parity bits, locate single-bit errors and survive bursts.',
 		load: () => import('../tools/hamming-trainer/HammingTrainer.svelte'),
 		loadProgress: () => import('../tools/hamming-trainer/progress.svelte')
 	},
@@ -111,14 +120,15 @@ export const tools = {
 		title: 'Delays & traceroute',
 		icon: GaugeIcon,
 		description:
-			'Calculate round trip and transfer times, estimate distances and read traceroutes.',
+			'Calculate delays, throughput and transfer times, estimate distances and read traceroutes.',
 		load: () => import('../tools/latency-trainer/LatencyTrainer.svelte'),
 		loadProgress: () => import('../tools/latency-trainer/progress.svelte')
 	},
 	'http-quiz': {
 		title: 'HTTP quiz',
 		icon: AppWindowIcon,
-		description: 'Multiple choice: versions, status codes, and reading requests and responses.',
+		description:
+			'Multiple choice: versions, status codes, caches and cookies, and reading messages.',
 		load: () => import('../tools/http-quiz/HttpQuiz.svelte'),
 		loadProgress: () => import('../tools/http-quiz/progress.svelte')
 	},
@@ -134,7 +144,7 @@ export const tools = {
 		title: 'Internet checksum',
 		icon: SigmaIcon,
 		description:
-			'Add words in ones’ complement, check received data and find out what stays undetected.',
+			'Add words in ones’ complement, check received data and find out what is protected.',
 		load: () => import('../tools/checksum-trainer/ChecksumTrainer.svelte'),
 		loadProgress: () => import('../tools/checksum-trainer/progress.svelte')
 	},
@@ -148,7 +158,8 @@ export const tools = {
 	'congestion-control': {
 		title: 'TCP congestion control',
 		icon: ChartLineIcon,
-		description: 'Read window graphs, compute cwnd and ssthresh, and tell the phases apart.',
+		description:
+			'Read window graphs, compute cwnd and ssthresh, share lines fairly and learn about QUIC.',
 		load: () => import('../tools/congestion-control/CongestionTrainer.svelte'),
 		loadProgress: () => import('../tools/congestion-control/progress.svelte')
 	},
@@ -167,10 +178,9 @@ export const tools = {
 		loadProgress: () => import('../tools/fragmentation/progress.svelte')
 	},
 	'ip-services': {
-		title: 'IPv6, DHCP & NAT quiz',
+		title: 'IPv6, DHCP & NAT',
 		icon: HousePlugIcon,
-		description:
-			'Multiple choice: long addresses, automatic configuration and address translation.',
+		description: 'Write IPv6 addresses, and learn about tunnels, DHCP, NAT, ICMP and IP headers.',
 		load: () => import('../tools/ip-services/IpServices.svelte'),
 		loadProgress: () => import('../tools/ip-services/progress.svelte')
 	},
@@ -180,6 +190,72 @@ export const tools = {
 		description: 'Multiple choice: pointers, arrays, sizeof and headers in byte buffers.',
 		load: () => import('../tools/c-memory/CMemory.svelte'),
 		loadProgress: () => import('../tools/c-memory/progress.svelte')
+	},
+	'network-services': {
+		title: 'Services & protocols',
+		icon: HandshakeIcon,
+		description:
+			'Distributed systems, service events, connections, quality of service and data units.',
+		load: () => import('../tools/network-services/NetworkServices.svelte'),
+		loadProgress: () => import('../tools/network-services/progress.svelte')
+	},
+	'internet-structure': {
+		title: 'Structure of the Internet',
+		icon: EarthIcon,
+		description: 'Access networks, multiplexing, providers, threats and a bit of history.',
+		load: () => import('../tools/internet-structure/InternetStructure.svelte'),
+		loadProgress: () => import('../tools/internet-structure/progress.svelte')
+	},
+	'app-protocols': {
+		title: 'E-mail, P2P & streaming',
+		icon: MailIcon,
+		description: 'What applications need, SMTP and IMAP, BitTorrent, video streaming and CDNs.',
+		load: () => import('../tools/app-protocols/AppProtocols.svelte'),
+		loadProgress: () => import('../tools/app-protocols/progress.svelte')
+	},
+	'sliding-window': {
+		title: 'Sliding windows',
+		icon: GalleryHorizontalIcon,
+		description:
+			'Follow losses in go-back-N and selective repeat, and find out how busy the line is.',
+		load: () => import('../tools/sliding-window/SlidingWindow.svelte'),
+		loadProgress: () => import('../tools/sliding-window/progress.svelte')
+	},
+	'tcp-connection': {
+		title: 'TCP connections',
+		icon: CableIcon,
+		description: 'Handshake, states, RTT estimation, receive window and header fields.',
+		load: () => import('../tools/tcp-connection/TcpConnection.svelte'),
+		loadProgress: () => import('../tools/tcp-connection/progress.svelte')
+	},
+	'router-trainer': {
+		title: 'Routers & forwarding',
+		icon: RouterIcon,
+		description: 'Longest prefix matching, flow tables, and what happens inside a router.',
+		load: () => import('../tools/router-trainer/RouterTrainer.svelte'),
+		loadProgress: () => import('../tools/router-trainer/progress.svelte')
+	},
+	'internet-routing': {
+		title: 'Internet routing & SDN',
+		icon: MapIcon,
+		description: 'Autonomous systems, RIP, OSPF and BGP, software defined networks and SNMP.',
+		load: () => import('../tools/internet-routing/InternetRouting.svelte'),
+		loadProgress: () => import('../tools/internet-routing/progress.svelte')
+	},
+	'error-detection': {
+		title: 'CRC & parity',
+		icon: ScanSearchIcon,
+		description:
+			'Divide by generators, use parity in two dimensions and measure Hamming distances.',
+		load: () => import('../tools/error-detection/ErrorDetection.svelte'),
+		loadProgress: () => import('../tools/error-detection/progress.svelte')
+	},
+	'link-layer-quiz': {
+		title: 'Link layer quiz',
+		icon: LinkIcon,
+		description: 'Frames, adapters, shared media and reliable links.',
+		load: () => import('../tools/link-layer-quiz/LinkLayerQuiz.svelte'),
+		loadProgress: () => import('../tools/link-layer-quiz/progress.svelte')
 	}
 } satisfies Record<string, Tool>;
 

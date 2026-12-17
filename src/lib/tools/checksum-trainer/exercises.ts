@@ -7,6 +7,7 @@ import {
 } from '#lib/trainer/exercise.js';
 import { bits, yesNo } from '#lib/trainer/formats.js';
 import { quizGenerators } from '#lib/trainer/quiz.js';
+import { coverage } from './coverage';
 
 /** Adds words of `width` bits; whatever is carried out on the left is added again on the right. */
 export function onesComplementSum(words: readonly number[], width: number): number {
@@ -71,21 +72,22 @@ function damage(rng: Rng, words: readonly number[], width: number, flips: 1 | 2)
 	return damaged;
 }
 
-type Kind = 'compute' | 'verify' | 'limits';
+type Kind = 'compute' | 'verify' | 'limits' | 'coverage';
 
 export const checksumTrainer: TrainerDefinition<Kind, ExerciseTable> = {
 	slug: 'checksum-trainer',
 	kinds: {
 		compute: 'Compute the checksum',
 		verify: 'Check received words',
-		limits: 'What it can detect'
+		limits: 'What it can detect',
+		coverage: 'What it covers'
 	},
 	difficulties: {
 		easy: 'Two 8-bit words',
 		medium: 'Four 8-bit words',
 		hard: 'Three 16-bit words, as in UDP and TCP'
 	},
-	targetSeconds: { compute: 60, verify: 60, limits: 25 },
+	targetSeconds: { compute: 60, verify: 60, limits: 25, coverage: 20 },
 	generators: {
 		compute(rng, difficulty) {
 			const { count, width } = sizes[difficulty];
@@ -180,7 +182,8 @@ export const checksumTrainer: TrainerDefinition<Kind, ExerciseTable> = {
 			};
 		},
 
-		...quizGenerators<'limits'>({
+		...quizGenerators<'limits' | 'coverage'>({
+			coverage,
 			limits: {
 				easy: [
 					{

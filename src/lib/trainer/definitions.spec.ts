@@ -18,6 +18,15 @@ import { reliableTransferQuiz } from '#lib/tools/reliable-transfer/exercises.js'
 import { shortestPathTrainer } from '#lib/tools/shortest-paths/exercises.js';
 import { socketQuiz } from '#lib/tools/socket-quiz/exercises.js';
 import { tcpTrainer } from '#lib/tools/tcp-trainer/exercises.js';
+import { networkServicesQuiz } from '#lib/tools/network-services/exercises.js';
+import { internetStructureQuiz } from '#lib/tools/internet-structure/exercises.js';
+import { appProtocolsQuiz } from '#lib/tools/app-protocols/exercises.js';
+import { slidingWindowTrainer } from '#lib/tools/sliding-window/exercises.js';
+import { tcpConnectionTrainer } from '#lib/tools/tcp-connection/exercises.js';
+import { routerTrainer } from '#lib/tools/router-trainer/exercises.js';
+import { internetRoutingQuiz } from '#lib/tools/internet-routing/exercises.js';
+import { errorDetectionTrainer } from '#lib/tools/error-detection/exercises.js';
+import { linkLayerQuiz } from '#lib/tools/link-layer-quiz/exercises.js';
 import { check, fieldsOf, levels, targetTime, type TrainerDefinition } from './exercise';
 import { samples } from './testing';
 
@@ -40,7 +49,16 @@ const definitions = [
 	shortestPathTrainer,
 	fragmentationTrainer,
 	ipServicesQuiz,
-	cMemoryQuiz
+	cMemoryQuiz,
+	networkServicesQuiz,
+	internetStructureQuiz,
+	appProtocolsQuiz,
+	slidingWindowTrainer,
+	tcpConnectionTrainer,
+	routerTrainer,
+	internetRoutingQuiz,
+	errorDetectionTrainer,
+	linkLayerQuiz
 ] as unknown as TrainerDefinition[];
 
 describe.each(definitions)('$slug', (definition) => {

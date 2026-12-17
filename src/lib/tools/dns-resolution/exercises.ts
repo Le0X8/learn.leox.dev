@@ -1,5 +1,6 @@
 import { quizGenerators } from '#lib/trainer/quiz.js';
 import { basics } from './basics';
+import { records } from './records';
 import {
 	pick,
 	type AnswerFormat,
@@ -125,18 +126,23 @@ function generateFor(mode: Mode) {
 	};
 }
 
-export const dnsTrainer: TrainerDefinition<Mode | 'basics', never> = {
+export const dnsTrainer: TrainerDefinition<Mode | 'basics' | 'records', never> = {
 	slug: 'dns-resolution',
-	kinds: { iterative: 'Iterative query', recursive: 'Recursive query', basics: 'How DNS works' },
+	kinds: {
+		iterative: 'Iterative query',
+		recursive: 'Recursive query',
+		basics: 'How DNS works',
+		records: 'Records and name servers'
+	},
 	difficulties: {
 		easy: 'All caches are empty',
 		medium: 'The TLD server may be cached',
 		hard: 'Anything may be cached'
 	},
-	targetSeconds: { iterative: 25, recursive: 25, basics: 20 },
+	targetSeconds: { iterative: 25, recursive: 25, basics: 20, records: 20 },
 	generators: {
 		iterative: generateFor('iterative'),
 		recursive: generateFor('recursive'),
-		...quizGenerators<'basics'>({ basics })
+		...quizGenerators<'basics' | 'records'>({ basics, records })
 	}
 };

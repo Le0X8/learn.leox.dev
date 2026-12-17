@@ -8,6 +8,8 @@ import {
 	type Rng,
 	type TrainerDefinition
 } from '#lib/trainer/exercise.js';
+import { quizGenerators } from '#lib/trainer/quiz.js';
+import { equation, ideas } from './ideas';
 
 /** Link costs by router; the same in both directions. */
 export type Network = Record<string, Record<string, number>>;
@@ -157,22 +159,26 @@ function generateFor(rng: Rng, difficulty: Difficulty, answerAll: boolean) {
 	};
 }
 
-type Kind = 'one-router' | 'all-routers';
+type Kind = 'one-router' | 'all-routers' | 'bellman-ford' | 'ideas';
 
 export const distanceVectorTrainer: TrainerDefinition<Kind, ExerciseTable> = {
 	slug: 'distance-vector',
 	kinds: {
 		'one-router': 'Next iteration, one router',
-		'all-routers': 'Next iteration, all routers'
+		'all-routers': 'Next iteration, all routers',
+		'bellman-ford': 'Choose the best neighbor',
+		ideas: 'How changes spread'
 	},
 	difficulties: {
 		easy: '4 routers in a ring',
 		medium: '5 routers with 6 links',
 		hard: '5 routers with 7 links, higher costs'
 	},
-	targetSeconds: { 'one-router': 75, 'all-routers': 210 },
+	targetSeconds: { 'one-router': 75, 'all-routers': 210, 'bellman-ford': 50, ideas: 25 },
 	generators: {
 		'one-router': (rng, difficulty) => generateFor(rng, difficulty, false),
-		'all-routers': (rng, difficulty) => generateFor(rng, difficulty, true)
+		'all-routers': (rng, difficulty) => generateFor(rng, difficulty, true),
+		'bellman-ford': equation,
+		...quizGenerators<'ideas'>({ ideas })
 	}
 };

@@ -1,5 +1,6 @@
 import { int, pick, shuffle, type Rng, type TrainerDefinition } from '#lib/trainer/exercise.js';
 import { classify, quizGenerators, type Question } from '#lib/trainer/quiz.js';
+import { state } from './state';
 
 const versions = ['HTTP/1.0', 'HTTP/1.1', 'HTTP/2', 'HTTP/3'] as const;
 
@@ -53,18 +54,24 @@ function statusClass(rng: Rng): Question {
 	};
 }
 
-type Kind = 'versions' | 'status' | 'messages';
+type Kind = 'versions' | 'status' | 'messages' | 'state';
 
 export const httpQuiz: TrainerDefinition<Kind, never> = {
 	slug: 'http-quiz',
-	kinds: { versions: 'HTTP versions', status: 'Status codes', messages: 'Read HTTP messages' },
+	kinds: {
+		versions: 'HTTP versions',
+		status: 'Status codes',
+		messages: 'Read HTTP messages',
+		state: 'Caches and cookies'
+	},
 	difficulties: {
 		easy: 'The most important facts',
 		medium: 'Reasons and typical cases',
 		hard: 'Details and pitfalls'
 	},
-	targetSeconds: { versions: 20, status: 20, messages: 25 },
+	targetSeconds: { versions: 20, status: 20, messages: 25, state: 25 },
 	generators: quizGenerators<Kind>({
+		state,
 		versions: {
 			easy: classify('Which version introduced this, or works this way?', versions, [
 				{

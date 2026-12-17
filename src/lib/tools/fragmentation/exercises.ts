@@ -50,7 +50,7 @@ export const fragmentationTrainer: TrainerDefinition<Kind, never> = {
 		split(rng, difficulty) {
 			const mtu = {
 				easy: pick(rng, [420, 820, 1220]),
-				medium: pick(rng, [580, 620, 1300, 1420, 1500]),
+				medium: pick(rng, [580, 620, 1300, 1420, 1492]),
 				hard: pick(rng, [600, 750, 1006, 1280, 1400])
 			}[difficulty];
 			const capacity = Math.floor((mtu - header) / 8) * 8;

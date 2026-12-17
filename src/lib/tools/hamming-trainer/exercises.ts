@@ -1,5 +1,6 @@
 import {
 	int,
+	pick,
 	type Difficulty,
 	type ExerciseTable,
 	type Field,
@@ -82,24 +83,38 @@ export function parityCount(dataBits: number): number {
 	return count;
 }
 
-type Kind = 'encode' | 'check' | 'overhead';
+/** Errors in each codeword if they are sent column by column and the transmitted bits `from` to `to` flip. */
+export function burstErrors(codewords: number, from: number, to: number): number[] {
+	const errors = Array<number>(codewords).fill(0);
+	for (let bit = from; bit <= to; bit++) errors[(bit - 1) % codewords]++;
+	return errors;
+}
+
+/** The data word that every textbook uses is left out. */
+function randomData(rng: Rng, difficulty: Difficulty): number[] {
+	const data = randomBits(rng, dataLength(rng, difficulty));
+	return data.join('') === '1011' ? [1, 0, 0, 1] : data;
+}
+
+type Kind = 'encode' | 'check' | 'overhead' | 'burst';
 
 export const hammingTrainer: TrainerDefinition<Kind, ExerciseTable> = {
 	slug: 'hamming-trainer',
 	kinds: {
 		encode: 'Compute parity bits',
 		check: 'Detect and locate errors',
-		overhead: 'How many parity bits?'
+		overhead: 'How many parity bits?',
+		burst: 'Burst errors'
 	},
 	difficulties: {
 		easy: '4 data bits, 3 parity bits',
 		medium: '6 data bits, 4 parity bits',
 		hard: '9 to 11 data bits, 4 parity bits'
 	},
-	targetSeconds: { encode: 60, check: 75, overhead: 25 },
+	targetSeconds: { encode: 60, check: 75, overhead: 25, burst: 45 },
 	generators: {
 		encode(rng, difficulty) {
-			const data = randomBits(rng, dataLength(rng, difficulty));
+			const data = randomData(rng, difficulty);
 			const word = encode(data);
 			const parities = parityPositions(word.length);
 			return {
@@ -143,7 +158,9 @@ export const hammingTrainer: TrainerDefinition<Kind, ExerciseTable> = {
 
 		overhead(rng, difficulty) {
 			const [min, max] = { easy: [5, 11], medium: [14, 57], hard: [130, 240] }[difficulty];
-			const data = int(rng, min, max);
+			const drawn = int(rng, min, max);
+			// A common example.
+			const data = drawn === 7 ? 6 : drawn;
 			const parity = parityCount(data);
 			return {
 				question: `A Hamming code should correct one wrong bit in blocks of ${data} data bits. How many parity bits does it need?`,
@@ -172,8 +189,55 @@ export const hammingTrainer: TrainerDefinition<Kind, ExerciseTable> = {
 			};
 		},
 
+		burst(rng, difficulty) {
+			const codewords = { easy: int(rng, 3, 4), medium: int(rng, 4, 6), hard: int(rng, 6, 9) }[
+				difficulty
+			];
+			const length = difficulty === 'easy' ? 7 : pick(rng, [10, 11, 13]);
+			const size = int(rng, Math.max(2, codewords - 2), codewords + 3);
+			const from = int(rng, 2, codewords * length - size);
+			const to = from + size - 1;
+			const errors = burstErrors(codewords, from, to);
+			const most = Math.max(...errors);
+			return {
+				question: `${codewords} Hamming codewords of ${length} bits each are written below each other, one per row. They are sent column by column, each column from top to bottom. A burst (Bündelfehler) flips the transmitted bits ${from} to ${to}. Each codeword can correct one wrong bit.`,
+				fields: [
+					{
+						id: 'most',
+						label: 'Most wrong bits in a single codeword',
+						format: wholeNumber,
+						answer: String(most)
+					},
+					{
+						id: 'repaired',
+						label: 'Can the receiver restore all data?',
+						format: yesNo,
+						answer: most === 1 ? 'yes' : 'no'
+					},
+					{
+						id: 'first',
+						label: `Codeword (row) that transmitted bit ${from} belongs to`,
+						format: wholeNumber,
+						answer: String(((from - 1) % codewords) + 1)
+					},
+					{
+						id: 'limit',
+						label: 'Longest burst that can always be repaired, in bits',
+						format: wholeNumber,
+						answer: String(codewords)
+					}
+				],
+				explanation: [
+					`A column has ${codewords} bits, one of each codeword. So neighboring bits on the line belong to different codewords.`,
+					`Bit ${from} is in row ((${from} − 1) mod ${codewords}) + 1 = ${((from - 1) % codewords) + 1}.`,
+					`The burst has ${size} bits. ${most === 1 ? `That is at most ${codewords}, so no codeword has more than one wrong bit.` : `That is more than ${codewords}, so it gets to some rows ${most === 2 ? 'twice' : 'several times'}.`}`,
+					'Without this rearrangement, even a burst of two bits could destroy a codeword.'
+				]
+			};
+		},
+
 		check(rng, difficulty) {
-			const sent = encode(randomBits(rng, dataLength(rng, difficulty)));
+			const sent = encode(randomData(rng, difficulty));
 			const error = rng() < 0.25 ? 0 : int(rng, 1, sent.length);
 			const word = sent.map((value, at) => (at + 1 === error ? 1 - value : value));
 			const failing = failingParities(word);

@@ -39,13 +39,13 @@ export const courses: Course[] = [
 			{
 				slug: 'basics',
 				title: 'Grundlagen',
-				tools: ['network-basics', 'latency-trainer'],
+				tools: ['network-basics', 'network-services', 'internet-structure', 'latency-trainer'],
 				boss: { name: 'The Lag Snail', icon: SnailIcon }
 			},
 			{
 				slug: 'application-layer',
 				title: 'Anwendungsschicht',
-				tools: ['http-quiz', 'dns-resolution'],
+				tools: ['http-quiz', 'dns-resolution', 'app-protocols'],
 				boss: { name: 'The Gateway Ghost', icon: GhostIcon }
 			},
 			{
@@ -55,6 +55,8 @@ export const courses: Course[] = [
 					'port-trainer',
 					'checksum-trainer',
 					'reliable-transfer',
+					'sliding-window',
+					'tcp-connection',
 					'tcp-trainer',
 					'congestion-control'
 				],
@@ -64,10 +66,12 @@ export const courses: Course[] = [
 				slug: 'network-layer',
 				title: 'Vermittlungsschicht',
 				tools: [
+					'router-trainer',
 					'cidr-trainer',
 					'fragmentation',
 					'shortest-paths',
 					'distance-vector',
+					'internet-routing',
 					'ip-services'
 				],
 				boss: { name: 'The Loop Worm', icon: WormIcon }
@@ -75,7 +79,7 @@ export const courses: Course[] = [
 			{
 				slug: 'link-layer',
 				title: 'Sicherungsschicht',
-				tools: ['hamming-trainer'],
+				tools: ['link-layer-quiz', 'error-detection', 'hamming-trainer'],
 				boss: { name: 'The Bit Bug', icon: BugIcon }
 			},
 			{

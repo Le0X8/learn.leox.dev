@@ -9,6 +9,7 @@ import {
 import { choice, wholeNumber } from '#lib/trainer/formats.js';
 import { quizGenerators } from '#lib/trainer/quiz.js';
 import { grow, lose, simulate, type Loss, type Phase, type Round, type State } from './window';
+import { evolution, fairShare } from './evolution';
 
 export interface Figure {
 	rounds: Round[];
@@ -50,21 +51,23 @@ function clearRounds(rounds: readonly Round[]): number[] {
 		);
 }
 
-type Kind = 'graph' | 'next' | 'ideas';
+type Kind = 'graph' | 'next' | 'ideas' | 'fairness' | 'evolution';
 
 export const congestionTrainer: TrainerDefinition<Kind, Figure> = {
 	slug: 'congestion-control',
 	kinds: {
 		graph: 'Read the window graph',
 		next: 'Compute the next window',
-		ideas: 'Phases and their purpose'
+		ideas: 'Phases and their purpose',
+		fairness: 'Share a line fairly',
+		evolution: 'Congestion, fairness and QUIC'
 	},
 	difficulties: {
 		easy: 'One loss',
 		medium: 'One loss, larger windows',
 		hard: 'Two losses, several steps'
 	},
-	targetSeconds: { graph: 75, next: 35, ideas: 25 },
+	targetSeconds: { graph: 75, next: 35, ideas: 25, fairness: 35, evolution: 25 },
 	generators: {
 		graph(rng, difficulty) {
 			const rounds = randomRounds(rng, difficulty);
@@ -221,7 +224,10 @@ export const congestionTrainer: TrainerDefinition<Kind, Figure> = {
 			};
 		},
 
-		...quizGenerators<'ideas'>({
+		fairness: fairShare,
+
+		...quizGenerators<'ideas' | 'evolution'>({
+			evolution,
 			ideas: {
 				easy: [
 					{

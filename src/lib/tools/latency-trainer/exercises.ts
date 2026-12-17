@@ -1,6 +1,7 @@
 import { int, pick, shuffle, type Rng, type TrainerDefinition } from '#lib/trainer/exercise.js';
 import { number, wholeNumber, yesNo } from '#lib/trainer/formats.js';
 import { quizGenerators } from '#lib/trainer/quiz.js';
+import { bottleneck, delayTypes, endToEnd } from './delays';
 
 /** Kilometers per millisecond. */
 const media = {
@@ -31,7 +32,15 @@ function randomTrace(rng: Rng, hops: number, spike: boolean) {
 
 const cities = ['ber', 'ham', 'cgn', 'par', 'mad', 'rom', 'osl', 'waw'];
 
-type Kind = 'min-rtt' | 'max-distance' | 'traceroute' | 'transfer' | 'tools';
+type Kind =
+	| 'min-rtt'
+	| 'max-distance'
+	| 'traceroute'
+	| 'transfer'
+	| 'tools'
+	| 'end-to-end'
+	| 'throughput'
+	| 'delay-types';
 
 export const latencyTrainer: TrainerDefinition<Kind, never> = {
 	slug: 'latency-trainer',
@@ -40,7 +49,10 @@ export const latencyTrainer: TrainerDefinition<Kind, never> = {
 		'max-distance': 'How far can the server be?',
 		traceroute: 'Read a traceroute',
 		transfer: 'Transfer time with headers',
-		tools: 'Ping and traceroute'
+		tools: 'Ping and traceroute',
+		'end-to-end': 'End-to-end delay',
+		throughput: 'Throughput and bottlenecks',
+		'delay-types': 'Kinds of delay'
 	},
 	difficulties: {
 		easy: 'Round numbers',
@@ -52,7 +64,10 @@ export const latencyTrainer: TrainerDefinition<Kind, never> = {
 		'max-distance': 35,
 		traceroute: 25,
 		transfer: 80,
-		tools: 25
+		tools: 25,
+		'end-to-end': 60,
+		throughput: 35,
+		'delay-types': 20
 	},
 	generators: {
 		'min-rtt'(rng, difficulty) {
@@ -210,7 +225,11 @@ export const latencyTrainer: TrainerDefinition<Kind, never> = {
 			};
 		},
 
-		...quizGenerators<'tools'>({
+		'end-to-end': endToEnd,
+		throughput: bottleneck,
+
+		...quizGenerators<'tools' | 'delay-types'>({
+			'delay-types': delayTypes,
 			tools: {
 				easy: [
 					{
