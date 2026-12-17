@@ -224,14 +224,17 @@ export const latencyTrainer: TrainerDefinition<Kind, never> = {
 						why: 'This is the round trip time (RTT, Umlaufzeit). The way back may even take a different route.'
 					},
 					{
-						text: 'What does `traceroute` list?',
-						answer: 'The routers on the way to the destination',
-						wrong: [
-							'All hosts in the local network',
-							'The programs and open ports of the destination',
-							'All names of an IP address'
+						text: 'What does `traceroute` show?',
+						correct: [
+							'The routers on the way to the destination',
+							'The round-trip time to each of these routers'
 						],
-						why: 'It also shows the round trip time to each router, which hints at long cables and overloaded parts.'
+						wrong: [
+							'The bandwidth of every link on the way',
+							'The open ports of the destination',
+							'The packets of other users'
+						],
+						why: 'It sends several packets to each hop and measures how long the replies take. It can’t see anything else of the routers.'
 					},
 					{
 						text: 'Why does a ping to your own computer take far less than a millisecond?',

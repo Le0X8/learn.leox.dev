@@ -75,9 +75,10 @@ export const networkBasics: TrainerDefinition<Kind, never> = {
 						why: 'Sequence numbers let the receiver restore the order.'
 					},
 					{
-						text: 'The receiver gets a message that nobody sent in this connection.',
-						answer: phantom,
-						why: 'It looks valid to the receiver, but does not belong there.'
+						text: 'A message arrives intact, but the receiver should not process it. Which errors may be the reason?',
+						correct: ['Duplicate (Duplikat)', 'Phantom (Phantomnachricht)'],
+						wrong: ['Loss (Verlust)', 'Corruption (Verfälschung)'],
+						why: 'A duplicate has already been processed, and a phantom was never sent in this connection. After a loss, nothing arrives at all.'
 					}
 				]),
 				medium: whichError([
@@ -102,9 +103,10 @@ export const networkBasics: TrainerDefinition<Kind, never> = {
 						why: 'IP forwards every packet on its own and promises no order.'
 					},
 					{
-						text: 'A packet of an earlier, closed connection shows up late and is taken for part of the new one.',
-						answer: phantom,
-						why: 'Random initial sequence numbers make this unlikely in TCP.'
+						text: 'Two routes lead to the destination, and the queue of a router on one of them is full. Which errors can this cause directly?',
+						correct: ['Loss (Verlust)', 'Reordering (Vertauschung)'],
+						wrong: ['Corruption (Verfälschung)', 'Phantom (Phantomnachricht)'],
+						why: 'The router drops packets that don’t fit into its queue, and the others wait there while later packets overtake them on the other route.'
 					}
 				]),
 				hard: [
@@ -174,9 +176,10 @@ export const networkBasics: TrainerDefinition<Kind, never> = {
 							why: 'Routers do not pass it on, so it stays in the subnet.'
 						},
 						{
-							text: 'A message goes to all members of a group.',
-							answer: 'Multicast',
-							why: 'Hosts join the group if they are interested.'
+							text: 'Which of these terms describe who receives a message?',
+							correct: ['Unicast', 'Multicast', 'Broadcast'],
+							wrong: ['Simplex', 'Half duplex (Halbduplex)', 'Full duplex (Vollduplex)'],
+							why: 'Unicast reaches one receiver, multicast all members of a group, and broadcast everyone in the local network. The other terms are about the directions.'
 						}
 					])
 				],
@@ -210,9 +213,13 @@ export const networkBasics: TrainerDefinition<Kind, never> = {
 							why: 'This is how ARP works. The laptop does not know the MAC address yet, so it has to ask all.'
 						},
 						{
-							text: 'Routers that run the same routing protocol exchange updates with each other only.',
-							answer: 'Multicast',
-							why: 'The other hosts in the network have not joined this group and ignore the updates.'
+							text: 'In which of these cases can both sides send at the same time?',
+							correct: ['A phone call', 'A modern Ethernet cable between a PC and a switch'],
+							wrong: [
+								'Two walkie-talkies on the same channel',
+								'A radio station and its listeners'
+							],
+							why: 'Those two are full duplex (Vollduplex). Walkie-talkies take turns, which is half duplex, and the radio only works in one direction (simplex).'
 						}
 					])
 				],
@@ -285,9 +292,17 @@ export const networkBasics: TrainerDefinition<Kind, never> = {
 						why: 'It uses MAC addresses, which are only valid within a network.'
 					},
 					{
-						text: 'Defining which messages two programs exchange',
-						answer: application,
-						why: 'Every service has its own protocol here.'
+						text: 'Which of these are tasks of the application layer (Anwendungsschicht)?',
+						correct: [
+							'Defining which messages two programs exchange',
+							'Translating names into IP addresses'
+						],
+						wrong: [
+							'Finding a way through many networks',
+							'Delivering data to the right process',
+							'Turning bits into signals'
+						],
+						why: 'Its protocols, such as HTTP and DNS, are part of the programs. The other tasks belong to the network, transport and physical layer.'
 					}
 				]),
 				medium: classify('Which layer of the TCP/IP model does this belong to?', layers, [
@@ -313,9 +328,10 @@ export const networkBasics: TrainerDefinition<Kind, never> = {
 						why: 'It does not look at any addresses, only at the signal.'
 					},
 					{
-						text: 'A mail program',
-						answer: application,
-						why: 'Programs use the protocols of this layer, such as SMTP and IMAP.'
+						text: 'Which of these belong to the transport layer (Transportschicht)?',
+						correct: ['TCP', 'UDP'],
+						wrong: ['IP', 'HTTP', 'Ethernet'],
+						why: 'Both deliver data from process to process. IP belongs to the network layer, HTTP to the application layer, and Ethernet to the link layer.'
 					}
 				]),
 				hard: [
@@ -381,10 +397,14 @@ export const networkBasics: TrainerDefinition<Kind, never> = {
 						why: 'Programs write data into a socket and read from it. The operating system takes care of the rest.'
 					},
 					{
-						text: 'What does an IP address belong to?',
-						answer: 'A network interface',
-						wrong: ['A running program', 'A user account', 'A single connection'],
-						why: 'A host with Wi-Fi and Ethernet has two interfaces, each with its own address.'
+						text: 'Which statements about IP addresses are true?',
+						correct: ['They belong to a network interface', 'One host can have several of them'],
+						wrong: [
+							'They belong to a process',
+							'They contain a port number',
+							'They are the same as MAC addresses'
+						],
+						why: 'A laptop with a cable and Wi-Fi has two interfaces, and each of them gets its own address. Processes are told apart by ports.'
 					},
 					{
 						text: 'How many bits does a port number have?',

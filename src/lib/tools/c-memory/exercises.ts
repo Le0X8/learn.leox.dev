@@ -66,10 +66,10 @@ int main(void) {
 					};
 				},
 				{
-					text: 'What does `&speed` yield?',
-					answer: 'The address of `speed`',
-					wrong: ['The value of `speed`', 'A copy of `speed`', 'The size of `speed`'],
-					why: 'The address operator is the opposite of `*`, which follows an address (dereferenzieren).'
+					text: 'After `int *p = &speed;`, which of these expressions yield the value of `speed`?',
+					correct: ['`speed`', '`*p`', '`*&speed`'],
+					wrong: ['`p`', '`&p`'],
+					why: '`&` yields the address of a variable, which `p` stores, and `*` follows an address to the value there. `&p` is the address of the pointer itself.'
 				},
 				{
 					text: 'A function should change a `double` of its caller. Which parameter does it need?',
@@ -186,14 +186,17 @@ int main(void) {
 					};
 				},
 				{
-					text: 'How are the elements of an array stored?',
-					answer: 'Directly next to each other',
-					wrong: [
-						'Anywhere, connected by pointers',
-						'In reverse order of their index',
-						'With one zero byte between them'
+					text: 'Which statements about the array `int values[5]` are true?',
+					correct: [
+						'Its elements are directly next to each other',
+						'Its first element is `values[0]`'
 					],
-					why: 'This is why the address of any element can be calculated from that of the first one.'
+					wrong: [
+						'Its last element is `values[5]`',
+						'Its length is stored next to its elements',
+						'C reports an error if an index is too large'
+					],
+					why: 'The indices go from 0 to 4. C neither stores the length nor checks the index, so the program has to keep track of both.'
 				},
 				{
 					text: 'What is passed if a function is called with an array?',
@@ -309,14 +312,14 @@ int *p = grades;`,
 					why: 'Only the address is stored in `h`. The cast makes the program interpret the same bytes as a struct.'
 				},
 				{
-					text: 'What is padding in a struct?',
-					answer: 'Unused bytes that the compiler inserts',
-					wrong: [
-						'Zero bytes behind every string',
-						'Fields that were never initialized',
-						'Bits that detect transmission errors'
+					text: 'Which statements about padding in a struct are true?',
+					correct: [
+						'The compiler inserts it on its own',
+						'It moves fields to addresses that suit their type',
+						'It can make a struct larger than all its fields together'
 					],
-					why: 'They put the following field at an address that the processor can access efficiently (Alignment, Ausrichtung).'
+					wrong: ['It always consists of zeros', 'It protects the fields from overflows'],
+					why: 'Padding consists of unused bytes. They can contain anything, and they only help the processor to access the fields.'
 				}
 			],
 			medium: [
@@ -357,12 +360,12 @@ struct header *h = (struct header *) packet;`,
 					};
 				},
 				(rng) => {
-					const size = int(rng, 3, 7) * 2;
+					const size = int(rng, 3, 9) * 4;
 					return {
-						text: `A \`struct header\` is ${size} bytes long, and \`h\` points to the start of a packet with the type \`struct header *\`. How many bytes behind the start is \`h + 1\`?`,
-						answer: String(size),
-						wrong: ['1', String(size + 1), String(size * 8)],
-						why: 'One step moves by one whole element. So `h + 1` is a handy way to get to the data behind the header.'
+						text: `A \`struct header\` is ${size} bytes long, and \`h\` points to the start of a packet with the type \`struct header *\`. Which expressions point to the first byte behind the header?`,
+						correct: ['`h + 1`', `\`(char *) h + ${size}\``, '`(char *) h + sizeof(*h)`'],
+						wrong: [`\`h + ${size}\``, '`(char *) h + 1`'],
+						why: `Pointer arithmetic counts in elements, so \`h + 1\` skips ${size} bytes. With \`char *\`, it counts in bytes.`
 					};
 				}
 			],

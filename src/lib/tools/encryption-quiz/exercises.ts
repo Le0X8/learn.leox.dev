@@ -33,7 +33,7 @@ export const encryptionQuiz: TrainerDefinition<Kind, never> = {
 				},
 				{
 					text: 'Lena prints her public key on a poster. What can strangers do with it?',
-					answer: 'Encrypt messages to Lena',
+					correct: ['Encrypt messages to Lena', "Verify Lena's signatures"],
 					wrong: [
 						'Decrypt messages sent to Lena',
 						"Sign messages in Lena's name",
@@ -146,14 +146,14 @@ export const encryptionQuiz: TrainerDefinition<Kind, never> = {
 		trust: {
 			easy: [
 				{
-					text: 'What does a certificate bind together?',
-					answer: 'A public key and an identity',
-					wrong: [
-						'A private key and a password',
-						'A session key and an IP address',
-						'A public key and its private key'
+					text: 'What does a certificate (Zertifikat) contain?',
+					correct: [
+						'The public key of its owner',
+						'The name of its owner',
+						'A signature of its issuer'
 					],
-					why: 'A certificate (Zertifikat) is a signed statement that this public key belongs to this name, such as a domain.'
+					wrong: ['The private key of its owner', 'The session key of the connection'],
+					why: 'It binds a public key to an identity, and the issuer confirms that with a signature. A private key is never given to anyone.'
 				},
 				{
 					text: 'Who signs the certificate of a typical public web server?',
@@ -302,14 +302,14 @@ export const encryptionQuiz: TrainerDefinition<Kind, never> = {
 					why: 'The file itself is encrypted with the session key (Sitzungsschlüssel), so that one has to be unpacked first.'
 				},
 				{
-					text: 'Where does a session key come from?',
-					answer: 'It is generated at random for each session',
-					wrong: [
-						"It is the hash of the receiver's public key",
-						'It is printed in the certificate',
-						'It is the first block of the message'
+					text: 'Which statements about session keys (Sitzungsschlüssel) are true?',
+					correct: [
+						'They are random',
+						'They are used for symmetric encryption',
+						'A new session gets a new one'
 					],
-					why: 'It has to be unpredictable. Public keys, certificates and messages could be known to an attacker.'
+					wrong: ['They are part of the certificate', 'A certification authority chooses them'],
+					why: 'If one of them leaks, only a single session is affected. Both sides agree on it at the start, without any third party.'
 				}
 			],
 			medium: [

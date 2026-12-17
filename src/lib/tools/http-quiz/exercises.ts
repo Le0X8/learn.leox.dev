@@ -83,9 +83,14 @@ export const httpQuiz: TrainerDefinition<Kind, never> = {
 					why: 'It splits messages into frames of different streams and mixes them (Multiplexing).'
 				},
 				{
-					text: 'It does not use TCP anymore.',
-					answer: 'HTTP/3',
-					why: 'It uses QUIC, which runs on top of UDP.'
+					text: 'Which statements about HTTP/3 are true?',
+					correct: ['It runs on top of QUIC', 'It sends its data in UDP datagrams'],
+					wrong: [
+						'It needs a TCP handshake first',
+						'It works without any encryption',
+						'It has no status codes anymore'
+					],
+					why: 'QUIC replaces TCP and always encrypts. Methods, status codes and header fields are still the same.'
 				}
 			]),
 			medium: [
@@ -106,9 +111,10 @@ export const httpQuiz: TrainerDefinition<Kind, never> = {
 						why: 'TCP delivers bytes strictly in order and knows nothing about the streams.'
 					},
 					{
-						text: 'If a packet is lost, only the stream it belongs to has to wait.',
-						answer: 'HTTP/3',
-						why: 'QUIC manages the streams itself and retransmits for each one separately.'
+						text: 'Which versions can send parts of several responses in turns over one connection?',
+						correct: ['HTTP/2', 'HTTP/3'],
+						wrong: ['HTTP/1.0', 'HTTP/1.1'],
+						why: 'Both use streams (Multiplexing). In HTTP/2, a lost TCP segment still stops all of them, and in HTTP/3 only the stream it belongs to.'
 					}
 				])
 			],
@@ -152,10 +158,10 @@ export const httpQuiz: TrainerDefinition<Kind, never> = {
 				statusClass,
 				statusClass,
 				{
-					text: 'Which status codes tell that everything went well?',
-					answer: '2xx',
-					wrong: ['1xx', '3xx', '4xx'],
-					why: 'The first digit is the category, the rest gives details.'
+					text: 'Which categories of status codes report an error?',
+					correct: ['4xx', '5xx'],
+					wrong: ['1xx', '2xx', '3xx'],
+					why: '4xx means that the request was wrong, and 5xx that the server failed. 2xx stands for success, and 3xx for a redirection.'
 				},
 				{
 					text: 'A request contains a typo in the path. Which category does the response belong to?',
@@ -247,15 +253,11 @@ export const httpQuiz: TrainerDefinition<Kind, never> = {
 						why: 'The path is in the first line, and the server is in the `Host` header.'
 					};
 				},
-				(rng) => {
-					const status = pick(rng, ['206 Partial Content', '403 Forbidden', '410 Gone']);
-					return {
-						text: 'What kind of message is this?',
-						code: `HTTP/1.1 ${status}\nServer: example\nContent-Type: text/html\nContent-Length: ${int(rng, 200, 900)}`,
-						answer: 'A response',
-						wrong: ['A request', 'A DNS answer', 'A TCP handshake'],
-						why: 'A response starts with the version and a status code.'
-					};
+				{
+					text: 'What does the first line of an HTTP/1.1 request contain?',
+					correct: ['A method such as `GET`', 'The path of the resource', 'The version of HTTP'],
+					wrong: ['A status code', 'The name of the browser'],
+					why: 'The status code is in the first line of the response. The name of the browser follows in the header field `User-Agent`.'
 				}
 			],
 			medium: [

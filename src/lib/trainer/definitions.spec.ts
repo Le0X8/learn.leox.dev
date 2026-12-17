@@ -79,3 +79,21 @@ describe.each(definitions)('$slug', (definition) => {
 		});
 	});
 });
+
+it('asks multiple choice questions in every quiz topic, on every difficulty', () => {
+	const missing = definitions.flatMap(({ slug, generators }) =>
+		Object.entries(generators).flatMap(([kind, generator]) =>
+			levels
+				.filter((difficulty) => {
+					const count = generator.questions?.[difficulty] ?? 0;
+					const controls = Array.from(
+						{ length: count },
+						(_, index) => fieldsOf(generator(Math.random, difficulty, index))[0].format.control
+					);
+					return count > 0 && !controls.includes('multiple');
+				})
+				.map((difficulty) => `${slug} ${kind} ${difficulty}`)
+		)
+	);
+	expect(missing).toEqual([]);
+});

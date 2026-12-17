@@ -245,14 +245,10 @@ export const congestionTrainer: TrainerDefinition<Kind, Figure> = {
 						why: 'The sender is close to the limit of the network and now probes carefully for more bandwidth.'
 					},
 					{
-						text: 'What does congestion control (Überlastkontrolle) protect?',
-						answer: 'The network between the hosts',
-						wrong: [
-							'The buffer of the receiver',
-							'The data against modification',
-							'The sender against attacks'
-						],
-						why: 'The buffer of the receiver is protected by flow control (Flusskontrolle), which uses a window of its own.'
+						text: 'Which events tell a TCP sender that the network may be overloaded (Überlast)?',
+						correct: ['A timeout', 'Three duplicate ACKs'],
+						wrong: ['An ACK for new data', 'A receive window of 0', 'A segment with the FIN flag'],
+						why: 'Both hint at lost segments, usually because of full queues in routers. A receive window of 0 only protects the receiver: that is flow control (Flusskontrolle).'
 					},
 					{
 						text: 'When does slow start end without any loss?',

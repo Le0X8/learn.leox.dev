@@ -50,10 +50,10 @@ export const socketQuiz: TrainerDefinition<Kind, never> = {
 					why: 'The name says it: host to network long. The `s` versions are for 16 bits, the `ntoh` versions for receiving.'
 				},
 				{
-					text: 'Which of these fields needs no byte order conversion?',
-					answer: '`uint8_t`',
-					wrong: ['`uint16_t`', '`uint32_t`', '`int32_t`'],
-					why: 'A single byte has no byte order. Everything that takes up several bytes needs a conversion.'
+					text: 'Which of these need no byte order conversion before sending?',
+					correct: ['A single `uint8_t`', 'A text in a `char` array'],
+					wrong: ['A `uint16_t` with a port', 'A `uint32_t` with a length'],
+					why: 'The order only matters for numbers that consist of several bytes. Each character of a text is a byte of its own.'
 				}
 			],
 			medium: [
@@ -169,14 +169,14 @@ export const socketQuiz: TrainerDefinition<Kind, never> = {
 					why: '`buf` counts in bytes, so the size of the header leads exactly behind it. `sizeof(&h)` is only the size of a pointer.'
 				},
 				{
-					text: 'What does `memcpy(a, b, n)` do?',
-					answer: 'It copies `n` bytes from `b` to `a`',
+					text: 'Which statements about `memcpy(a, b, n)` are true?',
+					correct: ['It copies exactly `n` bytes', 'It reads from `b` and writes to `a`'],
 					wrong: [
-						'It copies `n` bytes from `a` to `b`',
-						'It copies from `b` to `a` up to the first zero byte',
-						'It compares the first `n` bytes of `a` and `b`'
+						'It stops at the first zero byte',
+						'It reserves the memory for `a`',
+						'It checks whether `a` is large enough'
 					],
-					why: 'The target comes first, as in an assignment. Unlike `strcpy`, it ignores zero bytes.'
+					why: 'The target comes first, as in an assignment. The program has to make sure that there is enough space.'
 				}
 			],
 			medium: [
@@ -309,10 +309,14 @@ export const socketQuiz: TrainerDefinition<Kind, never> = {
 					why: 'If no data is there yet, `recv` simply waits. Errors are reported with -1.'
 				},
 				{
-					text: 'Which constant creates a TCP socket?',
-					answer: '`SOCK_STREAM`',
-					wrong: ['`SOCK_DGRAM`', '`AF_INET`', '`INADDR_ANY`'],
-					why: 'TCP provides a stream of bytes. `AF_INET` only stands for IPv4.'
+					text: 'A socket was created with `SOCK_STREAM`. What does TCP take care of?',
+					correct: ['Lost data is sent again', 'Data arrives in the order it was sent'],
+					wrong: [
+						'Each `send` matches exactly one `recv`',
+						'Nobody can read the data on the way',
+						'Data arrives within a fixed time'
+					],
+					why: 'TCP delivers a reliable stream of bytes. It knows no messages, does not encrypt, and promises no delivery time.'
 				}
 			],
 			medium: [
@@ -426,9 +430,9 @@ answer(r);`,
 				},
 				{
 					text: 'Which functions does a TCP server need, but a UDP server does not?',
-					answer: '`listen` and `accept`',
-					wrong: ['`socket` and `bind`', '`sendto` and `recvfrom`', '`htons` and `ntohs`'],
-					why: 'Both functions deal with incoming connections (Verbindungen), which UDP does not have.'
+					correct: ['`listen`', '`accept`'],
+					wrong: ['`socket`', '`bind`', '`close`'],
+					why: 'UDP has no connections, so there is nothing to accept. Both servers need a socket with a fixed port.'
 				}
 			],
 			medium: [

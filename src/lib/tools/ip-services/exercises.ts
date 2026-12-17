@@ -28,10 +28,14 @@ export const ipServicesQuiz: TrainerDefinition<Kind, never> = {
 					why: 'IPv4 has 2^32 addresses, which is less than one per person. IPv6 has 2^128.'
 				},
 				{
-					text: 'How long is an IPv6 address?',
-					answer: '128 bits',
-					wrong: ['32 bits', '64 bits', '256 bits'],
-					why: 'It is written as eight groups of four hexadecimal digits.'
+					text: 'Which statements about IPv6 addresses are true?',
+					correct: [
+						'They are 128 bits long',
+						'They are written in hexadecimal',
+						'One group of zeros can be shortened to `::`'
+					],
+					wrong: ['They are 64 bits long', 'They consist of four decimal numbers'],
+					why: 'That is four times as long as an IPv4 address. The short form `::` may only appear once, or else its length would be unclear.'
 				},
 				{
 					text: 'Which IPv6 address leads to your own computer, like `127.0.0.1` does in IPv4?',
@@ -125,14 +129,15 @@ export const ipServicesQuiz: TrainerDefinition<Kind, never> = {
 					why: 'New devices get an IP address without anyone typing it in.'
 				},
 				{
-					text: 'What does a host usually get from a DHCP server, apart from its IP address?',
-					answer: 'Subnet mask, default gateway and DNS server',
-					wrong: [
-						'MAC address, host name and password',
-						'The IP and MAC addresses of all other hosts',
-						'Port numbers for its programs'
+					text: 'What does a host usually get from a DHCP server?',
+					correct: [
+						'An IP address',
+						'A subnet mask',
+						'The address of a DNS server',
+						'A default gateway'
 					],
-					why: 'It needs all of these to communicate outside of its own subnet and to use names.'
+					wrong: ['A MAC address', 'A name for its user'],
+					why: 'This is everything it needs to reach the Internet. The MAC address already belongs to its network card.'
 				},
 				...classify('Which DHCP message is this?', messages, [
 					{
@@ -223,10 +228,10 @@ export const ipServicesQuiz: TrainerDefinition<Kind, never> = {
 					why: 'NAT stands for network address translation. It helps against the shortage of IPv4 addresses.'
 				},
 				{
-					text: 'Which of these addresses is private, so it needs NAT to reach the Internet?',
-					answer: '`192.168.44.7`',
-					wrong: ['`9.44.168.7`', '`193.168.44.7`', '`172.64.44.7`'],
-					why: 'Private ranges are 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16. Routers on the Internet don’t forward them.'
+					text: 'Which of these addresses are private, so they need NAT to reach the Internet?',
+					correct: ['`10.8.77.3`', '`172.20.5.9`', '`192.168.61.4`'],
+					wrong: ['`11.8.77.3`', '`193.168.61.4`'],
+					why: 'The private ranges are `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16`. Every home may use them, so they are not routed on the Internet.'
 				},
 				{
 					text: 'Which device usually performs NAT at home?',

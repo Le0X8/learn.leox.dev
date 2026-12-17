@@ -43,9 +43,14 @@ export const reliableTransferQuiz: TrainerDefinition<Kind, never> = {
 					why: 'A repeated packet carries the same number as the original.'
 				},
 				{
-					text: 'Noticing that neither a packet nor its reply will arrive',
-					answer: mechanisms[3],
-					why: 'A lost packet causes no event at all, so the sender has to stop waiting at some point.'
+					text: 'Against which problems does the timer (Zeitgeber) of a sender help?',
+					correct: ['A data packet gets lost', 'An acknowledgment gets lost'],
+					wrong: [
+						'The same packet arrives twice',
+						'A message is read by strangers',
+						'Packets arrive in the wrong order'
+					],
+					why: 'In both cases, no reply arrives. The sender can’t tell them apart, so it simply repeats the packet after a while.'
 				}
 			]),
 			medium: [
@@ -66,9 +71,14 @@ export const reliableTransferQuiz: TrainerDefinition<Kind, never> = {
 						why: 'The receiver has no way to notice such errors.'
 					},
 					{
-						text: 'The sender has no idea which packets it has to repeat.',
-						answer: mechanisms[1],
-						why: 'The receiver has to report what arrived.'
+						text: 'A stop-and-wait protocol uses a channel that can flip bits, but never loses anything. Which mechanisms does it need?',
+						correct: [
+							'Checksum (Prüfsumme)',
+							'Acknowledgment (Bestätigung)',
+							'Sequence number (Sequenznummer)'
+						],
+						wrong: ['Timer (Zeitgeber)'],
+						why: 'Damaged packets are noticed and repeated, and the number shows whether a packet is new. Without losses, some reply always arrives, so no timer is needed.'
 					}
 				])
 			],
@@ -134,9 +144,14 @@ export const reliableTransferQuiz: TrainerDefinition<Kind, never> = {
 					why: 'Instead, the receiver confirms the last correct packet once more.'
 				},
 				{
-					text: 'It is the first one with a timer.',
-					answer: 'rdt 3.0',
-					why: 'The channel can now lose packets as well.'
+					text: 'Which statements about rdt 3.0 are true?',
+					correct: ['It is the first version with a timer', 'It can handle lost packets'],
+					wrong: [
+						'It assumes a perfect channel',
+						'It sends a NAK after an error',
+						'It sends many packets without waiting'
+					],
+					why: 'The channel can now lose packets as well. It still works without NAK, and waits for each ACK (stop-and-wait).'
 				}
 			]),
 			medium: classify('Which is the first version that can handle this?', versions, [
@@ -156,9 +171,10 @@ export const reliableTransferQuiz: TrainerDefinition<Kind, never> = {
 					why: 'No reply arrives, and the timer makes the sender try again.'
 				},
 				{
-					text: 'A lost ACK',
-					answer: 'rdt 3.0',
-					why: 'For the sender, this looks the same as a lost data packet.'
+					text: 'Which versions of rdt can handle damaged data packets, if all replies arrive intact?',
+					correct: ['rdt 2.0', 'rdt 2.1', 'rdt 2.2', 'rdt 3.0'],
+					wrong: ['rdt 1.0'],
+					why: 'All of them have a checksum and repeat damaged packets. Only rdt 1.0 assumes a perfect channel.'
 				}
 			]),
 			hard: [
@@ -218,14 +234,10 @@ export const reliableTransferQuiz: TrainerDefinition<Kind, never> = {
 					why: 'It does not need to know whether the packet or its ACK got lost.'
 				},
 				{
-					text: 'In stop-and-wait, when may the sender send the next packet?',
-					answer: 'When the current one is confirmed',
-					wrong: [
-						'As soon as the line is free',
-						'When the receiver has sent data itself',
-						'After a fixed pause'
-					],
-					why: 'That is where the name comes from: send one packet, stop, and wait.'
+					text: 'A receiver in rdt 2.0 gets an intact packet. What does it do?',
+					correct: ['It passes the data to the application', 'It sends an ACK'],
+					wrong: ['It sends a NAK', 'It starts a timer', 'It waits for a second copy'],
+					why: 'After that, the sender may send the next packet. This principle is called stop-and-wait.'
 				}
 			],
 			medium: [
@@ -257,10 +269,17 @@ export const reliableTransferQuiz: TrainerDefinition<Kind, never> = {
 			],
 			hard: [
 				{
-					text: 'In rdt 3.0, the ACK for packet 1 is so slow that the sender has already repeated the packet. Both copies arrive. How often does the application get the data?',
-					answer: 'Once',
-					wrong: ['Twice', 'Never', 'It depends on the timer'],
-					why: 'The receiver expects packet 0 after the first copy and discards the second one.'
+					text: 'In rdt 3.0, the ACK for packet 1 is so slow that the sender has already repeated the packet. Both copies arrive. What happens?',
+					correct: [
+						'The application gets the data once',
+						'The receiver confirms both copies',
+						'The sender ignores the second ACK'
+					],
+					wrong: [
+						'The receiver sends a NAK for the second copy',
+						'The connection has to start again'
+					],
+					why: 'The sequence number shows that the second copy is a duplicate. The receiver still confirms it, since its first ACK might be lost.'
 				},
 				{
 					text: 'A sender in rdt 3.0 waits for ACK 0 and gets ACK 1. What does it do?',

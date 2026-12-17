@@ -82,18 +82,25 @@ export function quizGenerators<Kind extends string>(
 	) as TrainerDefinition<Kind, never>['generators'];
 }
 
-/** One question per item: to which of the categories does it belong? */
+/**
+ * One question per item: to which of the categories does it belong?
+ * Multiple choice questions among them stay as they are.
+ */
 export function classify<Category extends string>(
 	prompt: string,
 	categories: readonly Category[],
-	items: readonly { text: string; answer: Category; why: string }[]
+	items: readonly ({ text: string; answer: Category; why: string } | MultipleQuestion)[]
 ): QuestionSource[] {
-	return items.map(({ text, answer, why }) => ({
-		text: `${prompt} ${text}`,
-		answer,
-		wrong: categories.filter((category) => category !== answer),
-		why
-	}));
+	return items.map((item) => {
+		if ('correct' in item) return item;
+		const { text, answer, why } = item;
+		return {
+			text: `${prompt} ${text}`,
+			answer,
+			wrong: categories.filter((category) => category !== answer),
+			why
+		};
+	});
 }
 
 /** Several statements at once, each of which belongs to one of two categories. */

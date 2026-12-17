@@ -370,13 +370,13 @@ export const shortestPathTrainer: TrainerDefinition<Kind, Figure> = {
 					},
 					{
 						text: 'What does Dijkstra’s algorithm need to know before it starts?',
-						answer: 'All links and their costs',
-						wrong: [
-							'Only the links of the own router',
-							'The distance tables of the neighbors',
-							'The number of packets on each link'
+						correct: [
+							'All links of the network',
+							'The cost of every link',
+							'The router to start from'
 						],
-						why: 'This is why it is used in link state routing, where every router learns about the whole network.'
+						wrong: ['The distance tables of the neighbors', 'The number of packets on each link'],
+						why: 'Link state protocols send this information to all routers. Exchanging distance tables with neighbors belongs to distance vector routing.'
 					},
 					{
 						text: 'In a table of Dijkstra’s algorithm, what does the predecessor of a router tell?',

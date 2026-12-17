@@ -169,14 +169,10 @@ export const fragmentationTrainer: TrainerDefinition<Kind, never> = {
 						why: 'All fragments but the last have a 1. This is how the receiver knows where the datagram ends.'
 					},
 					{
-						text: 'How can a receiver tell which fragments belong together?',
-						answer: 'They have the same ID',
-						wrong: [
-							'They have the same offset',
-							'They have the same length',
-							'They have the same checksum'
-						],
-						why: 'All fragments keep the identification number of the original datagram, along with its addresses.'
+						text: 'A router splits an IPv4 packet into fragments. What do all of its fragments have in common?',
+						correct: ['The ID', 'The source address', 'The destination address'],
+						wrong: ['The offset', 'The flag “more fragments”'],
+						why: 'The ID tells the receiver which fragments belong together. The offset differs for each of them, and only the last one has the flag set to 0.'
 					}
 				],
 				medium: [

@@ -188,10 +188,15 @@ export const portTrainer: TrainerDefinition<Kind, never> = {
 						why: 'Multiplexing is the opposite direction: the sender collects the data of all sockets and adds the port numbers.'
 					},
 					{
-						text: 'Which values identify a TCP connection?',
-						answer: 'Both IP addresses and both ports',
-						wrong: ['Both IP addresses', 'Both ports', 'Destination IP address and port'],
-						why: 'All four values (Vierertupel) are needed, as a server has many clients, and a client can open several connections.'
+						text: 'Which of these values are used together to identify a TCP connection?',
+						correct: [
+							'The source IP address',
+							'The source port',
+							'The destination IP address',
+							'The destination port'
+						],
+						wrong: ['The sequence number', 'The size of the window'],
+						why: 'If only one of the four is different, it is another connection with another socket. The other two change all the time.'
 					}
 				],
 				medium: [

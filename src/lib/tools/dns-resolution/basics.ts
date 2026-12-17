@@ -26,14 +26,14 @@ export const basics: Record<Difficulty, readonly QuestionSource[]> = {
 			why: 'A query and its answer fit into one datagram each, so a TCP handshake would only take time.'
 		},
 		{
-			text: 'What is an advantage of names over IP addresses?',
-			answer: 'A service can move to another address unnoticed',
+			text: 'What are advantages of names over IP addresses?',
+			correct: ['They are easier to remember', 'A service can move to another address unnoticed'],
 			wrong: [
-				'Routers can forward names faster',
-				'Connections to names are always encrypted',
-				'Names work without any server'
+				'Routers can forward them faster',
+				'Connections to them are always encrypted',
+				'They work without any server'
 			],
-			why: 'Only the DNS entry has to change. Besides, names are easier to remember.'
+			why: 'If a service moves, only its DNS entry has to change. Routers only work with addresses.'
 		}
 	],
 	medium: [
@@ -71,14 +71,17 @@ export const basics: Record<Difficulty, readonly QuestionSource[]> = {
 			why: 'The search for a name is called reverse lookup. Routers only work with addresses and don’t need names.'
 		},
 		{
-			text: 'Why do DNS servers keep answers in a cache for a while?',
-			answer: 'To answer repeated queries without asking again',
-			wrong: [
-				'To work without any connection to the Internet',
-				'To find out which websites are popular',
-				'To protect the answers against manipulation'
+			text: 'What are the benefits of DNS servers that keep answers in a cache for a while?',
+			correct: [
+				'Repeated queries are answered faster',
+				'The root servers get fewer queries',
+				'Known names still work during a short outage of other servers'
 			],
-			why: 'How long an answer may be kept is stated in its TTL (time to live).'
+			wrong: [
+				'New addresses are known everywhere at once',
+				'Nobody can manipulate the answers anymore'
+			],
+			why: 'How long an answer may be kept is stated in its TTL (time to live). Until then, a change may stay unnoticed.'
 		}
 	],
 	hard: [

@@ -196,14 +196,14 @@ export const checksumTrainer: TrainerDefinition<Kind, ExerciseTable> = {
 						why: 'This is how addition in ones’ complement (Einerkomplement) works. No information about the carry gets lost.'
 					},
 					{
-						text: 'What does a UDP receiver do if the checksum shows an error?',
-						answer: 'It discards the segment',
-						wrong: [
-							'It repairs the segment',
-							'It requests the segment again',
-							'It ignores the error'
+						text: 'What does a sender do to calculate the Internet checksum?',
+						correct: [
+							'It adds all 16-bit words',
+							'It adds a carry on the right again',
+							'It inverts all bits of the sum'
 						],
-						why: 'The checksum only detects errors (Fehlererkennung), it cannot tell which bit is wrong. UDP does not retransmit either.'
+						wrong: ['It multiplies neighboring words', 'It sorts the words by size'],
+						why: 'Because of the inversion, the receiver gets ones only when it adds all words and the checksum. If not, a UDP receiver discards the segment.'
 					}
 				],
 				medium: [
