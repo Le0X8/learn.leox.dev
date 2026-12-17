@@ -8,7 +8,7 @@ const tool = (slug: ToolSlug, mastered: number, total: number, weakNames: string
 	summarize: () => ({
 		counts: noAttempts,
 		streak: 0,
-		weakAreas: weakNames.map((name) => ({ name, difficulty: 'easy' as const })),
+		weakAreas: weakNames.map((name) => ({ kind: name, name, difficulty: 'easy' as const })),
 		tiers: {
 			mastered,
 			solid: 0,

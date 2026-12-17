@@ -28,7 +28,13 @@
 
 	let course = $derived(page.params.course);
 	/** The last part of the path inside a course. */
-	let tool = $derived(page.route.id === '/[course]/exam' ? 'exam' : page.params.tool);
+	let tool = $derived(
+		page.route.id === '/[course]/exam'
+			? 'exam'
+			: page.route.id === '/[course]/boss'
+				? 'boss'
+				: page.params.tool
+	);
 	let onAchievements = $derived(page.route.id === '/achievements');
 	/** Pages next to the courses. */
 	let section = $derived(

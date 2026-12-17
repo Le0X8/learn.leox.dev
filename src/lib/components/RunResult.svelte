@@ -5,10 +5,8 @@
 <script lang="ts">
 	import StarIcon from '@lucide/svelte/icons/star';
 	import ZapIcon from '@lucide/svelte/icons/zap';
-	import { resolve } from '$app/paths';
-	import { coursesLinking, tools } from '#lib/catalog/index.js';
-	import DifficultyBadge from '#lib/components/DifficultyBadge.svelte';
 	import Fireworks from '#lib/components/Fireworks.svelte';
+	import MistakeList from '#lib/components/MistakeList.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import {
 		isFlawless,
@@ -68,24 +66,6 @@
 			</div>
 		</dl>
 
-		{#if mistakes.length}
-			<h3 class="mt-8 text-base font-medium">Worth another look</h3>
-			<ul class="mt-2 grid gap-x-8 gap-y-2 sm:grid-cols-2">
-				{#each mistakes as { tool, name, difficulty }, index (index)}
-					<li class="min-w-0">
-						<a
-							href={resolve('/[course]/[tool]', { course: coursesLinking(tool)[0].slug, tool })}
-							class="block truncate font-medium underline-offset-4 outline-none hover:underline focus-visible:underline"
-						>
-							{tools[tool].title}
-						</a>
-						<div class="flex items-center gap-2 text-muted-foreground">
-							<span class="truncate">{name}</span>
-							<DifficultyBadge {difficulty} />
-						</div>
-					</li>
-				{/each}
-			</ul>
-		{/if}
+		<MistakeList {mistakes} />
 	</Card.Content>
 </Card.Root>

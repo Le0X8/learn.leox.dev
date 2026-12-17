@@ -83,7 +83,7 @@ export const achievementGroups = {
 			levels: [5, 30, 100, 250, 500]
 		}
 	},
-	Runs: {
+	Challenges: {
 		runs: { title: 'Daily driver', goal: 'runs finished', levels: [3, 15, 40, 90, 180] },
 		sharpRuns: {
 			title: 'Razor sharp',
@@ -102,6 +102,12 @@ export const achievementGroups = {
 			goal: 'runs without a mistake, within the target time',
 			one: 'run without a mistake, within the target time',
 			levels: [1, 3, 7, 15, 30]
+		},
+		bosses: {
+			title: 'Boss slayer',
+			goal: 'boss fights won',
+			one: 'boss fight won',
+			levels: [1, 5, 12, 22, 35]
 		}
 	},
 	Dedication: {
@@ -214,7 +220,7 @@ export interface Stats {
 	goals: number;
 	quests: number;
 	boards: number;
-	/** Stars of runs, and the second ones of quests on days with an overclocked run. */
+	/** Stars of runs, exams and bosses, and the second ones of quests on days with an overclocked run. */
 	extraStars: number;
 	/** Mistakes in a row: at the moment, and right before the current run of correct answers. */
 	misses: number;

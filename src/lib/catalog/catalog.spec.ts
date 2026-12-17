@@ -33,4 +33,5 @@ it('leaves the addresses of other pages alone', () => {
 		expect(['achievements', 'review', 'run', 'week']).not.toContain(slug);
 	// Within every course
 	expect(slugs).not.toContain('exam');
+	expect(slugs).not.toContain('boss');
 });

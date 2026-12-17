@@ -5,8 +5,8 @@ import { isSharp, sharpAnswers, type RunResult } from './runs';
 import { levels, pick, type Difficulty, type Rng } from './trainer/exercise';
 
 /**
- * What a quest is about: one topic (`Trainer.svelte` then only asks for it), one tool, a run, or
- * anything. `target` is how often it takes, for those that count something.
+ * What a quest is about: one topic (`Trainer.svelte` then only asks for it), one tool, a run, a
+ * boss, or anything. `target` is how often it takes, for those that count something.
  */
 export const questTypes = {
 	fix: { scope: 'topic', title: 'Get a failing topic back on track' },
@@ -40,10 +40,16 @@ export const questTypes = {
 		title: `Get ${sharpAnswers} right in a run`,
 		target: 1,
 		unit: 'Any run of today'
-	}
+	},
+	boss: { scope: 'boss', title: 'Beat a boss', target: 1, unit: 'Any that is ready' }
 } as const satisfies Record<
 	string,
-	{ scope: 'topic' | 'tool' | 'any' | 'run'; title: string; target?: number; unit?: string }
+	{
+		scope: 'topic' | 'tool' | 'any' | 'run' | 'boss';
+		title: string;
+		target?: number;
+		unit?: string;
+	}
 >;
 export type QuestType = keyof typeof questTypes;
 
@@ -61,6 +67,8 @@ export interface Quest {
 	/** Only for the scope `tool`; those about a topic have it in there. */
 	tool?: ToolSlug;
 	topic?: QuestTopic;
+	/** Only for the scope `boss`. */
+	course?: string;
 	/** Towards the target. */
 	count: number;
 	/** Different tools, topics or difficulties so far, for those that count them. */
@@ -118,7 +126,8 @@ const groups: readonly (readonly QuestType[])[] = [
 		'sets',
 		'quick',
 		'run',
-		'sharpRun'
+		'sharpRun',
+		'boss'
 	]
 ];
 export const questsPerDay = 2 * groups.length;
@@ -143,12 +152,14 @@ const solidifyAnswers = 12;
 /** Days without use after which a tool is dusty. */
 const dustyAfter = 7;
 
-type Candidate = Pick<Quest, 'tool' | 'topic'>;
+type Candidate = Pick<Quest, 'tool' | 'topic' | 'course'>;
 
 function candidatesFor(
 	type: QuestType,
 	tools: readonly QuestTool[],
-	today: number
+	today: number,
+	/** Courses with a boss that can be fought. */
+	bossCourses: readonly string[] = []
 ): readonly Candidate[] {
 	const topics = tools.flatMap(({ tool, topics }) => topics.map((topic) => ({ ...topic, tool })));
 	const some = (matches: (topic: (typeof topics)[number]) => boolean) =>
@@ -257,6 +268,8 @@ function candidatesFor(
 		case 'sets':
 		case 'run':
 			return anythingIf(topics.length > 0);
+		case 'boss':
+			return bossCourses.map((course) => ({ course }));
 	}
 }
 
@@ -270,14 +283,16 @@ export function pickQuests(
 	previous: readonly QuestType[] = [],
 	rng: Rng = Math.random,
 	/** Those that were already picked for today. */
-	kept: readonly Quest[] = []
+	kept: readonly Quest[] = [],
+	/** Courses with a boss that can be fought. */
+	bossCourses: readonly string[] = []
 ): Quest[] {
 	const quests = [...kept];
 	const add = (types: readonly QuestType[]) => {
 		const options = types
 			.filter((type) => !quests.some((quest) => quest.type === type))
 			.map((type) => {
-				const unused = candidatesFor(type, tools, today).filter(
+				const unused = candidatesFor(type, tools, today, bossCourses).filter(
 					({ topic }) => !quests.some((quest) => sameTopic(quest.topic, topic))
 				);
 				const otherTools = unused.filter((candidate) => {
@@ -342,6 +357,10 @@ export function advanceRunQuest(quest: Quest, result: RunResult): Quest {
 	const matches = quest.type === 'run' || (quest.type === 'sharpRun' && isSharp(result));
 	return matches && !quest.done ? { ...quest, count: 1, done: true } : quest;
 }
+
+/** The quest after a victory over a boss. */
+export const advanceBossQuest = (quest: Quest): Quest =>
+	quest.type === 'boss' && !quest.done ? { ...quest, count: 1, done: true } : quest;
 
 /** The quest after an exercise. Finished ones don't change anymore. */
 export function advanceQuest(quest: Quest, event: ExerciseEvent, today: number): Quest {
@@ -416,6 +435,7 @@ export function advanceQuest(quest: Quest, event: ExerciseEvent, today: number):
 			return collect(true, event.tool);
 		case 'run':
 		case 'sharpRun':
+		case 'boss':
 			return quest;
 	}
 }

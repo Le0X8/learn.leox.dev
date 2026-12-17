@@ -25,6 +25,7 @@ import TargetIcon from '@lucide/svelte/icons/target';
 import ThumbsUpIcon from '@lucide/svelte/icons/thumbs-up';
 import TrendingUpIcon from '@lucide/svelte/icons/trending-up';
 import WrenchIcon from '@lucide/svelte/icons/wrench';
+import SwordsIcon from '@lucide/svelte/icons/swords';
 
 export const questIcons = {
 	fix: WrenchIcon,
@@ -53,5 +54,6 @@ export const questIcons = {
 	hardRow: SpoolIcon,
 	sets: WashingMachineIcon,
 	run: FlagIcon,
-	sharpRun: RazorIcon
+	sharpRun: RazorIcon,
+	boss: SwordsIcon
 };

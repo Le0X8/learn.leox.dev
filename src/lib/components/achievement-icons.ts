@@ -35,6 +35,8 @@ import WrenchIcon from '@lucide/svelte/icons/wrench';
 import ZapIcon from '@lucide/svelte/icons/zap';
 import ToolCaseIcon from '@lucide/svelte/icons/briefcase';
 
+import SwordsIcon from '@lucide/svelte/icons/swords';
+
 export const achievementIcons = {
 	mastered: GemIcon,
 	solid: ThumbsUpIcon,
@@ -62,6 +64,7 @@ export const achievementIcons = {
 	sharpRuns: RazorIcon,
 	fullDays: ServerIcon,
 	overclocked: CpuIcon,
+	bosses: SwordsIcon,
 	phoenix: BirdIcon,
 	sundayShift: SunIcon,
 	brokenRecord: DiscIcon,

@@ -1,13 +1,16 @@
 <script lang="ts">
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
-	import { resolve } from '$app/paths';
-	import { coursesLinking, tools, type ToolSlug } from '#lib/catalog/index.js';
-	import DifficultyBadge from '#lib/components/DifficultyBadge.svelte';
+	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
+	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
+	import ActivityCalendar from '#lib/components/ActivityCalendar.svelte';
 	import GermanTerm from '#lib/components/GermanTerm.svelte';
 	import { tierStyles } from '#lib/components/tiers.js';
+	import TopicLink from '#lib/components/TopicLink.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
+	import { calendar } from '#lib/activity.js';
 	import { courseProgress } from '#lib/course-progress.js';
 	import { examPace } from '#lib/daily.svelte.js';
 	import { favorites } from '#lib/favorites.svelte.js';
@@ -18,7 +21,6 @@
 	import { accuracy, sumCounts, sumDays, totalAttempts, type Days } from '#lib/practice.js';
 	import { rememberHeight } from '#lib/reserved-height.js';
 	import { schedule } from '#lib/schedule.svelte.js';
-	import type { Difficulty } from '#lib/trainer/exercise.js';
 	import { fadingSoon, paceState, promotedIn, reviewedWeek } from '#lib/week.js';
 	import { weeks } from '#lib/week.svelte.js';
 	import type { PageProps } from './$types';
@@ -26,10 +28,16 @@
 	let { data }: PageProps = $props();
 
 	let today = $state(currentDay());
-	let monday = $derived(reviewedWeek(today));
+	let reviewed = $derived(reviewedWeek(today));
+	/** Chosen in the calendar. */
+	let selected = $state<number>();
+	let monday = $derived(selected ?? reviewed);
+	/** What comes next only matters there. */
+	let isCurrent = $derived(monday >= reviewed);
+	let first = $derived(calendar(today)[0].monday);
 
 	$effect(() => {
-		if (saved.ready) weeks.see(monday);
+		if (saved.ready) weeks.see(reviewed);
 	});
 
 	const shownTopics = 6;
@@ -76,15 +84,25 @@
 			note: before ? `${before} the week before` : undefined
 		},
 		{ label: 'correct at first try', value: totalAttempts(counts) ? accuracy(counts) : '–' },
-		{
-			label: 'learning days reached',
-			value: learningDays.length
-				? `${learningDays.filter(({ day }) => habit.reached(day)).length}/${learningDays.length}`
-				: '–'
-		},
+		isCurrent
+			? {
+					label: 'learning days reached',
+					value: learningDays.length
+						? `${learningDays.filter(({ day }) => habit.reached(day)).length}/${learningDays.length}`
+						: '–'
+				}
+			: // The learning days may have been others back then.
+				{
+					label: 'days with practice',
+					value: `${[0, 1, 2, 3, 4, 5, 6].filter((offset) => habit.counts[monday + offset]).length}/7`
+				},
 		{
 			label: 'topics mastered',
-			value: promoted.filter(({ tier }) => tier === 'mastered').length
+			// Tiers weren't logged from the start.
+			value:
+				isCurrent || promoted.length
+					? promoted.filter(({ tier }) => tier === 'mastered').length
+					: '–'
 		}
 	]);
 
@@ -121,28 +139,52 @@
 
 <svelte:document onvisibilitychange={() => (today = currentDay())} />
 
-{#snippet topic(tool: ToolSlug, name: string, difficulty: Difficulty)}
-	<a
-		href={resolve('/[course]/[tool]', { course: coursesLinking(tool)[0].slug, tool })}
-		title={tools[tool].title}
-		class="truncate font-medium underline-offset-4 outline-none hover:underline focus-visible:underline"
-	>
-		{name}
-	</a>
-	<DifficultyBadge {difficulty} />
-{/snippet}
-
 <h1 class="text-2xl font-semibold tracking-tight">
 	Weekly review <GermanTerm term="Wochenrückblick" />
 </h1>
 
 {#if !saved.ready}
-	<Skeleton class="mt-1 h-6 w-64" />
-	<Skeleton class="mt-6 h-(--week-height,32rem) w-full rounded-xl" />
+	<Skeleton class="mt-6 h-(--calendar-height,16rem) w-full rounded-xl" />
+	<Skeleton class="mt-8 h-9 w-72" />
+	<Skeleton class="mt-4 h-(--week-height,32rem) w-full rounded-xl" />
 {:else}
-	<p class="mt-1 text-muted-foreground">{date(monday)} to {date(monday + 6)}</p>
+	<div class="mt-6" {@attach rememberHeight('calendar')}>
+		<Card.Root role="region" aria-label="Activity">
+			<Card.Content>
+				<ActivityCalendar
+					{today}
+					selected={monday}
+					onselect={(chosen: number) => (selected = chosen)}
+				/>
+			</Card.Content>
+		</Card.Root>
+	</div>
 
-	<div class="mt-6 space-y-4" {@attach rememberHeight('week')}>
+	<div class="mt-8 flex items-center justify-between gap-x-4">
+		<p class="font-medium sm:text-lg" aria-live="polite">{date(monday)} to {date(monday + 6)}</p>
+		<div class="flex shrink-0 gap-2">
+			<Button
+				variant="outline"
+				size="icon"
+				aria-label="Week before"
+				disabled={monday <= first}
+				onclick={() => (selected = monday - 7)}
+			>
+				<ChevronLeftIcon />
+			</Button>
+			<Button
+				variant="outline"
+				size="icon"
+				aria-label="Week after"
+				disabled={monday + 7 > today}
+				onclick={() => (selected = monday + 7)}
+			>
+				<ChevronRightIcon />
+			</Button>
+		</div>
+	</div>
+
+	<div class="mt-4 space-y-4" {@attach rememberHeight('week')}>
 		<Card.Root role="region" aria-label="Numbers">
 			<Card.Content>
 				<dl class="grid grid-cols-2 gap-x-8 gap-y-6 md:grid-cols-4">
@@ -159,7 +201,7 @@
 			</Card.Content>
 		</Card.Root>
 
-		{#each paces as { course, daysLeft, pace, average, state } (course.slug)}
+		{#each isCurrent ? paces : [] as { course, daysLeft, pace, average, state } (course.slug)}
 			<Card.Root role="region" aria-label="Pace for {course.short}">
 				<Card.Content class="flex flex-row gap-x-3">
 					{#if state === 'ahead'}
@@ -204,7 +246,7 @@
 		{/each}
 
 		<Card.Root>
-			<Card.Content class="grid gap-x-12 gap-y-8 md:grid-cols-2">
+			<Card.Content class={['grid gap-x-12 gap-y-8', isCurrent && 'md:grid-cols-2']}>
 				<section aria-labelledby="promoted" class="min-w-0">
 					<h2 id="promoted" class="text-base font-medium">Learned this week</h2>
 					{#if promoted.length}
@@ -213,7 +255,7 @@
 								{@const { Icon, color, label } = tierStyles[tier]}
 								<li class="flex items-center gap-x-2">
 									<Icon class={['size-4 shrink-0', color]} aria-hidden="true" />
-									{@render topic(tool, name, difficulty)}
+									<TopicLink {tool} {kind} {name} {difficulty} />
 									<span class="ml-auto shrink-0 pl-2 text-muted-foreground">{label}</span>
 								</li>
 							{/each}
@@ -227,30 +269,32 @@
 						</p>
 					{/if}
 				</section>
-				<section aria-labelledby="fading" class="min-w-0">
-					<h2 id="fading" class="text-base font-medium">About to fade</h2>
-					{#if fading.length}
-						<ul class="mt-3 space-y-2">
-							{#each fading.slice(0, shownTopics) as { tool, kind, name, difficulty, tier, lastDay } (tool + kind + difficulty)}
-								{@const { Icon, color } = tierStyles[tier]}
-								<li class="flex items-center gap-x-2">
-									<Icon class={['size-4 shrink-0', color]} aria-label={tier} />
-									{@render topic(tool, name, difficulty)}
-									<span class="ml-auto shrink-0 pl-2 text-muted-foreground tabular-nums">
-										{whenFading(lastDay!)}
-									</span>
-								</li>
-							{/each}
-						</ul>
-						{#if fading.length > shownTopics}
-							<p class="mt-2 text-muted-foreground">and {fading.length - shownTopics} more</p>
+				{#if isCurrent}
+					<section aria-labelledby="fading" class="min-w-0">
+						<h2 id="fading" class="text-base font-medium">About to fade</h2>
+						{#if fading.length}
+							<ul class="mt-3 space-y-2">
+								{#each fading.slice(0, shownTopics) as { tool, kind, name, difficulty, tier, lastDay } (tool + kind + difficulty)}
+									{@const { Icon, color } = tierStyles[tier]}
+									<li class="flex items-center gap-x-2">
+										<Icon class={['size-4 shrink-0', color]} aria-label={tier} />
+										<TopicLink {tool} {kind} {name} {difficulty} />
+										<span class="ml-auto shrink-0 pl-2 text-muted-foreground tabular-nums">
+											{whenFading(lastDay!)}
+										</span>
+									</li>
+								{/each}
+							</ul>
+							{#if fading.length > shownTopics}
+								<p class="mt-2 text-muted-foreground">and {fading.length - shownTopics} more</p>
+							{/if}
+						{:else}
+							<p class="mt-1 text-muted-foreground">
+								No solid or mastered topic loses its tier within the next week.
+							</p>
 						{/if}
-					{:else}
-						<p class="mt-1 text-muted-foreground">
-							No solid or mastered topic loses its tier within the next week.
-						</p>
-					{/if}
-				</section>
+					</section>
+				{/if}
 			</Card.Content>
 		</Card.Root>
 	</div>

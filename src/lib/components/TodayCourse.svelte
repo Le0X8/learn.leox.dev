@@ -6,7 +6,7 @@
 	import { resolve } from '$app/paths';
 	import { tools, type Course } from '#lib/catalog/index.js';
 	import CourseMastery from '#lib/components/CourseMastery.svelte';
-	import DifficultyBadge from '#lib/components/DifficultyBadge.svelte';
+	import TopicLink from '#lib/components/TopicLink.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import type { CourseProgress } from '#lib/course-progress.js';
@@ -46,16 +46,16 @@
 			{@const { icon: Icon, title } = tools[row.tool]}
 			<li class="flex h-5 items-center gap-x-2">
 				<Icon class="size-4 shrink-0 text-primary" />
-				<a
-					href={resolve('/[course]/[tool]', { course: course.slug, tool: row.tool })}
-					class="truncate font-medium underline-offset-4 outline-none hover:underline focus-visible:underline"
-				>
-					{'area' in row ? row.area.name : title}
-				</a>
 				{#if 'area' in row}
-					<DifficultyBadge difficulty={row.area.difficulty} />
+					<TopicLink tool={row.tool} {...row.area} course={course.slug} />
 					<span class="ml-auto shrink-0 pl-2 text-muted-foreground max-sm:sr-only">{title}</span>
 				{:else}
+					<a
+						href={resolve('/[course]/[tool]', { course: course.slug, tool: row.tool })}
+						class="truncate font-medium underline-offset-4 outline-none hover:underline focus-visible:underline"
+					>
+						{title}
+					</a>
 					<span class="ml-auto shrink-0 pl-2 text-muted-foreground tabular-nums">
 						{row.left}
 						{row.left === 1 ? 'topic' : 'topics'} left

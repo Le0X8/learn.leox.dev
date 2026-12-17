@@ -14,6 +14,7 @@ import {
 	type StatsEvent,
 	type Values
 } from './achievements';
+import { bosses } from './bosses.svelte';
 import type { CourseSummaries } from './course-progress';
 import { habit } from './habit.svelte';
 import { Persisted } from './persisted.svelte';
@@ -67,6 +68,7 @@ export function achievementValues(summaries: readonly CourseSummaries[]): Values
 		sharpRuns: runs.all.filter(isSharp).length,
 		fullDays: fullDays(runs.all),
 		overclocked: runs.all.filter(isOverclocked).length,
+		bosses: bosses.fights.filter(({ won }) => won).length,
 		...reached
 	};
 }
@@ -116,7 +118,7 @@ export const achievements = {
 				stats: { ...stats, extraStars: stats.extraStars + extra }
 			};
 	},
-	/** Quests that were finished by a run instead of an exercise. */
+	/** Quests that were finished by a run or a boss fight instead of an exercise. */
 	countQuests(quests: number, board: boolean) {
 		const { stats } = stored.current;
 		if (quests)

@@ -72,7 +72,8 @@ a base path.
   - The paper is saved with all answers, so it survives a reload. The clock goes on, and it is handed in when the time is up.
   - No checks, hints or solutions before that. Then every question with an answer counts as an exercise; empty ones only earn no points.
   - The grades are a common scale (50% to pass), not the one of a real exam. The first passed exam of a day earns 10 to 30 stars.
-- Weekly review (`/week`, `week.ts`, `week.svelte.ts`): numbers of the week, whether the pace is enough for the exams, what was learned and
+- Weekly review (`/week`, `week.ts`, `week.svelte.ts`): the activity calendar of the last year (`activity.ts`,
+  `ActivityCalendar.svelte`), whose columns choose the week below it. Numbers of the week, whether the pace is enough for the exams, what was learned and
   what fades within 7 days. Suggested next to the runs on Sundays, and on Mondays for the last week; always linked from `/achievements`.
   `finishExercise` logs when topics become solid or mastered, as the progress of the tools only knows the current tier.
 - Offline (`src/service-worker/`, with its own `tsconfig.json`): the first visit saves the whole site (about 3 MB), so that it works on the
@@ -86,7 +87,7 @@ a base path.
     minimum changes again, keep the old one for past days (`minimumOn`). Quest targets and levels are based on the same 60. Free days and
     exam days never break the streak. Every 7 learning days in a row earn a freeze, which saves one missed day. Past days are
     settled when the site is opened, so changing the learning days later doesn't change them.
-  - `src/lib/quests.ts` (pure): six quests per day from 27 types, two of each group: what is urgent, a step ahead, a
+  - `src/lib/quests.ts` (pure): six quests per day from 28 types, two of each group: what is urgent, a step ahead, a
     challenge. They are picked once, stay the same all day, and avoid the types of the last time and similar ones (`alike`).
     Quests about a tool link to `?quest=<number>`; if it is about a topic, the trainer only asks for that one until it is done.
     Quests also count when they are fulfilled without the link. New types only need an entry in `questTypes`, a group,
@@ -103,17 +104,25 @@ a base path.
       all of them automatically.
     - Everything right within the target time is "overclocked": the quests of the whole day earn double stars, the daily ring
       glows, and there are fireworks.
-  - `src/lib/achievements.ts` (pure) and `achievements.svelte.ts` (saved): 21 achievements with five levels (bronze to diamond)
+  - Gems and bosses (`GemMap.svelte`, in the overview of the course page): every topic is a gem in the color of its difficulty, which
+    fills with the tiers and goes dull a week before it fades (`fadesSoon`, as in the weekly review).
+    - Every course group has a `boss` in `courses.ts`, with a name and an icon. It appears once all topics of the group are solid, and
+      stays after the first fight. `boss.ts` (pure): ranks, questions, stars. `bosses.svelte.ts`: saved fights, never reset.
+    - A fight (`/[course]/boss`, so no tool can have the slug `boss`) has 10 hard questions against one clock, which stops while
+      reading solutions. A beaten boss comes back the next day on the next rank, bronze to diamond (names are Claude's choice).
+    - Runs and fights share `QuestionSession`, `SessionQuestion.svelte` and `SessionGuard.svelte` (breaks, leaving by accident).
+  - `?topic=<kind>&level=<difficulty>` opens a tool that only asks for that topic. Use `TopicLink.svelte` wherever a topic is listed.
+  - `src/lib/achievements.ts` (pure) and `achievements.svelte.ts` (saved): 22 achievements with five levels (bronze to diamond)
     and 15 secret ones, shown on `/achievements`. The user wants them to be worth grinding for, so the last levels take
     months. Reached levels are saved and never lost, even if topics fade. Most numbers come from the progress of the tools;
     the rest is counted in `Stats`. Runs of correct answers count across all tools, so never use the `streak` of a tool for them.
     A topic counts once a day for flawless sets and comebacks. Records also show the current run (`now`).
     The user doesn't want to know the secret ones: never name or hint at them in messages, commit messages or this file.
-  - Stars: 1 per quest, 3 more for all six, 3 to 30 per run, 10 to 200 per level, 50 per secret. They are never spent. Stars
+  - Stars: 1 per quest, 3 more for all six, 3 to 30 per run, 5 to 80 per boss rank, 10 to 200 per level, 50 per secret. They are never spent. Stars
     and runs unlock styles of the daily ring (`ringStyles`, colors in `components/ring-colors.ts`), the only place with colors
     other than the theme's. When prices go up, styles that are already unlocked have to stay unlocked (`keptRings`).
-  - `src/lib/daily.svelte.ts`: today's courses, goal and quests, and `finishExercise` and `finishRun`, which return what
-    was earned (tier, goal, streak, quest, achievement). `celebrate.ts` shows that as one animated toast. A tool without `Trainer` has to call both.
+  - `src/lib/daily.svelte.ts`: today's courses, goal and quests, and `finishExercise`, `finishRun` and `finishBoss`, which return what
+    was earned (tier, goal, streak, quest, achievement). `celebrate.ts` shows that as one animated toast. A tool without `Trainer` has to call `finishExercise`.
   - Shown in `DailyCard.svelte` (home page) and `DailyStatus.svelte` (tool pages, which load the goal after the page).
 - `src/lib/recents.svelte.ts`: recently used tools, shown as a card slider (`RecentTools.svelte`) on the home page. Tools with scores
   register `loadProgress` in `tools.ts`, a module exporting `summarize()`, so their card and their entry on the course page (`ToolStats.svelte`) show metrics.
@@ -165,7 +174,7 @@ a base path.
   option is clearly true or false. All of them have to be right to count.
 - **Matching questions**: `classify` (one item, pick its category) and `statements` (several statements, two categories) in
   `trainer/quiz.ts`. Quiz kinds can be mixed into a trainer by spreading `quizGenerators` into its `generators`.
-- **Course**: add an entry to `courses.ts`. No new routes needed.
+- **Course**: add an entry to `courses.ts`, with a boss for every group. No new routes needed.
 
 ## Conventions
 
@@ -209,15 +218,6 @@ a base path.
 | `rvs` | RvS   | Rechnernetze und verteilte Systeme |
 
 RvS groups follow the network layers, with the German layer name as title, plus topics that span the layers.
-
-## Ideas for later
-
-The user wants these, but not yet:
-
-- **Boss fight**: a timed mix of hard questions from one network layer (course group), unlocked once all its topics are solid.
-  Also good exam practice.
-- **Gem collection**: a map of all topics of a course that fills with gems. Topics that are about to fade lose their shine.
-- **Activity calendar**: a year of practice at a glance, like on GitHub. `habit.svelte.ts` already keeps the exercises per day.
 
 ## Learning materials (past exams, exercise sheets)
 

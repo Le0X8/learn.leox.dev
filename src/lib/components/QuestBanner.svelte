@@ -1,8 +1,7 @@
 <script lang="ts">
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
-	import XIcon from '@lucide/svelte/icons/x';
+	import PracticeBanner from '#lib/components/PracticeBanner.svelte';
 	import { questIcons } from '#lib/components/quest-icons.js';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import { recoveryAnswers, roundsDone, roundsForSolid, runToday } from '#lib/mastery.js';
 	import { currentDay } from '#lib/planner.js';
 	import { questTarget, questTypes, type Quest } from '#lib/quests.js';
@@ -48,22 +47,12 @@
 	});
 </script>
 
-<section
-	aria-label="Quest"
-	class="flex items-center gap-3 rounded-xl border bg-card py-2 pr-2 pl-4"
+<PracticeBanner
+	label="Quest"
+	title="{title}{quest.topic ? `: ${quest.topic.name}` : ''}"
+	text={progress}
+	closeLabel={quest.done || !state ? 'Close' : 'Stop this quest'}
+	onclose={onstop}
 >
-	<Icon class="size-5 shrink-0 text-primary" aria-hidden="true" />
-	<div class="min-w-0 flex-1 text-sm">
-		<h2 class="font-medium">{title}{quest.topic ? `: ${quest.topic.name}` : ''}</h2>
-		<p class="text-muted-foreground tabular-nums">{progress}</p>
-	</div>
-	<Button
-		variant="ghost"
-		size="icon"
-		aria-label={quest.done || !state ? 'Close' : 'Stop this quest'}
-		title={quest.done || !state ? 'Close' : 'Stop, and practice all enabled exercises'}
-		onclick={onstop}
-	>
-		<XIcon />
-	</Button>
-</section>
+	{#snippet icon()}<Icon class="size-5 shrink-0 text-primary" aria-hidden="true" />{/snippet}
+</PracticeBanner>

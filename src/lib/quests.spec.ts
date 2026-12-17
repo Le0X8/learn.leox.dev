@@ -34,13 +34,13 @@ const tool = (slug: QuestTool['tool'], ...topics: TopicSummary[]): QuestTool => 
 });
 
 /** Everything that can come up. */
-function possible(tools: QuestTool[]) {
+function possible(tools: QuestTool[], bossCourses: string[] = []) {
 	const found = new Map<QuestType, Set<string | undefined>>();
 	for (let i = 0; i < 500; i++)
-		for (const quest of pickQuests(tools, today))
+		for (const quest of pickQuests(tools, today, [], Math.random, [], bossCourses))
 			found.set(
 				quest.type,
-				(found.get(quest.type) ?? new Set()).add(quest.topic?.kind ?? quest.tool)
+				(found.get(quest.type) ?? new Set()).add(quest.topic?.kind ?? quest.tool ?? quest.course)
 			);
 	return found;
 }
@@ -65,43 +65,46 @@ describe('picking', () => {
 	});
 
 	it('uses every type, each for fitting topics and tools', () => {
-		const found = possible([
-			tool(
-				'tcp-trainer',
-				topic('failing', { tier: 'progress', weak: true }),
-				topic('fading', { tier: 'mastered', lastDay: today + 3 }),
-				topic('lasting', { tier: 'mastered', lastDay: today + 4 })
-			),
-			tool(
-				'http-quiz',
-				topic('almost-solid', { tier: 'progress', missing: 12 }),
-				topic('far-from-solid', { tier: 'progress', missing: 13, flawlessToday: true }),
-				topic('almost-mastered', { tier: 'solid', flawlessDays: 2 }),
-				topic('almost-mastered', { tier: 'new', difficulty: 'medium' })
-			),
-			{
-				...tool(
-					'cidr-trainer',
-					topic('new'),
-					topic('tried', { difficulty: 'medium', tier: 'progress', weak: true })
+		const found = possible(
+			[
+				tool(
+					'tcp-trainer',
+					topic('failing', { tier: 'progress', weak: true }),
+					topic('fading', { tier: 'mastered', lastDay: today + 3 }),
+					topic('lasting', { tier: 'mastered', lastDay: today + 4 })
 				),
-				lastUsed: today - 7
-			},
-			{
-				...tool(
-					'hamming-trainer',
-					topic('hard', { difficulty: 'hard', tier: 'progress', weak: true })
+				tool(
+					'http-quiz',
+					topic('almost-solid', { tier: 'progress', missing: 12 }),
+					topic('far-from-solid', { tier: 'progress', missing: 13, flawlessToday: true }),
+					topic('almost-mastered', { tier: 'solid', flawlessDays: 2 }),
+					topic('almost-mastered', { tier: 'new', difficulty: 'medium' })
 				),
-				lastUsed: today - 6
-			},
-			tool(
-				'port-trainer',
-				topic('good', { tier: 'mastered', practicedToday: true }),
-				topic('good-2', { tier: 'mastered', practicedToday: true }),
-				topic('good-3', { tier: 'mastered', practicedToday: true }),
-				topic('good-4', { tier: 'mastered', practicedToday: true })
-			)
-		]);
+				{
+					...tool(
+						'cidr-trainer',
+						topic('new'),
+						topic('tried', { difficulty: 'medium', tier: 'progress', weak: true })
+					),
+					lastUsed: today - 7
+				},
+				{
+					...tool(
+						'hamming-trainer',
+						topic('hard', { difficulty: 'hard', tier: 'progress', weak: true })
+					),
+					lastUsed: today - 6
+				},
+				tool(
+					'port-trainer',
+					topic('good', { tier: 'mastered', practicedToday: true }),
+					topic('good-2', { tier: 'mastered', practicedToday: true }),
+					topic('good-3', { tier: 'mastered', practicedToday: true }),
+					topic('good-4', { tier: 'mastered', practicedToday: true })
+				)
+			],
+			['rvs']
+		);
 		const of = (type: QuestType) => [...(found.get(type) ?? [])].sort();
 		expect([...found.keys()].sort()).toEqual(Object.keys(questTypes).sort());
 		expect(of('fix')).toEqual(['failing', 'hard', 'tried']);
@@ -110,6 +113,7 @@ describe('picking', () => {
 		expect(of('master')).toEqual(['almost-mastered']);
 		expect(of('flawless')).toEqual(['almost-mastered', 'almost-solid']);
 		expect(of('try')).toEqual(['new']);
+		expect(of('boss')).toEqual(['rvs']);
 		expect(of('stepUp')).toEqual(['almost-mastered']);
 		expect(of('polish')).toEqual(['fading', 'lasting']);
 		expect(of('sweep')).toEqual(['http-quiz', 'port-trainer', 'tcp-trainer']);

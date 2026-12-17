@@ -15,7 +15,9 @@ import {
 	type RingStyle
 } from './achievements';
 import { achievements } from './achievements.svelte';
-import { courses, tools, type ToolSlug } from './catalog';
+import { bossState, bossStars, bossQuestions, type BossFight } from './boss';
+import { bosses } from './bosses.svelte';
+import { courses, findCourse, tools, type ToolSlug } from './catalog';
 import {
 	courseProgress,
 	loadCourseSummaries,
@@ -33,6 +35,7 @@ import { Persisted } from './persisted.svelte';
 import { currentDay, currentHour, parseDay, planDays } from './planner';
 import { lastDays, noAttempts } from './practice';
 import {
+	advanceBossQuest,
 	advanceQuest,
 	advanceRunQuest,
 	pickQuests,
@@ -91,12 +94,24 @@ export function dailyGoal(shown: TodaysCourses, today: number): number {
 	return goalFor(paces);
 }
 
+/** The bosses of a course, in the order of its groups. */
+export function courseBosses({ course, tools }: CourseSummaries, today: number) {
+	const summaries = tools.map(({ tool, summarize }) => ({ tool, topics: summarize().topics }));
+	return course.groups.map((group) => ({
+		group,
+		...bossState(course.slug, group, summaries, bosses.fights, today)
+	}));
+}
+
+const readyBosses = (entry: CourseSummaries, today: number) =>
+	courseBosses(entry, today).filter(({ ready }) => ready);
+
 const isTool = (value: unknown): value is ToolSlug =>
 	typeof value === 'string' && Object.hasOwn(tools, value);
 
 /** Undefined for anything that isn't a quest, also of older versions. They only last a day anyway. */
 function parseQuest(value: unknown): Quest | undefined {
-	const { type, tool, topic, count, seen, done } = (value ?? {}) as Partial<
+	const { type, tool, topic, course, count, seen, done } = (value ?? {}) as Partial<
 		Record<keyof Quest, unknown>
 	>;
 	if (typeof type !== 'string' || !Object.hasOwn(questTypes, type)) return undefined;
@@ -117,6 +132,8 @@ function parseQuest(value: unknown): Quest | undefined {
 			levels.some((level) => level === about.difficulty);
 		return valid ? { ...quest, topic: about as NonNullable<Quest['topic']> } : undefined;
 	}
+	if (scope === 'boss')
+		return typeof course === 'string' && findCourse(course) ? { ...quest, course } : undefined;
 	return quest;
 }
 
@@ -155,7 +172,14 @@ export const quests = {
 					return { tool, topics, lastUsed };
 				});
 			const previous = kept.length ? [] : storedQuests.current.items.map(({ type }) => type);
-			const items = pickQuests(candidates, today, previous, Math.random, kept);
+			const items = pickQuests(
+				candidates,
+				today,
+				previous,
+				Math.random,
+				kept,
+				shown.filter((entry) => readyBosses(entry, today).length).map(({ course }) => course.slug)
+			);
 			if (items.length) storedQuests.current = { day: today, items, complete: true };
 		});
 	},
@@ -163,6 +187,9 @@ export const quests = {
 	advance(event: ExerciseEvent): Quest[] {
 		const today = currentDay();
 		return this.change(today, (quest) => advanceQuest(quest, event, today));
+	},
+	beatBoss(day: number): Quest[] {
+		return this.change(day, advanceBossQuest);
 	},
 	finishRun(result: RunResult): Quest[] {
 		return this.change(result.day, (quest) => advanceRunQuest(quest, result));
@@ -200,10 +227,19 @@ export const daily = {
 
 export interface Reward {
 	type:
-		'mastered' | 'solid' | 'run' | 'exam' | 'quest' | 'streak' | 'goal' | 'achievement' | 'ring';
+		| 'mastered'
+		| 'solid'
+		| 'run'
+		| 'boss'
+		| 'exam'
+		| 'quest'
+		| 'streak'
+		| 'goal'
+		| 'achievement'
+		| 'ring';
 	title: string;
 	description?: string;
-	/** For the type `achievement`. Secret ones have no medal. */
+	/** For the types `achievement` and `boss`. Secret achievements have no medal. */
 	medal?: Medal;
 }
 
@@ -219,6 +255,25 @@ function tierCount(tool: string, tier: Tier): string | undefined {
 		? `${reached} of ${total} topics mastered`
 		: `${reached} of ${total} topics solid or better`;
 }
+
+/** Bosses that only waited for this tool. */
+const newBosses = (tool: ToolSlug, today: number): Reward[] =>
+	(summaries ?? []).flatMap((entry) =>
+		readyBosses(entry, today)
+			.filter(({ group }) => group.tools.includes(tool))
+			// Those that were fought before are no news.
+			.filter(
+				({ group }) =>
+					!bosses.fights.some(
+						(fight) => fight.course === entry.course.slug && fight.group === group.slug
+					)
+			)
+			.map(({ group }) => ({
+				type: 'boss',
+				title: `${group.boss.name} appeared`,
+				description: `${group.title} is solid, so you can fight its boss on the course page`
+			}))
+	);
 
 /** Call this after an exercise was recorded. Returns what it achieved, the best first. */
 export function finishExercise(
@@ -244,6 +299,7 @@ export function finishExercise(
 			title: `${name} is ${tier}`,
 			description: tierCount(tool, tier)
 		});
+		if (before.tier !== 'solid') rewards.push(...newBosses(tool, today));
 	}
 
 	const count = habit.record();
@@ -380,6 +436,30 @@ export function finishRun(result: RunResult): Reward[] {
 	];
 	achievements.countQuests(finished.length, finished.length > 0 && !quests.left(day));
 	achievements.countRun(result);
+	rewards.push(...achievementRewards(rings));
+	return rewards;
+}
+
+/** Call this as soon as a boss fight is decided. Saves it and returns what it achieved. */
+export function finishBoss(fight: BossFight): Reward[] {
+	const rings = achievements.rings;
+	const stars = bossStars(fight, bosses.fights);
+	bosses.add(fight);
+	if (!fight.won) return [];
+	const { day, course, group, rank, hits } = fight;
+	const boss = findCourse(course)?.groups.find(({ slug }) => slug === group)?.boss;
+	achievements.addStars(stars);
+	const finished = quests.beatBoss(day);
+	const rewards: Reward[] = [
+		{
+			type: 'boss',
+			title: `${boss?.name ?? 'Boss'} defeated`,
+			description: `${hits} of ${bossQuestions} questions correct, +${stars} stars`,
+			medal: rank
+		},
+		...questRewards(finished, day)
+	];
+	achievements.countQuests(finished.length, finished.length > 0 && !quests.left(day));
 	rewards.push(...achievementRewards(rings));
 	return rewards;
 }

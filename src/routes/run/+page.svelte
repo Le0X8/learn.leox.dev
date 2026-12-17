@@ -1,16 +1,15 @@
 <script lang="ts">
 	import LoaderCircleIcon from '@lucide/svelte/icons/loader-circle';
-	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { tools } from '#lib/catalog/index.js';
 	import { celebrate } from '#lib/components/celebrate.js';
-	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import DailyStatus from '#lib/components/DailyStatus.svelte';
 	import DifficultyBadge from '#lib/components/DifficultyBadge.svelte';
 	import GermanTerm from '#lib/components/GermanTerm.svelte';
 	import { runIcons } from '#lib/components/run-icons.js';
-	import RunQuestion from '#lib/components/RunQuestion.svelte';
 	import RunResult from '#lib/components/RunResult.svelte';
+	import SessionGuard from '#lib/components/SessionGuard.svelte';
+	import SessionQuestion from '#lib/components/SessionQuestion.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
@@ -36,7 +35,7 @@
 	let session = $state.raw<RunSession>();
 	let loading = $state(false);
 	let loadingFailed = $state(false);
-	let running = $derived(session && !session.closed && !session.interrupted);
+	let leaving = $state(false);
 
 	async function start(type: RunType) {
 		const questions = planRun(
@@ -56,57 +55,30 @@
 	function complete() {
 		if (session) celebrate(finishRun(session.result));
 	}
-
-	// Leaving by accident would end the run.
-	let leaving = $state(false);
-	let destination: URL | undefined;
-	let confirmed = false;
-	beforeNavigate(({ cancel, to, type }) => {
-		if (!running || session?.complete || confirmed) return;
-		cancel();
-		if (type === 'leave') return; // The browser asks by itself.
-		destination = to?.url;
-		leaving = true;
-	});
-	async function leave() {
-		if (!destination) {
-			session = undefined;
-			return;
-		}
-		confirmed = true;
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- It is where a link led to.
-		await goto(destination);
-	}
-
-	$effect(() => {
-		const current = session;
-		if (!current) return;
-		const timer = setInterval(() => current.check(), 5000);
-		return () => clearInterval(timer);
-	});
-	const noteInput = () => session?.noteInput();
 </script>
 
 <svelte:head>
 	<title>Daily run · zufaulzumlernen</title>
 </svelte:head>
 
-<svelte:window
-	onpointerdown={noteInput}
-	onpointermove={noteInput}
-	onkeydown={noteInput}
-	onwheel={noteInput}
-/>
 <svelte:document
 	onvisibilitychange={() => {
-		session?.setHidden(document.hidden);
-		if (!running) today = currentDay();
+		if (!session?.running) today = currentDay();
 	}}
+/>
+
+<SessionGuard
+	bind:leaving
+	{session}
+	title="End this run?"
+	description="Your answers still count, but the run has to be started again from the first question."
+	action="End run"
+	onend={() => (session = undefined)}
 />
 
 <!-- At least as tall as the screen, so that the footer doesn't jump between questions. -->
 <div class="min-h-svh">
-	{#if session && running}
+	{#if session?.running}
 		{@const { question, index, questions, answers, correct, time } = session}
 		<div class="mb-4 space-y-3">
 			<div class="flex items-center justify-between gap-x-4">
@@ -114,10 +86,7 @@
 				<Button
 					variant="outline"
 					size="sm"
-					onclick={() => {
-						destination = undefined;
-						leaving = true;
-					}}
+					onclick={() => (leaving = true)}
 					disabled={session.complete}
 				>
 					End run
@@ -155,7 +124,7 @@
 			</div>
 		</div>
 		{#key index}
-			<RunQuestion {session} oncomplete={complete} />
+			<SessionQuestion {session} oncomplete={complete} />
 		{/key}
 	{:else}
 		<div class="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
@@ -269,11 +238,3 @@
 		</ul>
 	{/if}
 </div>
-
-<ConfirmDialog
-	bind:open={leaving}
-	title="End this run?"
-	description="Your answers still count, but the run has to be started again from the first question."
-	action="End run"
-	onconfirm={leave}
-/>

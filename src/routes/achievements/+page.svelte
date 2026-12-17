@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import CalendarCheckIcon from '@lucide/svelte/icons/calendar-check';
+	import CalendarDaysIcon from '@lucide/svelte/icons/calendar-days';
 	import FlagIcon from '@lucide/svelte/icons/flag';
 	import LockIcon from '@lucide/svelte/icons/lock';
 	import StarIcon from '@lucide/svelte/icons/star';
@@ -97,7 +97,7 @@
 		Achievements
 		<GermanTerm term="Erfolge" />
 	</h1>
-	<Button href={resolve('/week')} variant="outline"><CalendarCheckIcon /> Week</Button>
+	<Button href={resolve('/week')} variant="outline"><CalendarDaysIcon /> Activity</Button>
 </div>
 <p class="mt-1 text-muted-foreground">Levels stay once you reach them, even if topics fade.</p>
 

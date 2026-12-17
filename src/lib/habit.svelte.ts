@@ -69,6 +69,9 @@ const learningDays = (first: number, count: number) =>
 		.map(({ day }) => day);
 
 export const habit = {
+	get counts(): DayCounts {
+		return stored.current.counts;
+	},
 	/**
 	 * Adds the past days to the streak, with the learning days as they are planned now. Called when
 	 * the site is opened, so changing the plan later can't change the past.

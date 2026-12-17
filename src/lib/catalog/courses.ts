@@ -1,3 +1,11 @@
+import type { Component } from 'svelte';
+import BugIcon from '@lucide/svelte/icons/bug';
+import GhostIcon from '@lucide/svelte/icons/ghost';
+import RatIcon from '@lucide/svelte/icons/rat';
+import SkullIcon from '@lucide/svelte/icons/skull';
+import SnailIcon from '@lucide/svelte/icons/snail';
+import VenetianMaskIcon from '@lucide/svelte/icons/venetian-mask';
+import WormIcon from '@lucide/svelte/icons/worm';
 import type { ToolSlug } from './tools';
 
 export interface ToolGroup {
@@ -6,6 +14,8 @@ export interface ToolGroup {
 	title: string;
 	/** Symlinks into the tool registry, in display order. */
 	tools: ToolSlug[];
+	/** Guards the group, see `boss.ts`. */
+	boss: { name: string; icon: Component };
 }
 
 export interface Course {
@@ -26,11 +36,17 @@ export const courses: Course[] = [
 		title: 'Rechnernetze und verteilte Systeme',
 		titleEn: 'Computer Networks and Distributed Systems',
 		groups: [
-			{ slug: 'basics', title: 'Grundlagen', tools: ['network-basics', 'latency-trainer'] },
+			{
+				slug: 'basics',
+				title: 'Grundlagen',
+				tools: ['network-basics', 'latency-trainer'],
+				boss: { name: 'The Lag Snail', icon: SnailIcon }
+			},
 			{
 				slug: 'application-layer',
 				title: 'Anwendungsschicht',
-				tools: ['http-quiz', 'dns-resolution']
+				tools: ['http-quiz', 'dns-resolution'],
+				boss: { name: 'The Gateway Ghost', icon: GhostIcon }
 			},
 			{
 				slug: 'transport-layer',
@@ -41,16 +57,39 @@ export const courses: Course[] = [
 					'reliable-transfer',
 					'tcp-trainer',
 					'congestion-control'
-				]
+				],
+				boss: { name: 'The Packet Rat', icon: RatIcon }
 			},
 			{
 				slug: 'network-layer',
 				title: 'Vermittlungsschicht',
-				tools: ['cidr-trainer', 'fragmentation', 'shortest-paths', 'distance-vector', 'ip-services']
+				tools: [
+					'cidr-trainer',
+					'fragmentation',
+					'shortest-paths',
+					'distance-vector',
+					'ip-services'
+				],
+				boss: { name: 'The Loop Serpent', icon: WormIcon }
 			},
-			{ slug: 'link-layer', title: 'Sicherungsschicht', tools: ['hamming-trainer'] },
-			{ slug: 'security', title: 'Netzwerksicherheit', tools: ['encryption-quiz'] },
-			{ slug: 'programming', title: 'Netzwerkprogrammierung', tools: ['c-memory', 'socket-quiz'] }
+			{
+				slug: 'link-layer',
+				title: 'Sicherungsschicht',
+				tools: ['hamming-trainer'],
+				boss: { name: 'The Bit Bug', icon: BugIcon }
+			},
+			{
+				slug: 'security',
+				title: 'Netzwerksicherheit',
+				tools: ['encryption-quiz'],
+				boss: { name: 'The Man in the Middle', icon: VenetianMaskIcon }
+			},
+			{
+				slug: 'programming',
+				title: 'Netzwerkprogrammierung',
+				tools: ['c-memory', 'socket-quiz'],
+				boss: { name: 'The Segfault', icon: SkullIcon }
+			}
 		]
 	}
 ];

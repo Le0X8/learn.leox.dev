@@ -53,6 +53,7 @@
 	/** Quests about anything lead to the course, the others to their tool. */
 	function targetOf(quest: Quest) {
 		const tool = questTool(quest);
+		if (quest.course) return { tool, course: quest.course };
 		const linking = tool ? coursesLinking(tool) : favorites.courses;
 		return { tool, course: (linking.find(({ slug }) => favorites.has(slug)) ?? linking[0]).slug };
 	}
@@ -139,9 +140,13 @@
 							<a
 								href="{questTypes[type].scope === 'run'
 									? resolve('/run')
-									: tool
-										? resolve('/[course]/[tool]', { course, tool })
-										: resolve('/[course]', { course })}{tool && !done ? `?quest=${index + 1}` : ''}"
+									: questTypes[type].scope === 'boss'
+										? resolve('/[course]/boss', { course })
+										: tool
+											? resolve('/[course]/[tool]', { course, tool })
+											: resolve('/[course]', { course })}{tool && !done
+									? `?quest=${index + 1}`
+									: ''}"
 								class={[
 									'block truncate leading-5 font-medium underline-offset-4 outline-none hover:underline focus-visible:underline',
 									done && 'text-muted-foreground line-through'

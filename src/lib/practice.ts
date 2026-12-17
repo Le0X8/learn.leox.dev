@@ -43,6 +43,7 @@ export function accuracy(counts: Counts): string {
 }
 
 export interface WeakArea {
+	kind: string;
 	/** Display name of the exercise kind. */
 	name: string;
 	difficulty: Difficulty;

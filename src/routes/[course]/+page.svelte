@@ -53,7 +53,7 @@
 
 <div class="mt-6 space-y-4">
 	<ExamCountdown {course} {progress} />
-	<CourseOverview {course} {progress} />
+	<CourseOverview summaries={data} {progress} />
 	<CourseSchedule {course} />
 </div>
 

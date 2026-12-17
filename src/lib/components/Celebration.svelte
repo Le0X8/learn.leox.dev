@@ -5,6 +5,7 @@
 	import MedalIcon from '@lucide/svelte/icons/medal';
 	import PaletteIcon from '@lucide/svelte/icons/palette';
 	import ScrollTextIcon from '@lucide/svelte/icons/scroll-text';
+	import SwordsIcon from '@lucide/svelte/icons/swords';
 	import TrophyIcon from '@lucide/svelte/icons/trophy';
 	import XIcon from '@lucide/svelte/icons/x';
 	import { medalColors } from '#lib/components/achievement-icons.js';
@@ -20,6 +21,7 @@
 		goal: TrophyIcon,
 		streak: FlameIcon,
 		run: FlagIcon,
+		boss: SwordsIcon,
 		exam: GraduationCapIcon,
 		quest: ScrollTextIcon,
 		achievement: MedalIcon,
@@ -28,7 +30,7 @@
 	const sparks = 10;
 	/** Only for the big ones. */
 	const hasSparks = (type: Reward['type']) =>
-		['mastered', 'goal', 'run', 'exam', 'achievement', 'ring'].includes(type);
+		['mastered', 'goal', 'run', 'boss', 'exam', 'achievement', 'ring'].includes(type);
 </script>
 
 <div

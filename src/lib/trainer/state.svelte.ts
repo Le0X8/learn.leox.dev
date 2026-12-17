@@ -215,7 +215,7 @@ export class TrainerState<Kind extends string, Visual> {
 			weakAreas: areas
 				.filter(({ topic }) => isWeak(topic))
 				.sort((a, b) => failureRate(b.topic.recent) - failureRate(a.topic.recent))
-				.map(({ name, difficulty }) => ({ name, difficulty })),
+				.map(({ kind, name, difficulty }) => ({ kind, name, difficulty })),
 			tiers: {
 				mastered: count('mastered'),
 				solid: count('solid'),

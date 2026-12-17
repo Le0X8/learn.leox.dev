@@ -1,18 +1,19 @@
 <!--
 	@component
-	Progress across all tools, for the course page. Without `progress`, a skeleton of the same size.
+	Progress across all tools and the map of all topics, for the course page. Without `progress`, a skeleton
+	of the same size.
 -->
 <script lang="ts">
-	import { resolve } from '$app/paths';
-	import { tools, type Course } from '#lib/catalog/index.js';
+	import { tools } from '#lib/catalog/index.js';
 	import CourseMastery from '#lib/components/CourseMastery.svelte';
-	import DifficultyBadge from '#lib/components/DifficultyBadge.svelte';
+	import GemMap from '#lib/components/GemMap.svelte';
+	import TopicLink from '#lib/components/TopicLink.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
-	import type { CourseProgress } from '#lib/course-progress.js';
+	import type { CourseProgress, CourseSummaries } from '#lib/course-progress.js';
 	import { accuracy, dayStreak, lastDays, totalAttempts } from '#lib/practice.js';
 
-	let { course, progress }: { course: Course; progress?: CourseProgress } = $props();
+	let { summaries, progress }: { summaries: CourseSummaries; progress?: CourseProgress } = $props();
 
 	const shownAreas = 5;
 
@@ -68,18 +69,13 @@
 				</div>
 			{:else if weakAreas.length}
 				<ul class="mt-2 space-y-1.5 text-sm">
-					{#each weakAreas.slice(0, shownAreas) as { tool, name, difficulty } (tool + name + difficulty)}
+					{#each weakAreas.slice(0, shownAreas) as { tool, kind, name, difficulty } (tool + kind + difficulty)}
 						{@const Icon = tools[tool].icon}
 						<li>
-							<a
-								href={resolve('/[course]/[tool]', { course: course.slug, tool })}
-								title="{tools[tool].title}: {name}"
-								class="flex items-center gap-2 rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-							>
-								<Icon class="size-4 shrink-0 text-primary" />
-								<span class="truncate">{name}</span>
-								<DifficultyBadge {difficulty} />
-							</a>
+							<div class="flex items-center gap-2">
+								<Icon class="size-4 shrink-0 text-primary" aria-hidden="true" />
+								<TopicLink {tool} {kind} {name} {difficulty} course={summaries.course.slug} />
+							</div>
 						</li>
 					{/each}
 				</ul>
@@ -94,5 +90,7 @@
 				</p>
 			{/if}
 		</div>
+
+		<div class="border-t pt-6 md:col-span-2"><GemMap {summaries} /></div>
 	</Card.Content>
 </Card.Root>

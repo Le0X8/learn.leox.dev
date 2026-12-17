@@ -545,10 +545,9 @@ test('course pages sum up the progress of all tools', async ({ page }) => {
 	const overview = page.getByRole('region', { name: 'Progress' });
 	await expect(overview).toContainText(/In progress\s*1\s*\(<1%\)/);
 	await expect(overview).toContainText(/Attempts\s*1/);
-	await expect(overview.getByRole('link', { name: /Easy/ })).toHaveAttribute(
-		'href',
-		/hamming-trainer/
-	);
+	await expect(
+		overview.getByRole('listitem').filter({ hasText: 'Easy' }).getByRole('link')
+	).toHaveAttribute('href', /hamming-trainer/);
 });
 
 test('pages are prerendered and keep their layout while loading', async ({ page, request }) => {
@@ -567,6 +566,7 @@ test('pages are prerendered and keep their layout while loading', async ({ page,
 		'/',
 		'/rvs',
 		'/rvs/tcp-trainer',
+		'/rvs/boss',
 		'/rvs/exam',
 		'/achievements',
 		'/review',
@@ -617,7 +617,16 @@ test('skeletons have the size of what they stand for', async ({ page }) => {
 
 	for (const width of [375, 1280]) {
 		await page.setViewportSize({ width, height: 900 });
-		for (const path of ['/', '/rvs', '/rvs/exam', '/achievements', '/run', '/review', '/week']) {
+		for (const path of [
+			'/',
+			'/rvs',
+			'/rvs/exam',
+			'/rvs/boss',
+			'/achievements',
+			'/run',
+			'/review',
+			'/week'
+		]) {
 			// The first visit remembers the heights.
 			await page.goto(path);
 			await expect(page.locator('main [data-slot=skeleton]')).toHaveCount(0);
@@ -1439,4 +1448,211 @@ test('the weekly review is suggested on Sundays', async ({ page }) => {
 
 	await page.goto('/');
 	await expect(link).toHaveAccessibleName('Weekly review');
+});
+
+/** Progress with every topic of the link layer solid, its last review being on the given day. */
+const solidHamming = (day: number, interval = 30) => {
+	const kinds = ['encode', 'check', 'overhead'];
+	const topic = {
+		recent: Array.from({ length: 8 }, () => true),
+		correct: Array.from({ length: 30 }, () => 3),
+		run: { day, questions: [] },
+		flawlessDays: [],
+		review: { day, interval }
+	};
+	const topics = Object.fromEntries(kinds.map((kind) => [kind, topic]));
+	return JSON.stringify({
+		topics: { easy: topics, medium: topics, hard: topics },
+		days: { '2027-01-05': { correct: 40, slow: 0, failed: 0, times: [] } }
+	});
+};
+
+/** Answers the Hamming exercise that is shown, whichever it is. */
+async function solveHamming(page: Page) {
+	const form = page.locator('form');
+	const text = await form.locator('[data-slot=card-title]').innerText();
+	const isParity = (position: number) => Number.isInteger(Math.log2(position));
+	const submit = () => form.getByRole('button', { name: 'Check' }).click();
+	const blocks = text.match(/blocks of (\d+) data bits/);
+	if (blocks) {
+		const data = Number(blocks[1]);
+		let parity = 1;
+		while (2 ** parity < data + parity + 1) parity++;
+		await form.getByLabel(/^Parity bits/).fill(String(parity));
+		await form.getByLabel(/^Length of the codeword/).fill(String(data + parity));
+		return submit();
+	}
+	const bits = [
+		...(await form
+			.getByText(/^[01]{4,}$/)
+			.first()
+			.innerText())
+	].map(Number);
+	const positionsOfOnes = (word: number[]) =>
+		word.reduce((sum, value, index) => (value ? sum ^ (index + 1) : sum), 0);
+	if (text.includes('arrives over a noisy line')) {
+		// The sum of the positions with a one, without carry, names the wrong checks and the error.
+		const error = positionsOfOnes(bits);
+		for (let index = 0; 2 ** index <= bits.length; index++)
+			await form
+				.getByRole('radiogroup', { name: new RegExp(`^Parity bit ${index + 1} `) })
+				.getByRole('radio', { name: error & (2 ** index) ? /^no$/i : /^yes$/i })
+				.click();
+		await form.getByLabel(/^Position of the error/).fill(String(error));
+		return submit();
+	}
+	const word: number[] = [];
+	for (let next = 0; next < bits.length;) word.push(isParity(word.length + 1) ? 0 : bits[next++]);
+	const parities = positionsOfOnes(word);
+	for (let parity = 1; parity <= word.length; parity *= 2)
+		await form
+			.getByLabel(`Parity bit at position ${parity}`, { exact: true })
+			.fill(parities & parity ? '1' : '0');
+	return submit();
+}
+
+test('a boss appears once its topics are solid, and is lost after too many mistakes', async ({
+	page
+}) => {
+	const day = Date.UTC(2027, 0, 5) / 864e5;
+	await page.clock.install({ time: new Date(2027, 0, 6, 10) });
+	await bookmarkRvs(page);
+	await page.addInitScript((progress) => {
+		if (!localStorage.getItem('zzl:hamming-trainer:progress'))
+			localStorage.setItem('zzl:hamming-trainer:progress', progress);
+	}, solidHamming(day));
+	await page.goto('/rvs');
+	await expect(page.getByRole('link', { name: 'The Packet Rat, locked' })).toBeVisible();
+	await page.getByRole('link', { name: 'The Bit Bug, ready to fight' }).click();
+	const boss = page.getByRole('group', { name: 'The Bit Bug' });
+	await expect(boss).toContainText('Bronze: 7 of 10 correct, in 150% of the target time');
+	await expect(page.getByRole('group', { name: 'The Packet Rat' })).toContainText(
+		'Appears when all topics are solid: 0 of'
+	);
+	await expect(page.getByRole('button', { name: 'Fight' })).toHaveCount(1);
+
+	// Lost by mistakes
+	await boss.getByRole('button', { name: 'Fight' }).click();
+	await expect(page.getByText('3 more mistakes allowed')).toBeVisible();
+	await giveUp(page, 4);
+	const result = page.getByRole('region', { name: 'Result' });
+	await expect(result).toContainText('The Bit Bug got away');
+	await expect(result).toContainText('Too many mistakes');
+	await expect(result.getByRole('listitem')).toHaveCount(4);
+
+	// Lost by the clock
+	await boss.getByRole('button', { name: 'Fight' }).click();
+	await expect(page.getByRole('timer').filter({ hasText: 'left' })).toBeVisible();
+	for (let minute = 0; minute < 60 && !(await result.isVisible()); minute++) {
+		await page.mouse.move(minute, minute);
+		await page.clock.runFor('01:00');
+	}
+	await expect(result).toContainText('The time ran out');
+	const stored = await page.evaluate(() => localStorage.getItem('zzl:bosses')!);
+	expect(JSON.parse(stored)).toMatchObject([
+		{ course: 'rvs', group: 'link-layer', rank: 'bronze', hits: 0, won: false },
+		{ won: false }
+	]);
+
+	// Leaving in the middle has to be confirmed.
+	await boss.getByRole('button', { name: 'Fight' }).click();
+	await page.getByRole('link', { name: 'Achievements', exact: true }).click();
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Run away' }).click();
+	await expect(page).toHaveURL('/achievements');
+});
+
+test('a beaten boss earns stars, and comes back stronger the next day', async ({ page }) => {
+	await page.clock.setFixedTime(new Date(2027, 0, 6, 10));
+	await bookmarkRvs(page);
+	const day = Date.UTC(2027, 0, 6) / 864e5;
+	await page.addInitScript(
+		({ progress, day }) => {
+			if (localStorage.getItem('zzl:quests')) return;
+			localStorage.setItem('zzl:hamming-trainer:progress', progress);
+			const quest = { type: 'boss', course: 'rvs', count: 0, done: false };
+			localStorage.setItem('zzl:quests', JSON.stringify({ day, items: [quest], complete: true }));
+		},
+		{ progress: solidHamming(day - 1), day }
+	);
+	await page.goto('/');
+	await page.getByRole('link', { name: 'Beat a boss' }).click();
+	const boss = page.getByRole('group', { name: 'The Bit Bug' });
+	await boss.getByRole('button', { name: 'Fight' }).click();
+	const health = page.getByRole('meter', { name: 'Health of the boss' });
+	for (let hit = 0; hit < 7; hit++) {
+		await expect(health).toHaveAttribute('aria-valuenow', String(7 - hit));
+		await solveHamming(page);
+		await page.getByRole('button', { name: /^(Next question|See the result)$/ }).click();
+	}
+	await expect(page.getByRole('region', { name: 'Result' })).toContainText(
+		'The Bit Bug is defeated!'
+	);
+	await expect(page.getByRole('region', { name: /Notifications/ })).toContainText('+5 stars');
+	await expect(boss).toContainText('Beaten today. It comes back tomorrow, stronger.');
+	await page.goto('/');
+	await expect(
+		page.getByRole('list', { name: 'Quests' }).getByRole('listitem').first()
+	).toContainText('Done');
+
+	await page.clock.setFixedTime(new Date(2027, 0, 7, 10));
+	await page.goto('/rvs/boss');
+	await expect(boss).toContainText('Silver: 8 of 10 correct, in 125% of the target time');
+});
+
+test('gems go dull before they fade, and open their topic', async ({ page }) => {
+	await page.clock.setFixedTime(new Date(2027, 0, 6, 10));
+	const day = Date.UTC(2027, 0, 1) / 864e5;
+	await page.addInitScript(
+		(progress) => localStorage.setItem('zzl:hamming-trainer:progress', progress),
+		solidHamming(day, 7)
+	);
+	await page.goto('/rvs');
+	const gems = page.getByRole('region', { name: 'Gems and bosses' });
+	await expect(gems).toContainText('Fades within a week: 9');
+	await gems.getByTitle(/^How many parity bits\? \(Hard\): solid, fades in 2 days$/).click();
+	await expect(page.getByRole('region', { name: 'Topic' })).toContainText(
+		'Only: How many parity bits?'
+	);
+	await expect(page.getByRole('radio', { name: 'hard' })).toBeChecked();
+	const question = page.locator('form [data-slot=card-title]');
+	for (let i = 0; i < 4; i++) {
+		await expect(question).toContainText('parity bits');
+		await page.getByRole('button', { name: 'Show solution' }).click();
+		await page.getByRole('button', { name: 'Next exercise' }).click();
+	}
+	await page.getByRole('button', { name: 'Practice all enabled exercises' }).click();
+	await expect(page.getByRole('region', { name: 'Topic' })).toBeHidden();
+});
+
+test('the activity calendar opens past weeks', async ({ page }) => {
+	await page.clock.setFixedTime(new Date(2027, 0, 6, 10));
+	await bookmarkRvs(page);
+	await page.addInitScript(() => {
+		const day = Date.UTC(2027, 0, 6) / 864e5;
+		localStorage.setItem(
+			'zzl:habit',
+			JSON.stringify({
+				counts: { [day]: 40, [day - 14]: 25, [day - 13]: 70 },
+				streak: { settled: day - 1 }
+			})
+		);
+	});
+	await page.goto('/achievements');
+	await page.getByRole('link', { name: 'Activity' }).click();
+	const calendar = page.getByRole('region', { name: 'Activity' });
+	const numbers = page.getByRole('region', { name: 'Numbers' });
+	await expect(calendar).toContainText('135 exercises on 3 days');
+	await expect(calendar.getByRole('radio')).toHaveCount(53);
+	await expect(calendar.getByRole('radio', { name: /^Week of 04. January 2027/ })).toBeChecked();
+	await expect(calendar.getByTitle('Thursday, 24. December 2026: 70 exercises')).toBeVisible();
+	await expect(numbers).toContainText('40');
+	await expect(page.getByRole('region', { name: 'About to fade' })).toBeVisible();
+
+	await calendar.getByTitle('Thursday, 24. December 2026: 70 exercises').click();
+	await expect(page.getByText('21. December to 27. December')).toBeVisible();
+	await expect(numbers).toContainText('95');
+	await expect(numbers).toContainText('2/7');
+	await expect(page.getByRole('region', { name: 'About to fade' })).toBeHidden();
+	await page.getByRole('button', { name: 'Week after' }).click();
+	await expect(page.getByText('28. December to 03. January')).toBeVisible();
 });

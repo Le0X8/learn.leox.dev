@@ -40,17 +40,15 @@ export function promotedIn(all: readonly Promotion[], monday: number): Promotion
 	);
 }
 
-/** Solid and mastered topics that lose their tier within a week, the most urgent first. */
-export const fadingSoon = <T extends Pick<TopicSummary, 'tier' | 'lastDay'>>(
-	topics: readonly T[],
-	today: number
-) =>
-	topics
-		.filter(
-			({ tier, lastDay }) =>
-				(tier === 'mastered' || tier === 'solid') && lastDay !== undefined && lastDay < today + 7
-		)
-		.toSorted((a, b) => a.lastDay! - b.lastDay!);
+type Fading = Pick<TopicSummary, 'tier' | 'lastDay'>;
+
+/** A solid or mastered topic that loses its tier within a week. */
+export const fadesSoon = ({ tier, lastDay }: Fading, today: number) =>
+	(tier === 'mastered' || tier === 'solid') && lastDay !== undefined && lastDay < today + 7;
+
+/** The most urgent first. */
+export const fadingSoon = <T extends Fading>(topics: readonly T[], today: number) =>
+	topics.filter((topic) => fadesSoon(topic, today)).toSorted((a, b) => a.lastDay! - b.lastDay!);
 
 export type PaceState = 'unreachable' | 'ahead' | 'behind' | 'unknown';
 

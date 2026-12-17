@@ -26,6 +26,8 @@
 	import { rememberHeight } from '#lib/reserved-height.js';
 	import { formatDuration } from '#lib/stopwatch.js';
 	import { celebrate } from '#lib/components/celebrate.js';
+	import Gem from '#lib/components/Gem.svelte';
+	import PracticeBanner from '#lib/components/PracticeBanner.svelte';
 	import QuestBanner from '#lib/components/QuestBanner.svelte';
 	import { quests } from '#lib/daily.svelte.js';
 	import ExerciseCard from './ExerciseCard.svelte';
@@ -81,12 +83,23 @@
 			? { kind: quest.topic.kind, difficulty: quest.topic.difficulty }
 			: undefined
 	);
+	/** Opened from a link to a topic, such as a gem: `?topic=<kind>&level=<difficulty>`. */
+	function linkedTopic() {
+		const kind = page.url.searchParams.get('topic');
+		const difficulty = levels.find((level) => level === page.url.searchParams.get('level'));
+		return kind && isKind(kind) && difficulty ? { kind, difficulty } : undefined;
+	}
+	let focus = $state.raw(untrack(linkedTopic));
+	let focusState = $derived(focus && trainer.topic(focus.kind, focus.difficulty));
+
 	untrack(() => {
+		if (focus) trainer.updateSettings({ difficulty: focus.difficulty });
 		if (quest?.done) questNumber = 0;
 		else if (questTopic) trainer.updateSettings({ difficulty: questTopic.difficulty });
 	});
 
-	const nextExercise = () => trainer.nextExercise(quest?.done ? undefined : questTopic?.kind);
+	const nextExercise = () =>
+		trainer.nextExercise(quest?.done ? undefined : (questTopic?.kind ?? focus?.kind));
 
 	/** This quest is about time, so it needs the timer even if the switch is off. */
 	const needsTimer = () => quest?.type === 'quick' && !quest.done;
@@ -110,12 +123,14 @@
 
 	function setDifficulty(difficulty: Difficulty) {
 		if (questTopic) questNumber = 0;
+		focus = undefined;
 		trainer.updateSettings({ difficulty });
 		exercise = nextExercise();
 	}
 
 	function setKinds(enabled: Kind[]) {
 		if (questTopic) questNumber = 0;
+		focus = undefined;
 		trainer.updateSettings({ kinds: enabled });
 		if (!enabled.includes(exercise.kind)) exercise = nextExercise();
 	}
@@ -136,6 +151,16 @@
 				state={questTopic && trainer.topic(questTopic.kind, questTopic.difficulty)}
 				onstop={() => (questNumber = 0)}
 			/>
+		{:else if focus && focusState}
+			<PracticeBanner
+				label="Topic"
+				title="Only: {definition.kinds[focus.kind]}"
+				text={nextStep(focusState)}
+				closeLabel="Practice all enabled exercises"
+				onclose={() => (focus = undefined)}
+			>
+				{#snippet icon()}<Gem tier={focusState.tier} difficulty={focus?.difficulty} />{/snippet}
+			</PracticeBanner>
 		{/if}
 		{#key exercise}
 			<div {@attach rememberHeight('exercise')}>
