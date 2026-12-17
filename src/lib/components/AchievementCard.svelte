@@ -25,11 +25,13 @@
 		/** Reached levels. They stay, even if the value drops. */
 		level: number;
 		value?: number;
+		/** Where it stands now, if the value is a record. Empty until it is known. */
+		now?: string;
 		/** Reached since the last visit. */
 		isNew: boolean;
 	}
 
-	let { id, level, value, isNew }: Props = $props();
+	let { id, level, value, now, isNew }: Props = $props();
 
 	let hidden = $derived(isSecret(id) && !level);
 	let Icon = $derived(hidden ? CircleQuestionMarkIcon : achievementIcons[id]);
@@ -74,7 +76,10 @@
 				{#if isNew}<Badge>New</Badge>{/if}
 				{#if medal}<span class="sr-only">{medal}, level {level} of {medals.length}</span>{/if}
 			</h3>
-			<p class="mb-3 text-muted-foreground">{goal}</p>
+			<div class="mb-3 text-muted-foreground">
+				<p>{goal}</p>
+				{#if now !== undefined}<p class="min-h-5 tabular-nums">{now}</p>{/if}
+			</div>
 			{#if !isSecret(id)}
 				<div class="mt-auto h-1.5 overflow-hidden rounded-full bg-border" aria-hidden="true">
 					<div

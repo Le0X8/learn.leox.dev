@@ -17,7 +17,6 @@
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { quests } from '#lib/daily.svelte.js';
 	import { favorites } from '#lib/favorites.svelte.js';
-	import { minimumGoal } from '#lib/habit.js';
 	import { habit } from '#lib/habit.svelte.js';
 	import { questTarget, questTool, questTypes, type Quest } from '#lib/quests.js';
 
@@ -30,15 +29,15 @@
 
 	let { today, goal, hasSchedule }: Props = $props();
 
-	let { count, learningDay, goalReached, streak } = $derived(habit.on(today));
+	let { count, learningDay, minimum, goalReached, streak } = $derived(habit.on(today));
 	let done = $derived(goalReached || count >= goal);
 	let items = $derived(quests.on(today));
 
 	let goalNote = $derived.by(() => {
 		if (done) return 'Daily goal reached';
-		if (count >= minimumGoal) return `Minimum reached, ${goal - count} more for the full goal`;
+		if (count >= minimum) return `Minimum reached, ${goal - count} more for the full goal`;
 		return learningDay
-			? `${minimumGoal - count} more to ${streak.current ? 'keep the' : 'start a'} streak`
+			? `${minimum - count} more to ${streak.current ? 'keep the' : 'start a'} streak`
 			: `${goal - count} more for the daily goal`;
 	});
 	let streakNote = $derived.by(() => {
@@ -59,7 +58,7 @@
 <Card.Root role="group" aria-label="Daily goal">
 	<Card.Content class="grid gap-x-12 gap-y-6 md:grid-cols-2">
 		<div class="flex min-h-32 items-center gap-4 sm:gap-5">
-			<GoalRing {count} {goal} {done} class="size-24 sm:size-28">
+			<GoalRing {count} {goal} {minimum} {done} class="size-24 sm:size-28">
 				<p class="text-center">
 					{#if done}
 						<CheckIcon class="mx-auto -mb-0.5 size-5 text-primary" aria-hidden="true" />
@@ -75,7 +74,7 @@
 					<FlameIcon
 						class={[
 							'size-4 shrink-0',
-							streak.current && (!learningDay || count >= minimumGoal)
+							streak.current && (!learningDay || count >= minimum)
 								? 'text-primary'
 								: 'text-muted-foreground'
 						]}

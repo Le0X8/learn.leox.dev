@@ -24,7 +24,7 @@ import {
 	type CourseSummaries
 } from './course-progress';
 import { favorites } from './favorites.svelte';
-import { daysPerFreeze, goalFor, minimumGoal } from './habit';
+import { daysPerFreeze, goalFor } from './habit';
 import { habit } from './habit.svelte';
 import { isWeak, tiers, type Tier } from './mastery';
 import { suggestPace } from './pacing';
@@ -204,7 +204,7 @@ export function finishExercise(
 	before: TopicState,
 	after: TopicState
 ): Reward[] {
-	const { tool } = exercise;
+	const { tool, kind, difficulty } = exercise;
 	const today = currentDay();
 	const rewards: Reward[] = [];
 	const { tier } = after;
@@ -216,7 +216,7 @@ export function finishExercise(
 		});
 
 	const count = habit.record();
-	const { learningDay, streak, goalReached, lastDay } = habit.on(today);
+	const { learningDay, minimum, streak, goalReached, lastDay } = habit.on(today);
 	const goal = daily.goal(today);
 	const reachedGoal = goal !== undefined && count >= goal && !goalReached;
 	if (reachedGoal) {
@@ -227,7 +227,7 @@ export function finishExercise(
 			description: `${count} exercises today`
 		});
 	}
-	if (learningDay && count === minimumGoal)
+	if (learningDay && count === minimum)
 		rewards.push({
 			type: 'streak',
 			title: `${streak.current} learning ${streak.current === 1 ? 'day' : 'days'} in a row`,
@@ -252,6 +252,7 @@ export function finishExercise(
 	const starsBefore = achievements.stars;
 	achievements.count({
 		tool,
+		topic: `${tool}:${kind}:${difficulty}`,
 		correct: exercise.correct,
 		quick: exercise.quick,
 		day: today,

@@ -13,15 +13,15 @@ export const questTypes = {
 	solidify: { scope: 'topic', title: 'Make a topic solid' },
 	master: { scope: 'topic', title: 'Master a topic' },
 	flawless: { scope: 'topic', title: 'Finish a flawless set' },
-	try: { scope: 'topic', title: 'Try something new' },
-	stepUp: { scope: 'topic', title: 'Step up the difficulty', target: 3, unit: 'correct' },
-	focus: { scope: 'tool', title: 'Focus on one tool', target: 10, unit: 'exercises' },
-	dust: { scope: 'tool', title: 'Dust off an old tool', target: 5, unit: 'correct' },
-	quick: { scope: 'tool', title: 'Beat the clock', target: 5, unit: 'within the target time' },
-	variety: { scope: 'any', title: 'Mix it up', target: 3, unit: 'different tools' },
-	row: { scope: 'any', title: 'No mistakes', target: 10, unit: 'correct in a row' },
-	volume: { scope: 'any', title: 'Keep going', target: 20, unit: 'exercises' },
-	hard: { scope: 'any', title: 'The hard way', target: 5, unit: 'hard ones correct' }
+	try: { scope: 'topic', title: 'Try something new', target: 3, unit: 'correct' },
+	stepUp: { scope: 'topic', title: 'Step up the difficulty', target: 5, unit: 'correct' },
+	focus: { scope: 'tool', title: 'Focus on one tool', target: 20, unit: 'exercises' },
+	dust: { scope: 'tool', title: 'Dust off an old tool', target: 10, unit: 'correct' },
+	quick: { scope: 'tool', title: 'Beat the clock', target: 15, unit: 'within the target time' },
+	variety: { scope: 'any', title: 'Mix it up', target: 5, unit: 'different tools' },
+	row: { scope: 'any', title: 'No mistakes', target: 15, unit: 'correct in a row' },
+	volume: { scope: 'any', title: 'Keep going', target: 40, unit: 'exercises' },
+	hard: { scope: 'any', title: 'The hard way', target: 12, unit: 'hard ones correct' }
 } as const satisfies Record<
 	string,
 	{ scope: 'topic' | 'tool' | 'any'; title: string; target?: number; unit?: string }
@@ -62,6 +62,8 @@ export interface TopicSummary {
 	name: string;
 	difficulty: Difficulty;
 	tier: Tier;
+	/** At any time, even if it was forgotten since then. */
+	tried: boolean;
 	weak: boolean;
 	practicedToday: boolean;
 	flawlessToday: boolean;
@@ -253,7 +255,6 @@ export function advanceQuest(quest: Quest, event: ExerciseEvent, today: number):
 		case 'fix':
 			return decided(!isWeak(topic));
 		case 'rescue':
-		case 'try':
 			return decided(correct);
 		case 'solidify':
 			return decided(tier === 'solid' || tier === 'mastered');
@@ -264,6 +265,7 @@ export function advanceQuest(quest: Quest, event: ExerciseEvent, today: number):
 		case 'focus':
 		case 'volume':
 			return countIf(true);
+		case 'try':
 		case 'stepUp':
 		case 'dust':
 			return countIf(correct);

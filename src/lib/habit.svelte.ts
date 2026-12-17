@@ -1,4 +1,4 @@
-import { minimumGoal, noStreak, settle, withToday, type DayCounts, type Streak } from './habit';
+import { minimumOn, noStreak, settle, withToday, type DayCounts, type Streak } from './habit';
 import { Persisted, storagePrefix } from './persisted.svelte';
 import { currentDay, parseDay, planDays } from './planner';
 import { parseDays, sumDays, totalAttempts } from './practice';
@@ -98,6 +98,8 @@ export const habit = {
 		return {
 			count,
 			learningDay,
+			/** Exercises that keep the streak. */
+			minimum: minimumOn(today),
 			goalReached: goalReached === today,
 			/** Most exercises on one day. */
 			bestDay: Math.max(0, ...Object.values(counts)),
@@ -112,6 +114,6 @@ export const habit = {
 	outcome(day: number): 'reached' | 'frozen' | undefined {
 		const { counts, streak } = stored.current;
 		if (streak.frozen.includes(day)) return 'frozen';
-		return (counts[day] ?? 0) >= minimumGoal ? 'reached' : undefined;
+		return (counts[day] ?? 0) >= minimumOn(day) ? 'reached' : undefined;
 	}
 };

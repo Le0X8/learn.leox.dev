@@ -6,6 +6,7 @@ import {
 	leveledIds,
 	levelOf,
 	noStats,
+	parseAchievements,
 	ringStyleIds,
 	ringStyles,
 	secretIds,
@@ -38,10 +39,10 @@ it('has reachable levels that get harder', () => {
 });
 
 it('keeps levels even if the numbers drop again', () => {
-	const earned = addEarned({}, values({ mastered: 40, earlyBird: 1 }));
+	const earned = addEarned({}, values({ mastered: 75, earlyBird: 1 }));
 	expect(earned).toEqual({ mastered: 3, earlyBird: 1 });
 	expect(addEarned(earned, values({ mastered: 2 }))).toBe(earned);
-	expect(addEarned(earned, values({ mastered: 100 }))).toMatchObject({ mastered: 4 });
+	expect(addEarned(earned, values({ mastered: 150 }))).toMatchObject({ mastered: 4 });
 	expect(levelOf('mastered', 0)).toBe(0);
 	expect(levelOf('mastered', 5000)).toBe(5);
 });
@@ -62,6 +63,7 @@ it('adds up stars, which unlock all ring styles in the end', () => {
 describe('stats', () => {
 	const event: StatsEvent = {
 		tool: 'tcp-trainer',
+		topic: 'a',
 		correct: true,
 		quick: false,
 		day: 10,
@@ -87,7 +89,21 @@ describe('stats', () => {
 
 	it('counts events', () => {
 		const stats = run(2, { quick: true, flawless: true, quests: 2, board: true });
-		expect(stats).toMatchObject({ quick: 2, flawless: 2, quests: 4, boards: 2, fixed: 0 });
+		expect(stats).toMatchObject({ quick: 2, flawless: 1, quests: 4, boards: 2, fixed: 0 });
+	});
+
+	it('ends the run with a mistake in any tool', () => {
+		const stats = run(4, {}, run(1, { tool: 'http-quiz', correct: false }, run(6)));
+		expect(stats).toMatchObject({ row: 4, bestRow: 6 });
+	});
+
+	it('counts a topic once a day', () => {
+		const both = { flawless: true, fixed: true };
+		const first = run(3, both);
+		expect(first).toMatchObject({ flawless: 1, fixed: 1 });
+		expect(run(2, { ...both, topic: 'b' }, first)).toMatchObject({ flawless: 2, fixed: 2 });
+		expect(run(2, { ...both, day: 11 }, first)).toMatchObject({ flawless: 2, fixed: 2 });
+		expect(parseAchievements(JSON.parse(JSON.stringify({ stats: first }))).stats).toEqual(first);
 	});
 
 	it('finds the secrets', () => {
@@ -95,10 +111,11 @@ describe('stats', () => {
 		expect(run(1, { hour: 6 }).secrets).toEqual(['earlyBird']);
 		expect(run(1, { hour: 0 }).secrets).toEqual(['nightOwl']);
 		expect(run(1, { lastDay: -4 }).secrets).toEqual(['welcomeBack']);
-		expect(run(25).secrets).toEqual(['perfectDay']);
-		expect(run(30, {}, run(1, { correct: false })).secrets).toEqual([]);
-		expect(run(25, {}, run(1, { correct: false, day: 9 })).secrets).toEqual(['perfectDay']);
-		const slugs = Object.keys(tools).slice(0, 6) as StatsEvent['tool'][];
+		expect(run(39).secrets).toEqual([]);
+		expect(run(40).secrets).toEqual(['perfectDay']);
+		expect(run(50, {}, run(1, { correct: false })).secrets).toEqual([]);
+		expect(run(40, {}, run(1, { correct: false, day: 9 })).secrets).toEqual(['perfectDay']);
+		const slugs = Object.keys(tools).slice(0, 8) as StatsEvent['tool'][];
 		const mixed = slugs.reduce((stats, tool) => run(1, { tool }, stats), noStats);
 		expect(mixed.secrets).toEqual(['allRounder']);
 		expect(run(1, {}, mixed).secrets).toEqual(['allRounder']);

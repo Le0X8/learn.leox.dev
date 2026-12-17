@@ -40,13 +40,13 @@ export function achievementValues(summaries: readonly CourseSummaries[]): Values
 		solid: topics.filter(({ tier }) => tier === 'mastered' || tier === 'solid').length,
 		hard: topics.filter(({ tier, difficulty }) => tier === 'mastered' && difficulty === 'hard')
 			.length,
-		explored: topics.filter(({ tier }) => tier !== 'new').length,
+		explored: topics.filter(({ tried }) => tried).length,
 		tools: complete.length,
 		layers: summaries
 			.flatMap(({ course }) => course.groups)
 			.filter((group) => group.tools.every((tool) => complete.includes(tool))).length,
-		// Older versions only counted the rows per tool.
-		row: Math.max(stats.bestRow, ...tools.map(({ streak }) => streak)),
+		// Not the rows of the tools: a mistake in one of them doesn't end those of the others.
+		row: stats.bestRow,
 		flawless: stats.flawless,
 		quick: stats.quick,
 		fixed: stats.fixed,
@@ -72,6 +72,10 @@ export const achievements = {
 	get stars(): number {
 		const { earned, stats } = stored.current;
 		return totalStars(earned, stats);
+	},
+	/** Correct answers in a row until now, across all tools. */
+	get row(): number {
+		return stored.current.stats.row;
 	},
 	/** Levels that were reached since the achievements were last looked at. */
 	get unseen(): readonly AchievementId[] {

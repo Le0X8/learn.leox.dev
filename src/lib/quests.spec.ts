@@ -17,6 +17,7 @@ const topic = (kind: string, changes: Partial<TopicSummary> = {}): TopicSummary 
 	name: kind,
 	difficulty: 'easy',
 	tier: 'new',
+	tried: false,
 	weak: false,
 	practicedToday: false,
 	flawlessToday: false,
@@ -47,7 +48,9 @@ describe('picking', () => {
 		const tools = [
 			tool('tcp-trainer', topic('a'), topic('a', { difficulty: 'hard' })),
 			tool('http-quiz', topic('b')),
-			tool('cidr-trainer', topic('c'))
+			tool('cidr-trainer', topic('c')),
+			tool('port-trainer', topic('d')),
+			tool('dns-resolution', topic('e'))
 		];
 		for (let i = 0; i < 100; i++) {
 			const quests = pickQuests(tools, today);
@@ -81,7 +84,8 @@ describe('picking', () => {
 					topic('hard', { difficulty: 'hard', tier: 'progress', weak: true })
 				),
 				lastUsed: today - 6
-			}
+			},
+			tool('port-trainer')
 		]);
 		const of = (type: QuestType) => [...(found.get(type) ?? [])].sort();
 		expect([...found.keys()].sort()).toEqual(Object.keys(questTypes).sort());
@@ -97,9 +101,8 @@ describe('picking', () => {
 	});
 
 	it('avoids the types of the last time', () => {
-		const tools = ['tcp-trainer', 'http-quiz', 'cidr-trainer'].map((slug) =>
-			tool(slug as QuestTool['tool'], topic(slug))
-		);
+		const slugs = ['tcp-trainer', 'http-quiz', 'cidr-trainer', 'port-trainer', 'dns-resolution'];
+		const tools = slugs.map((slug) => tool(slug as QuestTool['tool'], topic(slug)));
 		for (let i = 0; i < 50; i++) {
 			const types = pickQuests(tools, today, ['variety', 'row']).map(({ type }) => type);
 			expect(types).toContain('volume');
@@ -133,8 +136,8 @@ describe('advancing', () => {
 		expect(run(trying, { kind: 'b' }, { difficulty: 'hard' }, { tool: 'http-quiz' }).done).toBe(
 			false
 		);
-		expect(run(trying, { correct: false }).done).toBe(false);
-		expect(run(trying, {}).done).toBe(true);
+		expect(run(trying, {}, {}, { correct: false }).done).toBe(false);
+		expect(run(trying, {}, { correct: false }, {}, {}).done).toBe(true);
 	});
 
 	it('looks at the state of the topic', () => {
@@ -152,18 +155,20 @@ describe('advancing', () => {
 	it('counts', () => {
 		const times = (count: number, changes: Partial<ExerciseEvent> = {}) =>
 			Array.from({ length: count }, () => changes);
-		expect(run(quest('row'), ...times(9), { correct: false }, ...times(9))).toMatchObject({
-			count: 9,
+		expect(run(quest('row'), ...times(14), { correct: false }, ...times(14))).toMatchObject({
+			count: 14,
 			done: false
 		});
-		expect(run(quest('row'), ...times(10)).done).toBe(true);
-		expect(run(quest('volume'), ...times(20, { correct: false })).done).toBe(true);
+		expect(run(quest('row'), ...times(15)).done).toBe(true);
+		expect(run(quest('volume'), ...times(40, { correct: false })).done).toBe(true);
 		expect(run(quest('hard'), ...times(9), ...times(4, { difficulty: 'hard' })).count).toBe(4);
 		expect(run(quest('quick'), ...times(3), {}, { quick: true }).count).toBe(1);
 		expect(
 			run(quest('variety'), {}, {}, { tool: 'http-quiz' }, { tool: 'cidr-trainer' })
-		).toMatchObject({ count: 3, done: true });
-		const finished = quest('volume', { count: 20, done: true });
+		).toMatchObject({ count: 3, done: false });
+		const started = quest('variety', { count: 4, tools: ['a', 'b', 'c', 'd'] });
+		expect(run(started, {})).toMatchObject({ count: 5, done: true });
+		const finished = quest('volume', { count: 40, done: true });
 		expect(run(finished, {})).toBe(finished);
 	});
 });

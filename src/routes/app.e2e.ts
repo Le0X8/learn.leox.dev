@@ -654,8 +654,8 @@ test('daily goal, streak and tiers are celebrated, and missed days cost the stre
 		localStorage.setItem(
 			'zzl:hamming-trainer:progress',
 			JSON.stringify({
-				scores: { encode: { correct: 31, slow: 0, failed: 0 } },
-				days: { '2027-01-04': day(10), '2027-01-05': day(12), '2027-01-06': day(9) }
+				scores: { encode: { correct: 99, slow: 0, failed: 0 } },
+				days: { '2027-01-04': day(30), '2027-01-05': day(40), '2027-01-06': day(29) }
 			})
 		);
 		localStorage.setItem(
@@ -666,13 +666,13 @@ test('daily goal, streak and tiers are celebrated, and missed days cost the stre
 	await page.clock.setFixedTime(new Date(2027, 0, 6, 10));
 	await page.goto('/');
 	const goal = page.getByRole('group', { name: 'Daily goal' });
-	await expect(goal).toContainText(/9\s*of 25/);
+	await expect(goal).toContainText(/29\s*of 60/);
 	await expect(goal).toContainText('1 more to keep the streak');
 	await expect(goal).toContainText('2 learning days in a row');
 	await expect(goal.getByRole('listitem')).toHaveCount(3);
 
 	await page.goto('/rvs/cidr-trainer');
-	await expect(goal).toContainText(/9\/25/);
+	await expect(goal).toContainText(/29\/60/);
 	const toasts = page.getByRole('region', { name: /Notifications/ });
 	const solve = async () => {
 		const prefix = Number((await page.locator('form').innerText()).match(/\/(\d+)/)![1]);
@@ -689,14 +689,14 @@ test('daily goal, streak and tiers are celebrated, and missed days cost the stre
 	await solve();
 	await expect(toasts).toContainText('Prefix → subnet mask is solid');
 	await expect(toasts).toContainText('1 of 216 topics solid or better');
-	await expect(goal).toContainText(/12\/25/);
-	for (let i = 0; i < 13; i++) await solve();
+	await expect(goal).toContainText(/32\/60/);
+	for (let i = 0; i < 28; i++) await solve();
 	await expect(toasts).toContainText('Daily goal reached');
 
 	await page.clock.setFixedTime(new Date(2027, 0, 7, 10));
 	await page.goto('/');
 	await expect(goal).toContainText('3 learning days in a row');
-	await expect(goal).toContainText(/0\s*of 25/);
+	await expect(goal).toContainText(/0\s*of 60/);
 	await expect(page.getByLabel('Minimum goal reached', { exact: true })).toHaveCount(3);
 	await page.clock.setFixedTime(new Date(2027, 0, 8, 10));
 	await page.reload();
@@ -750,20 +750,20 @@ test('quests stay the same all day, and only ask for their topic', async ({ page
 	await expect(banner).toBeHidden();
 	await page.goto('/');
 	await expect(quests.nth(1)).toContainText('Done');
-	await expect(quests.nth(0)).toContainText('3 of 10 correct in a row');
+	await expect(quests.nth(0)).toContainText('3 of 15 correct in a row');
 	await expect(quests.nth(0)).not.toContainText('Done');
-	await expect(quests.nth(2)).toContainText('CIDR & subnet trainer: 3 of 10 exercises');
+	await expect(quests.nth(2)).toContainText('CIDR & subnet trainer: 3 of 20 exercises');
 });
 
 test('achievements earn stars, which unlock ring styles', async ({ page }) => {
 	await bookmarkRvs(page);
-	// Progress from before there were achievements
 	await page.addInitScript(() => {
 		if (localStorage.getItem('zzl:hamming-trainer:progress')) return;
 		localStorage.setItem(
 			'zzl:hamming-trainer:progress',
-			JSON.stringify({ scores: { encode: { correct: 499, slow: 0, failed: 0 } }, streak: 49 })
+			JSON.stringify({ scores: { encode: { correct: 999, slow: 0, failed: 0 } }, streak: 149 })
 		);
+		localStorage.setItem('zzl:achievements', JSON.stringify({ stats: { row: 2, bestRow: 32 } }));
 	});
 	await page.goto('/');
 	const link = page.getByRole('link', { name: 'Achievements', exact: true });
@@ -771,21 +771,24 @@ test('achievements earn stars, which unlock ring styles', async ({ page }) => {
 	await link.click();
 	const card = (name: string) =>
 		page.getByRole('listitem').filter({ has: page.getByRole('heading', { name }) });
-	// 100 exercises, and 25 in a row: 5 and 5 + 10 stars
+	// 250 exercises, and 30 in a row: 5 and 5 + 10 stars
 	const stars = page.getByRole('region', { name: 'Stars' });
 	await expect(stars).toContainText(/20\s*stars/);
-	await expect(card('Workhorse')).toContainText('499 of 500');
+	await expect(card('Workhorse')).toContainText('999 of 1,000');
+	// The run of a single tool doesn't count, as it ignores mistakes in the others.
+	await expect(card('Sharpshooter')).toContainText('32 of 60');
+	await expect(card('Sharpshooter')).toContainText('Now: 2 in a row');
 	await expect(card('Workhorse')).toContainText('New');
 	await expect(link).not.toContainText('New ones');
 	await expect(stars.getByRole('radio', { name: /Ocean, unlocked with 50/ })).toBeDisabled();
 
-	// Any answer is the 500th exercise, and the first one of an explored topic.
+	// Any answer is the 1000th exercise, and the first one of an explored topic.
 	await page.goto('/rvs/hamming-trainer');
-	await expect(page.getByRole('group', { name: 'Daily goal' })).toContainText('/25');
+	await expect(page.getByRole('group', { name: 'Daily goal' })).toContainText('/60');
 	await page.getByRole('button', { name: 'Show solution' }).click();
 	const toasts = page.getByRole('region', { name: /Notifications/ });
 	await expect(toasts).toContainText('Workhorse');
-	await expect(toasts).toContainText('500 exercises finished, +10 stars');
+	await expect(toasts).toContainText('1,000 exercises finished, +10 stars');
 
 	await page.evaluate(() => {
 		const key = 'zzl:achievements';
@@ -794,6 +797,9 @@ test('achievements earn stars, which unlock ring styles', async ({ page }) => {
 		localStorage.setItem(key, JSON.stringify(stored));
 	});
 	await page.goto('/achievements');
+	await expect(card('Sharpshooter')).toContainText('32 of 60');
+	await expect(card('Sharpshooter')).toContainText('Now: 0 in a row');
+	await expect(card('Marathon')).toContainText('Today: 1');
 	await stars.getByRole('radio', { name: 'Ocean' }).click();
 	await page.reload();
 	await expect(stars.getByRole('radio', { name: 'Ocean' })).toBeChecked();

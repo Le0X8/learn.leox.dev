@@ -220,6 +220,7 @@ export class TrainerState<Kind extends string, Visual> {
 				name,
 				difficulty,
 				tier,
+				tried: this.progress.topics[difficulty][kind].recent.length > 0,
 				weak: isWeak(topic),
 				practicedToday: topic.review?.day === currentDay(),
 				flawlessToday: topic.flawlessDays.includes(currentDay()),

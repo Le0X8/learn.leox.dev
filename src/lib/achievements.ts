@@ -32,17 +32,19 @@ export const achievementGroups = {
 		mastered: {
 			title: 'Gem collector',
 			goal: 'topics mastered',
-			one: 'topic mastered',
-			levels: [1, 10, 40, 100, 200]
+			levels: [5, 25, 75, 150, 200]
 		},
-		solid: { title: 'Solid ground', goal: 'topics solid or better', levels: [5, 25, 60, 120, 200] },
+		solid: {
+			title: 'Solid ground',
+			goal: 'topics solid or better',
+			levels: [10, 40, 90, 150, 200]
+		},
 		hard: {
 			title: 'Summit',
 			goal: 'hard topics mastered',
-			one: 'hard topic mastered',
-			levels: [1, 5, 15, 40, 70]
+			levels: [3, 10, 25, 45, 70]
 		},
-		explored: { title: 'Explorer', goal: 'topics tried', levels: [10, 50, 100, 150, 200] },
+		explored: { title: 'Explorer', goal: 'topics tried', levels: [25, 75, 125, 175, 210] },
 		tools: {
 			title: 'Toolbox',
 			goal: 'tools completely mastered',
@@ -60,56 +62,60 @@ export const achievementGroups = {
 		row: {
 			title: 'Sharpshooter',
 			goal: 'correct answers in a row',
-			levels: [10, 25, 50, 100, 200]
+			levels: [15, 30, 60, 100, 200]
 		},
-		flawless: { title: 'Clean sheet', goal: 'flawless sets', levels: [5, 25, 100, 250, 500] },
+		flawless: { title: 'Clean sheet', goal: 'flawless sets', levels: [10, 50, 200, 500, 1000] },
 		quick: {
 			title: 'Speedrunner',
 			goal: 'answers within the target time, with “Track time” on',
-			levels: [10, 100, 300, 750, 1500]
+			levels: [25, 200, 750, 2000, 5000]
 		},
 		fixed: {
 			title: 'Comeback',
 			goal: 'failing topics back on track',
-			one: 'failing topic back on track',
-			levels: [1, 10, 25, 50, 100]
+			levels: [5, 25, 75, 150, 300]
 		},
 		rescued: {
 			title: 'Life saver',
 			goal: 'topics refreshed right before they fade',
-			levels: [3, 20, 50, 100, 200]
+			levels: [5, 30, 100, 250, 500]
 		}
 	},
 	Dedication: {
-		streak: { title: 'On fire', goal: 'learning days in a row', levels: [3, 7, 14, 30, 60] },
+		streak: { title: 'On fire', goal: 'learning days in a row', levels: [5, 14, 30, 60, 100] },
 		goals: {
 			title: 'Goal getter',
 			goal: 'full daily goals',
-			one: 'full daily goal',
-			levels: [1, 7, 20, 50, 100]
+			levels: [3, 15, 40, 80, 150]
 		},
-		quests: { title: 'Adventurer', goal: 'quests done', levels: [3, 25, 75, 150, 300] },
+		quests: { title: 'Adventurer', goal: 'quests done', levels: [10, 50, 150, 300, 600] },
 		boards: {
 			title: 'Completionist',
 			goal: 'days with all quests done',
-			one: 'day with all quests done',
-			levels: [1, 7, 20, 50, 100]
+			levels: [3, 15, 40, 80, 150]
 		},
 		exercises: {
 			title: 'Workhorse',
 			goal: 'exercises finished',
-			levels: [100, 500, 1500, 4000, 10000]
+			levels: [250, 1000, 3000, 7500, 15000]
 		},
-		bestDay: { title: 'Marathon', goal: 'exercises on one day', levels: [30, 50, 80, 120, 160] }
+		bestDay: { title: 'Marathon', goal: 'exercises on one day', levels: [75, 100, 150, 200, 300] }
 	}
 } as const satisfies Record<string, Record<string, Definition>>;
+
+/** For the secrets of one day. */
+const perfectDayExercises = 40;
+const allRounderTools = 8;
 
 /** Their goal is only shown once they are reached. */
 export const secrets = {
 	earlyBird: { title: 'Early bird', goal: 'An exercise between 5 and 7 in the morning' },
 	nightOwl: { title: 'Night owl', goal: 'An exercise between midnight and 4 in the morning' },
-	perfectDay: { title: 'Perfect day', goal: '25 exercises on one day without a single mistake' },
-	allRounder: { title: 'All-rounder', goal: 'Six different tools on one day' },
+	perfectDay: {
+		title: 'Perfect day',
+		goal: `${perfectDayExercises} exercises on one day without a single mistake`
+	},
+	allRounder: { title: 'All-rounder', goal: `${allRounderTools} different tools on one day` },
 	welcomeBack: { title: 'Welcome back', goal: 'Practicing again after two weeks off' }
 } as const;
 
@@ -171,8 +177,15 @@ export interface Stats {
 	boards: number;
 	/** Reached secrets. */
 	secrets: readonly SecretId[];
-	/** What the secrets need to know about the current day. */
-	today: { day: number; count: number; mistakes: number; tools: readonly string[] };
+	today: {
+		day: number;
+		count: number;
+		mistakes: number;
+		tools: readonly string[];
+		/** Topics that had a flawless set or recovered. Each one only counts once a day. */
+		flawless: readonly string[];
+		fixed: readonly string[];
+	};
 }
 
 export const noStats: Stats = {
@@ -186,10 +199,12 @@ export const noStats: Stats = {
 	quests: 0,
 	boards: 0,
 	secrets: [],
-	today: { day: 0, count: 0, mistakes: 0, tools: [] }
+	today: { day: 0, count: 0, mistakes: 0, tools: [], flawless: [], fixed: [] }
 };
 
 export interface StatsEvent extends Pick<ExerciseEvent, 'tool' | 'correct' | 'quick'> {
+	/** Identifies the topic across all tools. */
+	topic: string;
 	day: number;
 	/** 0 to 23 */
 	hour: number;
@@ -209,20 +224,25 @@ export interface StatsEvent extends Pick<ExerciseEvent, 'tool' | 'correct' | 'qu
 	board: boolean;
 }
 
+const include = (list: readonly string[], entry: string) =>
+	list.includes(entry) ? list : [...list, entry];
+
 export function addToStats(stats: Stats, event: StatsEvent): Stats {
-	const { day, hour, lastDay, tool, correct } = event;
+	const { day, hour, lastDay, tool, topic, correct } = event;
 	const before = stats.today.day === day ? stats.today : { ...noStats.today, day };
 	const today = {
 		day,
 		count: before.count + 1,
 		mistakes: before.mistakes + (correct ? 0 : 1),
-		tools: before.tools.includes(tool) ? before.tools : [...before.tools, tool]
+		tools: include(before.tools, tool),
+		flawless: event.flawless ? include(before.flawless, topic) : before.flawless,
+		fixed: event.fixed ? include(before.fixed, topic) : before.fixed
 	};
 	const reached: Record<SecretId, boolean> = {
 		earlyBird: hour >= 5 && hour < 7,
 		nightOwl: hour < 4,
-		perfectDay: today.count >= 25 && !today.mistakes,
-		allRounder: today.tools.length >= 6,
+		perfectDay: today.count >= perfectDayExercises && !today.mistakes,
+		allRounder: today.tools.length >= allRounderTools,
 		welcomeBack: lastDay !== undefined && day - lastDay >= 14
 	};
 	const row = correct ? stats.row + 1 : 0;
@@ -230,9 +250,9 @@ export function addToStats(stats: Stats, event: StatsEvent): Stats {
 	return {
 		row,
 		bestRow: Math.max(stats.bestRow, row),
-		flawless: add(stats.flawless, event.flawless),
+		flawless: stats.flawless + today.flawless.length - before.flawless.length,
 		quick: add(stats.quick, event.quick),
-		fixed: add(stats.fixed, event.fixed),
+		fixed: stats.fixed + today.fixed.length - before.fixed.length,
 		rescued: add(stats.rescued, event.rescued),
 		goals: add(stats.goals, event.goal),
 		quests: stats.quests + event.quests,
@@ -291,7 +311,7 @@ const parseEarned = (value: unknown): Earned =>
 export function parseAchievements(value: unknown): StoredAchievements {
 	const { stats, earned, seen, ring } = asRecord(value);
 	const { secrets, today, ...counts } = asRecord(stats);
-	const { day, count, mistakes, tools } = asRecord(today);
+	const { day, count, mistakes, tools, flawless, fixed } = asRecord(today);
 	const reached = asStrings(secrets);
 	return {
 		stats: {
@@ -309,7 +329,9 @@ export function parseAchievements(value: unknown): StoredAchievements {
 				day: asCount(day),
 				count: asCount(count),
 				mistakes: asCount(mistakes),
-				tools: asStrings(tools)
+				tools: asStrings(tools),
+				flawless: asStrings(flawless),
+				fixed: asStrings(fixed)
 			}
 		},
 		earned: parseEarned(earned),

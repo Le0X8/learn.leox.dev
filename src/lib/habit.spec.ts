@@ -1,10 +1,20 @@
 import { expect, it } from 'vitest';
-import { defaultGoal, goalFor, minimumGoal, noStreak, settle, withToday } from './habit';
+import {
+	defaultGoal,
+	goalFor,
+	minimumGoal,
+	minimumOn,
+	minimumRaisedOn,
+	noStreak,
+	settle,
+	withToday
+} from './habit';
 
 /** Every second day is a learning day. */
 const learningDays = (first: number, count: number) =>
 	Array.from({ length: count }, (_, index) => first + index).filter((day) => day % 2 === 0);
-const practiced = (...days: number[]) => Object.fromEntries(days.map((day) => [day, minimumGoal]));
+const practiced = (...days: number[]) =>
+	Object.fromEntries(days.map((day) => [day, minimumOn(day)]));
 const evenDays = (count: number) => Array.from({ length: count }, (_, index) => 2 * (index + 1));
 
 it('counts learning days, and ignores free days', () => {
@@ -14,7 +24,7 @@ it('counts learning days, and ignores free days', () => {
 });
 
 it('needs the minimum goal, and is lost without a freeze', () => {
-	const counts = { ...practiced(2, 4), 6: minimumGoal - 1 };
+	const counts = { ...practiced(2, 4), 6: minimumOn(6) - 1 };
 	expect(settle(noStreak(0), counts, learningDays, 7)).toMatchObject({ current: 0, longest: 2 });
 });
 
@@ -38,13 +48,24 @@ it('gives the same result no matter how often it is settled', () => {
 
 it('counts today once the minimum is reached, and never against the streak', () => {
 	const streak = settle(noStreak(0), practiced(2, 4), learningDays, 6);
-	expect(withToday(streak, 6, true, minimumGoal - 1).current).toBe(2);
-	expect(withToday(streak, 6, true, minimumGoal).current).toBe(3);
+	expect(withToday(streak, 6, true, minimumOn(6) - 1).current).toBe(2);
+	expect(withToday(streak, 6, true, minimumOn(6)).current).toBe(3);
 	expect(withToday(streak, 6, false, 100).current).toBe(2);
 });
 
-it('uses the suggested pace as the goal, but never less than the minimum', () => {
+it('keeps days from before the minimum was raised', () => {
+	const everyDay = (first: number, count: number) =>
+		Array.from({ length: count }, (_, index) => first + index);
+	const start = minimumRaisedOn - 2;
+	const counts = { [start]: 10, [start + 1]: 10, [start + 2]: minimumGoal };
+	const streak = settle(noStreak(start - 1), counts, everyDay, start + 3);
+	expect(streak.current).toBe(3);
+	const tooFew = { ...counts, [start + 2]: minimumGoal - 1 };
+	expect(settle(noStreak(start - 1), tooFew, everyDay, start + 3).current).toBe(0);
+});
+
+it('uses the suggested pace as the goal, but never less than a normal day', () => {
 	expect(goalFor([])).toBe(defaultGoal);
 	expect(goalFor([30, 47])).toBe(77);
-	expect(goalFor([0])).toBe(minimumGoal);
+	expect(goalFor([5])).toBe(defaultGoal);
 });

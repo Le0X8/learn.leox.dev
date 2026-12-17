@@ -24,13 +24,25 @@
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
+	import { habit } from '#lib/habit.svelte.js';
 	import { saved } from '#lib/persisted.svelte.js';
+	import { currentDay } from '#lib/planner.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	let values = $derived(saved.ready ? achievementValues(data.summaries) : undefined);
 	let { earned, stars, ring } = $derived(achievements);
+	/** Those that are about a record also show the current run. */
+	let now = $derived.by((): Partial<Record<AchievementId, string>> => {
+		if (!saved.ready) return { row: '', streak: '', bestDay: '' };
+		const { count, streak } = habit.on(currentDay());
+		return {
+			row: `Now: ${achievements.row} in a row`,
+			streak: `Now: ${streak.current} in a row`,
+			bestDay: `Today: ${count}`
+		};
+	});
 	let levels = $derived(Object.values(earned).reduce((sum, level) => sum + level, 0));
 	let fresh = $state.raw<readonly AchievementId[]>([]);
 
@@ -187,6 +199,7 @@
 					{id}
 					level={earned[id] ?? 0}
 					value={values?.[id]}
+					now={now[id]}
 					isNew={fresh.includes(id)}
 				/>
 			{/each}

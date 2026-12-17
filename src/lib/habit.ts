@@ -3,11 +3,21 @@
  * Days are numbered as in `planner.ts`.
  */
 
-/** Exercises that keep the streak alive. Small on purpose, so that a bad day still counts. */
-export const minimumGoal = 10;
+import { parseDay } from './planner';
 
-/** Goal of a day without a suggested pace. */
-export const defaultGoal = 25;
+/**
+ * Full goal of a day, unless the exams need more. A normal day is 45 minutes of practice, and the
+ * target time of a typical exercise is 45 seconds.
+ */
+export const defaultGoal = 60;
+
+/** Exercises that keep the streak alive: half of a normal day, so that a bad one still counts. */
+export const minimumGoal = 30;
+
+/** The minimum was lower at first. Days from back then still count. */
+const firstMinimum = 10;
+export const minimumRaisedOn = parseDay('2026-12-18')!;
+export const minimumOn = (day: number) => (day < minimumRaisedOn ? firstMinimum : minimumGoal);
 
 /** Learning days in a row that earn a freeze, which saves the streak on a missed day. */
 export const daysPerFreeze = 7;
@@ -68,7 +78,7 @@ export function settle(
 	const first = streak.settled + 1;
 	if (first >= today) return streak;
 	const settled = learningDays(first, today - first).reduce(
-		(current, day) => addLearningDay(current, day, (counts[day] ?? 0) >= minimumGoal),
+		(current, day) => addLearningDay(current, day, (counts[day] ?? 0) >= minimumOn(day)),
 		streak
 	);
 	return { ...settled, settled: today - 1 };
@@ -76,15 +86,13 @@ export function settle(
 
 /** The streak as it is shown today: reaching the minimum counts immediately. */
 export const withToday = (streak: Streak, today: number, learningDay: boolean, count: number) =>
-	learningDay && streak.settled < today && count >= minimumGoal
+	learningDay && streak.settled < today && count >= minimumOn(today)
 		? addLearningDay(streak, today, true)
 		: streak;
 
-/** The goal is the suggested pace of the courses with an exam, if there are any. */
+/** The suggested pace of the courses with an exam, but never less than on a normal day. */
 export const goalFor = (paces: readonly number[]) =>
-	paces.length
-		? Math.max(
-				minimumGoal,
-				paces.reduce((sum, pace) => sum + pace, 0)
-			)
-		: defaultGoal;
+	Math.max(
+		defaultGoal,
+		paces.reduce((sum, pace) => sum + pace, 0)
+	);

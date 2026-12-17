@@ -64,8 +64,10 @@ a base path.
   course page (`ExamCountdown.svelte`) if an exam date is set. The exam day itself doesn't count as a learning day.
 - Motivation ("get myself hooked", the user's request). It mainly rewards mastering topics and regularity. There are no
   leaderboards, and no lives that would stop the user from practicing. Nothing is shown for mistakes.
-  - `src/lib/habit.ts` (pure) and `habit.svelte.ts` (saved): exercises per day, daily goal, learning day streak. 10 exercises
-    are the minimum that keeps the streak; the full goal is the suggested pace of today's exams, or else 25. Free days and
+  - `src/lib/habit.ts` (pure) and `habit.svelte.ts` (saved): exercises per day, daily goal, learning day streak.
+    The user practices at least 45 minutes on a normal day and wants limits that are hard to reach, so the full goal is 60
+    exercises (or the suggested pace of today's exams, if that is more), and 30 are the minimum that keeps the streak. If the
+    minimum changes again, keep the old one for past days (`minimumOn`). Quest targets and levels are based on the same 60. Free days and
     exam days never break the streak. Every 7 learning days in a row earn a freeze, which saves one missed day. Past days are
     settled when the site is opened, so changing the learning days later doesn't change them.
   - `src/lib/quests.ts` (pure): three quests per day from 14 types, one of each group: what is urgent, a step ahead, a
@@ -76,7 +78,8 @@ a base path.
   - `src/lib/achievements.ts` (pure) and `achievements.svelte.ts` (saved): 17 achievements with five levels (bronze to diamond)
     and five secret ones, shown on `/achievements`. The user wants them to be worth grinding for, so the last levels take
     months. Reached levels are saved and never lost, even if topics fade. Most numbers come from the progress of the tools;
-    the rest is counted in `Stats`.
+    the rest is counted in `Stats`. Runs of correct answers count across all tools, so never use the `streak` of a tool for them.
+    A topic counts once a day for flawless sets and comebacks. Records also show the current run (`now`).
   - Stars: 1 per quest, 2 more for all three, 5 to 80 per level, 25 per secret. They are never spent. They unlock styles of the
     daily ring (`ringStyles`, colors in `components/ring-colors.ts`), the only place with colors other than the theme's.
   - `src/lib/daily.svelte.ts`: today's courses, goal and quests, and `finishExercise`, which returns what an exercise earned
