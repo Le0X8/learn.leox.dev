@@ -1,4 +1,4 @@
-import { Persisted } from '#lib/persisted.svelte.js';
+import { Persisted, privatePrefix } from '#lib/persisted.svelte.js';
 import {
 	answer,
 	chooseQuestion,
@@ -97,6 +97,8 @@ export class TrainerState<Kind extends string, Visual> {
 	readonly allKinds: Kind[];
 	readonly #settings: Persisted<Settings<Kind> & { known: Kind[] }>;
 	readonly #progress: Persisted<Progress<Kind>>;
+	/** On the screen without an answer. Comes back after a reload, so that nothing jumps or is skipped. */
+	readonly #open: Persisted<ExerciseRef<Kind> | undefined>;
 	#last: Exercise<Kind, Visual> | undefined;
 
 	constructor(definition: TrainerDefinition<Kind, Visual>) {
@@ -107,6 +109,12 @@ export class TrainerState<Kind extends string, Visual> {
 		);
 		this.#progress = new Persisted(`${definition.slug}:progress`, (stored) =>
 			this.#parseProgress(stored)
+		);
+		// Not worth a sync
+		this.#open = new Persisted(
+			`${definition.slug}:open`,
+			(stored) => this.#parseOpen(stored),
+			privatePrefix
 		);
 	}
 
@@ -153,6 +161,25 @@ export class TrainerState<Kind extends string, Visual> {
 		const question = chooseQuestion(topic, set, today, last);
 		this.#last = this.replay({ kind, difficulty, seed: randomSeed(), questionIndex: question });
 		return this.#last;
+	}
+
+	/** The exercise that was left without an answer, if it still fits the settings. */
+	openExercise(only?: Kind): Exercise<Kind, Visual> | undefined {
+		const open = this.#open.current;
+		const { kinds, difficulty } = this.settings;
+		if (!open || open.difficulty !== difficulty) return undefined;
+		if (only ? open.kind !== only : !kinds.includes(open.kind)) return undefined;
+		this.#last = this.replay(open);
+		return this.#last;
+	}
+
+	/** Call it without an exercise once it is answered. */
+	keepOpen(exercise?: Exercise<Kind, Visual>) {
+		const { kind, difficulty, seed, questionIndex } = exercise ?? {};
+		this.#open.current =
+			kind && difficulty && seed !== undefined
+				? { kind, difficulty, seed, questionIndex }
+				: undefined;
 	}
 
 	/** Asks an earlier exercise again. */
@@ -258,6 +285,21 @@ export class TrainerState<Kind extends string, Visual> {
 			difficulty: levels.find((level) => level === difficulty) ?? 'easy',
 			kinds: enabled.length ? enabled : this.allKinds,
 			known: this.allKinds
+		};
+	}
+
+	#parseOpen(stored: unknown): ExerciseRef<Kind> | undefined {
+		const { kind, difficulty, seed, questionIndex } = asRecord(stored);
+		const ref = {
+			kind: this.allKinds.find((other) => other === kind),
+			difficulty: levels.find((level) => level === difficulty)
+		};
+		if (!ref.kind || !ref.difficulty || !Number.isSafeInteger(seed)) return undefined;
+		return {
+			kind: ref.kind,
+			difficulty: ref.difficulty,
+			seed: seed as number,
+			questionIndex: Number.isSafeInteger(questionIndex) ? (questionIndex as number) : undefined
 		};
 	}
 

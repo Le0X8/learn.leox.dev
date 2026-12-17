@@ -23,7 +23,7 @@
 	import { questTool } from '#lib/quests.js';
 	import { median, totalAttempts } from '#lib/practice.js';
 	import { recordVisit } from '#lib/recents.svelte.js';
-	import { rememberHeight } from '#lib/reserved-height.js';
+	import { forgetHeight, rememberHeight } from '#lib/reserved-height.js';
 	import { formatDuration } from '#lib/stopwatch.js';
 	import { celebrate } from '#lib/components/celebrate.js';
 	import Gem from '#lib/components/Gem.svelte';
@@ -98,13 +98,18 @@
 		else if (questTopic) trainer.updateSettings({ difficulty: questTopic.difficulty });
 	});
 
-	const nextExercise = () =>
-		trainer.nextExercise(quest?.done ? undefined : (questTopic?.kind ?? focus?.kind));
+	const onlyKind = () => (quest?.done ? undefined : (questTopic?.kind ?? focus?.kind));
+
+	function nextExercise() {
+		const next = trainer.nextExercise(onlyKind());
+		trainer.keepOpen(next);
+		return next;
+	}
 
 	/** This quest is about time, so it needs the timer even if the switch is off. */
 	const needsTimer = () => quest?.type === 'quick' && !quest.done;
 
-	let exercise = $state.raw(untrack(nextExercise));
+	let exercise = $state.raw(untrack(() => trainer.openExercise(onlyKind()) ?? nextExercise()));
 	/** Decided per exercise, so that the timer stays until the end of the last one of the quest. */
 	let timedByQuest = $state(untrack(needsTimer));
 	let timed = $derived(trackTime || (timedByQuest && questNumber > 0));
@@ -117,6 +122,8 @@
 	let summary = $derived(trainer.summarize());
 
 	function recordResult(correct: boolean, time: number) {
+		trainer.keepOpen();
+		forgetHeight('exercise');
 		celebrate(recordAnswer(trainer, exercise, correct, time, timed));
 		if (page.params.course) recordVisit(definition.slug, page.params.course);
 	}
@@ -144,24 +151,27 @@
 </script>
 
 <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1fr)_19rem]">
-	<div class="space-y-6">
-		{#if quest}
-			<QuestBanner
-				{quest}
-				state={questTopic && trainer.topic(questTopic.kind, questTopic.difficulty)}
-				onstop={() => (questNumber = 0)}
-			/>
-		{:else if focus && focusState}
-			<PracticeBanner
-				label="Topic"
-				title="Only: {definition.kinds[focus.kind]}"
-				text={nextStep(focusState)}
-				closeLabel="Practice all enabled exercises"
-				onclose={() => (focus = undefined)}
-			>
-				{#snippet icon()}<Gem tier={focusState.tier} difficulty={focus?.difficulty} />{/snippet}
-			</PracticeBanner>
-		{/if}
+	<div>
+		<!-- Always there, to remember that there is no banner, too. -->
+		<div class="not-empty:pb-6" {@attach rememberHeight('banner', { evenAfterInput: true })}>
+			{#if quest}
+				<QuestBanner
+					{quest}
+					state={questTopic && trainer.topic(questTopic.kind, questTopic.difficulty)}
+					onstop={() => (questNumber = 0)}
+				/>
+			{:else if focus && focusState}
+				<PracticeBanner
+					label="Topic"
+					title="Only: {definition.kinds[focus.kind]}"
+					text={nextStep(focusState)}
+					closeLabel="Practice all enabled exercises"
+					onclose={() => (focus = undefined)}
+				>
+					{#snippet icon()}<Gem tier={focusState.tier} difficulty={focus?.difficulty} />{/snippet}
+				</PracticeBanner>
+			{/if}
+		</div>
 		{#key exercise}
 			<div {@attach rememberHeight('exercise')}>
 				<ExerciseCard
@@ -179,21 +189,27 @@
 		{/key}
 
 		{#if reference}
-			<Collapsible.Root>
-				<Collapsible.Trigger>
-					{#snippet child({ props })}
-						<Button {...props} variant="ghost"><ChevronsUpDownIcon /> {reference.title}</Button>
-					{/snippet}
-				</Collapsible.Trigger>
-				<Collapsible.Content class="max-w-xl pt-2">
-					{@render reference.content()}
-				</Collapsible.Content>
-			</Collapsible.Root>
+			<div {@attach rememberHeight('reference')}>
+				<Collapsible.Root class="pt-6">
+					<Collapsible.Trigger>
+						{#snippet child({ props })}
+							<Button {...props} variant="ghost"><ChevronsUpDownIcon /> {reference.title}</Button>
+						{/snippet}
+					</Collapsible.Trigger>
+					<Collapsible.Content class="max-w-xl pt-2">
+						{@render reference.content()}
+					</Collapsible.Content>
+				</Collapsible.Root>
+			</div>
 		{/if}
 	</div>
 
-	<aside aria-label="Settings and progress" class="space-y-8" {@attach rememberHeight('sidebar')}>
-		<div {@attach rememberHeight('metrics')}>
+	<aside
+		aria-label="Settings and progress"
+		class="space-y-8"
+		{@attach rememberHeight('sidebar', { evenAfterInput: true })}
+	>
+		<div {@attach rememberHeight('metrics', { evenAfterInput: true })}>
 			<PracticeMetrics {summary} showTime={trackTime} />
 		</div>
 

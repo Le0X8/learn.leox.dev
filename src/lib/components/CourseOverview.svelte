@@ -45,7 +45,7 @@
 </script>
 
 <Card.Root role="region" aria-label="Progress">
-	<Card.Content class="grid gap-x-10 gap-y-6 md:grid-cols-2">
+	<Card.Content class="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-6 md:grid-cols-2">
 		<div class="space-y-5">
 			<CourseMastery {progress} />
 			<dl class="flex justify-between gap-x-2 sm:grid sm:grid-cols-4 sm:gap-x-4">

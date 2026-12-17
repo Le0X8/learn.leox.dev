@@ -5,6 +5,7 @@
 	sections that won't show up, and the heights of the last visit (see reserved-height.ts).
 -->
 <script lang="ts">
+	import { courses } from '#lib/catalog/index.js';
 	import CourseMastery from '#lib/components/CourseMastery.svelte';
 	import SectionSkeleton from '#lib/components/SectionSkeleton.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -40,7 +41,7 @@
 		<Card.Content
 			class="grid h-(--daily-height) shrink-0 content-start gap-x-12 gap-y-6 lg:grid-cols-[20rem_minmax(0,1fr)]"
 		>
-			<div class="flex min-h-32 items-center gap-4 sm:gap-5">
+			<div class="flex min-h-34 items-center gap-4 sm:min-h-32 sm:gap-5">
 				<Skeleton class="size-24 shrink-0 rounded-full sm:size-28" />
 				<div class="w-full space-y-2">
 					{#each { length: 4 }, index (index)}<Skeleton class="h-4 w-4/5" />{/each}
@@ -56,10 +57,23 @@
 		<hr class="mx-(--card-spacing)" />
 		<Card.Content class="grid gap-x-12 gap-y-6 md:grid-cols-2">
 			<div>
-				<div class="flex h-(--reason-height,1.5rem) items-center">
-					<Skeleton class="h-4 w-40" />
+				<div class="flex h-(--reason-height) min-h-6 items-center">
+					<Skeleton class="hidden h-4 w-40 in-[.has-schedule]:block" />
+					<!-- Invisible text wraps like the one it stands for. -->
+					<div class="w-fit animate-pulse rounded-md bg-muted in-[.has-schedule]:hidden">
+						<p class="invisible">Nothing planned: this has the most left to master</p>
+					</div>
 				</div>
-				<Skeleton class="mt-1 mb-5 h-(--title-height,1.75rem) w-full max-w-sm" />
+				<div class="mt-1 mb-5 h-(--title-height) text-xl leading-7 font-medium">
+					{#each courses as { slug, title } (slug)}
+						<div
+							class="w-fit animate-pulse rounded-md bg-muted"
+							style="display: var(--first-{slug}, none)"
+						>
+							<p class="invisible">{title}</p>
+						</div>
+					{/each}
+				</div>
 				<CourseMastery />
 			</div>
 			<div>
@@ -71,16 +85,19 @@
 		</Card.Content>
 	</Card.Root>
 	<Skeleton
-		class="mt-4 h-[var(--days-height,4.875rem)] w-full shrink-0 lg:h-[var(--days-height,3.75rem)]"
+		class="mt-4 hidden h-[var(--days-height,4.625rem)] w-full shrink-0 in-[.has-schedule]:block sm:h-[var(--days-height,4.875rem)] lg:h-[var(--days-height,3.75rem)]"
+	/>
+	<Skeleton
+		class="mt-4 h-[var(--days-height,2.5rem)] w-full max-w-md shrink-0 in-[.has-schedule]:hidden sm:h-[var(--days-height,1.25rem)]"
 	/>
 </div>
 
 <div
-	class="mb-10 hidden h-(--recent-height,32rem) flex-col in-[.has-recent-tools]:flex"
+	class="mb-10 hidden h-(--recent-height,39.6rem) flex-col in-[.has-recent-tools]:flex"
 	aria-hidden="true"
 >
 	<div class="mb-3 flex min-h-9 items-center">
-		<p class="text-2xl font-semibold tracking-tight">Recently used</p>
+		<p class="text-2xl font-semibold tracking-tight max-[22rem]:text-xl">Recently used</p>
 	</div>
 	<!-- The slider has the same padding around its cards. -->
 	<div class="-mx-1 grid min-h-0 flex-1 gap-4 p-1 sm:grid-cols-2 lg:grid-cols-3">
@@ -107,9 +124,10 @@
 
 <SectionSkeleton
 	title="Bookmarked"
-	class="mb-10 h-(--bookmarked-height,12rem) in-[.has-favorite-courses]:flex"
+	class="mb-10 h-(--bookmarked-height,14rem) in-[.has-favorite-courses]:flex"
 />
 <SectionSkeleton
 	title="Activity"
-	class="mb-10 h-(--activity-height,20rem) in-[.has-activity]:flex"
+	headingClass=""
+	class="mb-10 h-[var(--activity-height,31.625rem)] in-[.has-activity]:flex sm:h-[var(--activity-height,25rem)] xl:h-[var(--activity-height,17.5rem)]"
 />

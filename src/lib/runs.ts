@@ -68,7 +68,8 @@ export const runTypes = {
 } as const satisfies Record<string, RunDefinition>;
 export type RunType = keyof typeof runTypes;
 
-const intensiveRuns = ['cold', 'load', 'stress'] as const;
+/** In the order in which they have to be done. */
+export const intensiveRuns = ['cold', 'load', 'stress'] as const;
 
 /** In the order in which they have to be done. Three while training for an exam, but not on its day. */
 export const runsOn = ({ intensive, exams }: Pick<DayPlan, 'intensive' | 'exams'>) =>

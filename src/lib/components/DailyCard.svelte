@@ -68,7 +68,7 @@
 	{@attach rememberHeight('daily')}
 	class="grid gap-x-12 gap-y-6 lg:grid-cols-[20rem_minmax(0,1fr)]"
 >
-	<div class="flex min-h-32 items-center gap-4 sm:gap-5">
+	<div class="flex min-h-34 items-center gap-4 sm:min-h-32 sm:gap-5">
 		<GoalRing {count} {goal} {minimum} {done} glowing={overclocked} class="size-24 sm:size-28">
 			<p class="text-center">
 				{#if done}

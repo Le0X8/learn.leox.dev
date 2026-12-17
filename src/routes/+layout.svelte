@@ -162,11 +162,11 @@
 	</div>
 </header>
 
-<main class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+<main class="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
 	{@render children()}
 </main>
 
-<footer class="mx-auto max-w-6xl px-4 pb-8 sm:px-6">
+<footer class="mx-auto w-full max-w-6xl px-4 pb-8 sm:px-6">
 	<Separator class="mb-4" />
 	<DataControls />
 </footer>

@@ -579,6 +579,7 @@ test('pages are prerendered and keep their layout while loading', async ({ page,
 		'/rvs/boss',
 		'/rvs/exam',
 		'/achievements',
+		'/run',
 		'/review'
 	]) {
 		await page.goto(path);
@@ -594,12 +595,13 @@ test('pages are prerendered and keep their layout while loading', async ({ page,
 					setTimeout(() => resolve(total), 300);
 				})
 		);
-		expect(shift, path).toBeLessThan(0.05);
+		expect(shift, path).toBeLessThan(0.001);
 	}
 	expect(problems).toEqual([]);
 });
 
-test('skeletons have the size of what they stand for', async ({ page }) => {
+test('nothing moves when skeletons are replaced', async ({ page }) => {
+	test.slow();
 	await page.addInitScript(() => {
 		const exam = new Date(Date.now() + 8 * 864e5).toLocaleDateString('sv');
 		localStorage.setItem('zzl:favorite-courses', '["rvs"]');
@@ -608,47 +610,89 @@ test('skeletons have the size of what they stand for', async ({ page }) => {
 			JSON.stringify({ learningDays: { rvs: [0, 2, 4] }, exams: { rvs: exam } })
 		);
 	});
-	/** Where the parts of the page are that exist with and without scripts. */
+	/** Where all visible texts, buttons and cards are. */
 	const positions = () =>
-		page.evaluate(() =>
-			[
-				...document.querySelectorAll(
-					'main h2[id], main dt, main hr, footer, [aria-label="Bookmarked courses"] a'
-				)
-			]
-				.filter((element) => element.getClientRects().length)
-				.map((element) => {
-					const { x, y } = element.getBoundingClientRect();
-					return { name: element.textContent.trim(), x: Math.round(x), y: Math.round(y + scrollY) };
-				})
-		);
+		page.evaluate(async () => {
+			await document.fonts.ready;
+			const found: { name: string; x: number; y: number }[] = [];
+			const add = (name: string, { x, y, width }: DOMRect) => {
+				if (width) found.push({ name, x, y: y + scrollY });
+			};
+			const visible = (element: Element) => element.checkVisibility({ visibilityProperty: true });
+			const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+			while (texts.nextNode()) {
+				const text = texts.currentNode;
+				const name = text.textContent?.trim();
+				if (!name || !text.parentElement || !visible(text.parentElement)) continue;
+				const range = document.createRange();
+				range.selectNodeContents(text);
+				add(name, range.getBoundingClientRect());
+			}
+			for (const element of document.querySelectorAll(
+				'[data-slot=card], [data-slot=button], main hr, footer'
+			))
+				if (visible(element)) add(`<${element.tagName}>`, element.getBoundingClientRect());
+			return found;
+		});
 	const scripts = /\/_app\/.*\.js/;
 
-	for (const width of [375, 1280]) {
+	for (const width of [375, 768, 1280]) {
 		await page.setViewportSize({ width, height: 900 });
 		for (const path of [
 			'/',
 			'/rvs',
+			'/rvs/network-basics',
+			'/rvs/cidr-trainer',
 			'/rvs/exam',
 			'/rvs/boss',
 			'/achievements',
 			'/run',
 			'/review'
 		]) {
-			// The first visit remembers the heights.
-			await page.goto(path);
-			await expect(page.locator('main [data-slot=skeleton]')).toHaveCount(0);
-			const loaded = await positions();
-			await page.route(scripts, (route) => route.abort());
-			await page.reload();
-			await expect(page.locator('main [data-slot=skeleton]').first()).toBeAttached();
-			const skeleton = await positions();
-			await page.unroute(scripts);
+			// Again if a font was late, as the system's font has other sizes.
+			await expect(async () => {
+				// The first visit remembers the heights.
+				await page.goto(path);
+				await expect(page.locator('main [data-slot=skeleton]')).toHaveCount(0);
+				await page.waitForTimeout(100);
+				await page.route(scripts, (route) => route.abort());
+				await page.reload();
+				await expect(page.locator('main [data-slot=skeleton]').first()).toBeAttached();
+				const skeleton = await positions();
+				await page.unroute(scripts);
+				await page.reload();
+				await expect(page.locator('main [data-slot=skeleton]')).toHaveCount(0);
+				const loaded = await positions();
 
-			expect(skeleton.length).toBeGreaterThan(0);
-			for (const part of skeleton) expect(loaded, `${path} at ${width}px`).toContainEqual(part);
+				expect(skeleton.length).toBeGreaterThan(5);
+				const moved = skeleton.filter(({ name, x, y }) => {
+					const same = loaded.filter((part) => part.name === name);
+					return (
+						same.length > 0 &&
+						!same.some((part) => Math.abs(part.x - x) < 0.5 && Math.abs(part.y - y) < 0.5)
+					);
+				});
+				expect(moved, `${path} at ${width}px`).toEqual([]);
+			}).toPass({ timeout: 15_000 });
 		}
 	}
+});
+
+test('an exercise without an answer comes back after a reload', async ({ page }) => {
+	await page.goto('/rvs/network-basics');
+	const question = page.locator('form [data-slot=card-title]');
+	const text = (await question.textContent()) ?? '';
+	for (let reloads = 0; reloads < 3; reloads++) {
+		await page.reload();
+		await expect(question).toHaveText(text);
+	}
+	// Once it is answered, it is not asked again right away.
+	await page.getByRole('button', { name: 'Show solution' }).click();
+	await page.reload();
+	await expect(page.getByRole('button', { name: 'Show solution' })).toBeVisible();
+	expect(
+		await page.evaluate(() => localStorage.getItem('zzl-private:network-basics:open'))
+	).toContain('seed');
 });
 
 test('tall exercises start at the question on phones', async ({ page }) => {
@@ -891,6 +935,10 @@ test('achievements earn stars, which unlock ring styles', async ({ page }) => {
 	await expect(card('Sharpshooter')).toContainText('Now: 2 in a row');
 	await expect(card('Workhorse')).toContainText('New');
 	await expect(link).not.toContainText('New ones');
+	await expect(stars).toContainText('Teal, 1 of 16 unlocked');
+	await expect(stars.getByRole('radio')).toHaveCount(0);
+	await stars.getByRole('button', { name: 'Show styles' }).click();
+	await expect(stars.getByRole('radio')).toHaveCount(16);
 	await expect(stars.getByRole('radio', { name: /Ocean, unlocked with 100/ })).toBeDisabled();
 
 	// Any answer is the 1000th exercise, and the first one of an explored topic.
@@ -911,9 +959,10 @@ test('achievements earn stars, which unlock ring styles', async ({ page }) => {
 	await expect(card('Sharpshooter')).toContainText('32 of 60');
 	await expect(card('Sharpshooter')).toContainText('Now: 0 in a row');
 	await expect(card('Marathon')).toContainText('Today: 1');
+	await stars.getByRole('button', { name: 'Show styles' }).click();
 	await stars.getByRole('radio', { name: 'Ocean' }).click();
 	await page.reload();
-	await expect(stars.getByRole('radio', { name: 'Ocean' })).toBeChecked();
+	await expect(stars).toContainText('Ocean, 2 of 16 unlocked');
 	// Kept, even though no topic is mastered now
 	await expect(card('Gem collector')).toContainText('platinum, level 4 of 5');
 });

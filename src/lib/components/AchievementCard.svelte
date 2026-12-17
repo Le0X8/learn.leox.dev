@@ -78,7 +78,13 @@
 				{#if medal}<span class="sr-only">{medal}, level {level} of {medals.length}</span>{/if}
 			</h3>
 			<div class="mb-3 text-muted-foreground">
-				<p>{goal}</p>
+				{#if value === undefined}
+					<!-- The goal depends on the level. -->
+					<Skeleton class="mt-0.5 h-4 w-4/5" />
+					<p class="invisible -mt-4.5">{goal}</p>
+				{:else}
+					<p>{goal}</p>
+				{/if}
 				{#if now !== undefined}<p class="min-h-5 tabular-nums">{now}</p>{/if}
 			</div>
 			{#if !isSecret(id)}
@@ -104,7 +110,7 @@
 				{:else}
 					<span>{value.toLocaleString('en')} of {next.toLocaleString('en')}</span>
 				{/if}
-				{#if !complete}
+				{#if value !== undefined && !complete}
 					<span class="flex items-center gap-1" title="Stars for the next level">
 						+{stars}
 						<StarIcon class="size-3.5 fill-gold text-gold" aria-label="stars" />

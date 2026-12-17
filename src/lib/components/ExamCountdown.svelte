@@ -14,7 +14,7 @@
 	import { daysForMastery } from '#lib/mastery.js';
 	import { currentDay, formatDay, formatLongDay, toGermanDate } from '#lib/planner.js';
 	import { totalAttempts } from '#lib/practice.js';
-	import { rememberHeight } from '#lib/reserved-height.js';
+	import { rememberHeight, rememberRows } from '#lib/reserved-height.js';
 	import { schedule } from '#lib/schedule.svelte.js';
 
 	let { course, progress }: { course: Course; progress?: CourseProgress } = $props();
@@ -37,24 +37,40 @@
 
 {#if !progress}
 	<Card.Root class="hidden h-(--exam-height) in-[.has-exam]:flex" aria-hidden="true">
-		<Card.Content class="grid grid-cols-2 gap-x-6 gap-y-6 md:grid-cols-4 md:gap-x-10">
-			{#each { length: 2 }, index (index)}
-				<div class="h-24">
+		<Card.Content
+			class="grid grid-cols-2 gap-x-6 gap-y-6 md:grid-cols-4 md:gap-x-10"
+			style="grid-template-rows: var(--countdown-rows)"
+		>
+			<!-- Invisible text wraps like the one it stands for. -->
+			{#each [['days until the exam', 'Mon, 08.02.2027'], ['learning days left', 'including today']] as [label, note] (label)}
+				<div>
 					<Skeleton class="h-12 w-20" />
-					<Skeleton class="mt-2 h-5 w-28" />
+					<div class="mt-2 w-fit animate-pulse rounded-md bg-muted">
+						<p class="invisible font-medium">{label}</p>
+						<p class="invisible">{note}</p>
+					</div>
 				</div>
 			{/each}
-			<div class="col-span-2 h-35 space-y-2 md:h-30">
-				<Skeleton class="h-5 w-32" />
-				<Skeleton class="h-7 w-56" />
-				<Skeleton class="h-5 w-full" />
+			<div class="col-span-2">
+				<p class="font-medium">Suggested pace <GermanTerm term="Lerntempo" /></p>
+				<div class="mt-1 animate-pulse rounded-md bg-muted *:invisible">
+					<p class="text-xl font-semibold">2 topics per learning day</p>
+					<p class="mt-1">
+						At least 40 exercises a day, with repetitions. This way, everything is mastered the day
+						before the exam.
+					</p>
+					<p class="mt-1">Today: 10 of 40 exercises done</p>
+				</div>
 			</div>
 		</Card.Content>
 	</Card.Root>
 {:else if plan}
 	{@const { exam, daysLeft, learningDays, isLearningDay, attempts, pace } = plan}
 	<Card.Root role="region" aria-label="Exam countdown" {@attach rememberHeight('exam')}>
-		<Card.Content class="grid grid-cols-2 gap-x-6 gap-y-6 md:grid-cols-4 md:gap-x-10">
+		<Card.Content
+			class="grid grid-cols-2 gap-x-6 gap-y-6 md:grid-cols-4 md:gap-x-10"
+			{@attach rememberRows('countdown')}
+		>
 			{@render countdown(
 				daysLeft,
 				`${daysLeft === 1 ? 'day' : 'days'} until the exam`,

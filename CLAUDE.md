@@ -126,9 +126,10 @@ a base path.
     the rest is counted in `Stats`. Runs of correct answers count across all tools, so never use the `streak` of a tool for them.
     A topic counts once a day for flawless sets and comebacks. Records also show the current run (`now`).
     The user doesn't want to know the secret ones: never name or hint at them in messages, commit messages or this file.
-  - Stars: 1 per quest, 3 more for all six, 3 to 30 per run, 5 to 80 per boss rank, 10 to 200 per level, 50 per secret. They are never spent. Stars
-    and runs unlock styles of the daily ring (`ringStyles`, colors in `components/ring-colors.ts`), the only place with colors
-    other than the theme's. When prices go up, styles that are already unlocked have to stay unlocked (`keptRings`).
+  - Stars: 1 per quest, 3 more for all six, 3 to 30 per run, 5 to 80 per boss rank, 10 to 200 per level, 50 per secret. They are never spent. Stars,
+    runs and overclocked runs unlock styles of the daily ring (`ringStyles`, colors in `components/ring-colors.ts`), the only place with colors
+    other than the theme's. There are 16, two rows on computers: 8 for stars, then 4 for runs and 4 for overclocked ones. The choice is
+    collapsed to save space (the user's request). When prices go up, styles that are already unlocked have to stay unlocked (`keptRings`).
   - `src/lib/daily.svelte.ts`: today's courses, goal and quests, and `finishExercise`, `finishRun` and `finishBoss`, which return what
     was earned (tier, goal, streak, quest, achievement). `celebrate.ts` shows that as one animated toast. A tool without `Trainer` has to call `finishExercise`.
   - Shown in `DailyCard.svelte` (home page) and `DailyStatus.svelte` (tool pages, which load the goal after the page).
@@ -192,11 +193,16 @@ a base path.
 - Static site (`adapter-static`): every page is prerendered with its content, for fast loading (the user asked for it).
   `entries` in the `+page.ts` files lists the pages. Unknown paths get `404.html`. Don't add server-side code.
 - Anything that depends on saved data, the current date or random values can't be prerendered: show it only when
-  `saved.ready` (`persisted.svelte.ts`) is true, and a skeleton of the same size before, so that nothing moves.
-  e2e tests check layout shifts, hydration warnings and that skeletons have the positions of the loaded page. Where the size
-  depends on data or wrapping text, attach `rememberHeight('<name>')` to the real element and use `h-(--<name>-height)` in the
-  skeleton: `app.html` sets the heights of the last visit before the first paint. It also shows the bookmarked courses in the top bar.
-  When a component changes, change its skeleton too. The Latin fonts are preloaded, as text moves when they arrive late.
+  `saved.ready` (`persisted.svelte.ts`) is true, and a skeleton of the same size before. Nothing may move when it is replaced, not
+  even by a few pixels (the user's request); an e2e test compares all texts, buttons and cards at three widths.
+  - Text that is known before belongs into the skeleton. Where only its length is known, use it invisibly, so that it wraps the same way.
+  - Where the size depends on data, attach `rememberHeight('<name>')` to the real element and use `h-(--<name>-height)` in the
+    skeleton, or `rememberRows` and `--<name>-rows` for grids. `app.html` sets the sizes of the last visit before the first paint, per
+    window width, and classes such as `has-exam` for what will show up. It also shows the bookmarked courses in the top bar.
+  - Numbers of unknown width come after icons, not before them. Texts that are replaced in place need the same number of lines.
+  - The exercise on the screen is kept (`keepOpen`, not exported or synced), as a new one after a reload would have another height.
+  - Fonts (`fonts.css`, Latin only) are preloaded and `optional`: one that arrives late is used from the next page load on.
+  - When a component changes, change its skeleton too.
 - Dates are shown the German way, with English names: `Monday, 08. February 2027` (`formatLongDay`) and `08.02.2027`
   (`DateInput.svelte`). Don't use native date fields, they follow the browser's language.
 - UI: use shadcn-svelte components (`src/lib/components/ui/`) wherever one fits; add more with

@@ -12,6 +12,7 @@
 	import TokenImport from '#lib/components/TokenImport.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { downloadJson } from '#lib/download.js';
+	import { saved } from '#lib/persisted.svelte.js';
 	import { sync } from '#lib/sync.svelte.js';
 	import { timeAgo } from '#lib/time-ago.js';
 	import { parseToken, type Token } from '#lib/token.js';
@@ -83,15 +84,8 @@
 	});
 </script>
 
-<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-	<p
-		class={[
-			'text-sm',
-			sync.credentials && sync.error && !sync.busy ? 'text-destructive' : 'text-muted-foreground'
-		]}
-	>
-		{status}
-	</p>
+<!-- The length of the status changes, so on phones it is last, and otherwise it wraps in its own column. -->
+<div class="gap-x-4 sm:flex">
 	<div class="flex flex-wrap gap-2">
 		<Button variant="outline" size="sm" onclick={exportData}>
 			<DownloadIcon /> Export
@@ -106,11 +100,11 @@
 			onchange={selectFile}
 			hidden
 		/>
-		{#if sync.credentials}
+		{#if !saved.ready || sync.credentials}
 			<Button
 				variant="outline"
 				size="sm"
-				class="relative"
+				class={['relative', !saved.ready && 'hidden in-[.has-sync]:inline-flex']}
 				disabled={sync.busy}
 				title={sync.changed ? 'There are changes to upload' : 'Everything is uploaded'}
 				onclick={syncNow}
@@ -124,18 +118,34 @@
 			<Button
 				variant="outline"
 				size="icon-sm"
+				class={saved.ready ? undefined : 'hidden in-[.has-sync]:inline-flex'}
 				aria-label="Sync settings"
 				title="Sync settings"
 				onclick={() => (settingsOpen = true)}
 			>
 				<SettingsIcon />
 			</Button>
-		{:else}
-			<Button variant="outline" size="sm" onclick={() => (settingsOpen = true)}>
+		{/if}
+		{#if !sync.credentials}
+			<Button
+				variant="outline"
+				size="sm"
+				class={saved.ready ? undefined : 'in-[.has-sync]:hidden'}
+				onclick={() => (settingsOpen = true)}
+			>
 				<RefreshCwIcon /> Sync
 			</Button>
 		{/if}
 	</div>
+	<p
+		class={[
+			'mt-2 text-sm sm:order-first sm:mt-0 sm:min-h-7 sm:flex-1 sm:content-center',
+			!saved.ready && 'in-[.has-sync]:invisible',
+			sync.credentials && sync.error && !sync.busy ? 'text-destructive' : 'text-muted-foreground'
+		]}
+	>
+		{status}
+	</p>
 </div>
 
 <ConfirmDialog

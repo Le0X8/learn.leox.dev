@@ -56,10 +56,12 @@
 <section
 	aria-labelledby="activity"
 	class="scroll-mt-4"
-	{@attach !expanded && rememberHeight('activity')}
+	{@attach !expanded && rememberHeight('activity', { evenAfterInput: true })}
 >
 	<div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-4">
-		<h2 id="activity" class="text-2xl font-semibold tracking-tight">Activity</h2>
+		<h2 id="activity" class="text-2xl font-semibold tracking-tight max-[22rem]:text-xl">
+			Activity
+		</h2>
 		<p class="text-muted-foreground tabular-nums">
 			{year.exercises.toLocaleString('en')}
 			{year.exercises === 1 ? 'exercise' : 'exercises'} on {year.days}

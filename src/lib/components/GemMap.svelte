@@ -59,7 +59,9 @@
 <section aria-labelledby="gems">
 	<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
 		<h2 id="gems" class="text-base font-medium max-sm:order-1">Gems and bosses</h2>
-		<ul class="flex justify-between gap-x-3 max-sm:order-3 max-sm:w-full max-sm:gap-x-1">
+		<ul
+			class="flex justify-between gap-x-3 max-sm:order-3 max-sm:w-full max-sm:gap-x-0 max-[22rem]:flex-wrap max-[22rem]:justify-start"
+		>
 			{#each rows as boss (boss.group.slug)}
 				<li><BossBadge {course} {boss} /></li>
 			{/each}

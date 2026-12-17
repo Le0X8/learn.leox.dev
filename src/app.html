@@ -25,12 +25,22 @@
 				root.classList.add('has-favorite-courses');
 				// Their links in the top bar
 				for (const slug of bookmarks) root.style.setProperty(`--bookmark-${slug}`, 'inline-flex');
-				// The countdown on the page of a course with an upcoming exam.
 				const course = location.pathname.split('/')[1];
-				const exam = read('schedule')?.exams?.[course];
+				if (bookmarks.includes(course)) root.classList.add('is-bookmarked');
+				root.style.setProperty(`--first-${bookmarks[0]}`, 'block');
+				const { exams = {}, learningDays = {} } = read('schedule') ?? {};
 				// Swedish dates look like the stored ones: YYYY-MM-DD
-				if (bookmarks.includes(course) && exam >= new Date().toLocaleDateString('sv'))
-					root.classList.add('has-exam');
+				const today = new Date().toLocaleDateString('sv');
+				// The countdown on the page of a course with an upcoming exam.
+				if (bookmarks.includes(course) && exams[course] >= today) root.classList.add('has-exam');
+				if (bookmarks.some((slug) => exams[slug] >= today || learningDays[slug]?.length))
+					root.classList.add('has-schedule');
+				// Three runs a day while training for an exam, see planner.ts.
+				const daysLeft = bookmarks.map(
+					(slug) => (Date.parse(exams[slug]) - Date.parse(today)) / 864e5
+				);
+				if (daysLeft.some((days) => days > 0 && days <= 14) && !daysLeft.includes(0))
+					root.classList.add('has-intensive');
 			}
 			if (Array.isArray(recent) && recent.length) {
 				root.classList.add('has-recent-tools');
@@ -41,12 +51,21 @@
 			if (hasEntries(read('achievements')?.earned)) root.classList.add('has-achievements');
 			// Heights of the last visit, see reserved-height.ts.
 			try {
+				if (localStorage.getItem('zzl-private:credentials')?.startsWith('{'))
+					root.classList.add('has-sync');
 				const prefix = `height:${location.pathname}:`;
 				for (const key of Object.keys(localStorage)) {
 					if (!key.startsWith(prefix)) continue;
-					const [width, height] = localStorage.getItem(key).split(' ');
-					if (Number(width) === innerWidth)
-						root.style.setProperty(`--${key.slice(prefix.length)}-height`, height + 'px');
+					const name = key.slice(prefix.length);
+					for (const entry of localStorage.getItem(key).split(';')) {
+						const [width, ...sizes] = entry.split(' ');
+						if (name === 'exercise') root.classList.add('has-exercise');
+						if (Number(width) === Math.min(innerWidth, 1280))
+							root.style.setProperty(
+								`--${name}${name.endsWith('-rows') ? '' : '-height'}`,
+								sizes.join(' ')
+							);
+					}
 				}
 			} catch {
 				// Storage is blocked

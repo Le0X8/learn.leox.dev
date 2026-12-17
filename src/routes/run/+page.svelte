@@ -17,8 +17,16 @@
 	import { saved } from '#lib/persisted.svelte.js';
 	import { currentDay } from '#lib/planner.js';
 	import { RunSession } from '#lib/run-session.svelte.js';
-	import { rememberHeight } from '#lib/reserved-height.js';
-	import { awayLimit, planRun, runLength, runsOn, runTypes, type RunType } from '#lib/runs.js';
+	import { rememberRows } from '#lib/reserved-height.js';
+	import {
+		awayLimit,
+		intensiveRuns,
+		planRun,
+		runLength,
+		runsOn,
+		runTypes,
+		type RunType
+	} from '#lib/runs.js';
 	import { runs } from '#lib/runs.svelte.js';
 	import { formatDuration } from '#lib/stopwatch.js';
 	import type { PageProps } from './$types';
@@ -66,6 +74,20 @@
 		if (!session?.running) today = currentDay();
 	}}
 />
+
+{#snippet empty()}
+	<Card.Root>
+		<Card.Content>
+			<p>
+				Runs ask about the courses of the day.
+				<a href={resolve('/')} class="font-medium text-primary underline underline-offset-4">
+					Bookmark a course
+				</a>
+				to get started.
+			</p>
+		</Card.Content>
+	</Card.Root>
+{/snippet}
 
 <SessionGuard
 	bind:leaving
@@ -151,23 +173,42 @@
 			{/if}
 
 			{#if !saved.ready}
-				<Skeleton
-					class="h-[var(--runs-height,8.25rem)] w-full rounded-xl sm:h-[var(--runs-height,6rem)]"
-				/>
+				<!-- app.html decides which ones are visible. -->
+				<div class="in-[.has-favorite-courses]:hidden">{@render empty()}</div>
+				<div
+					class="hidden gap-4 in-[.has-favorite-courses]:grid"
+					style:grid-template-rows="var(--runs-rows)"
+					aria-hidden="true"
+				>
+					{#each ['daily', ...intensiveRuns] as const as type, index (type)}
+						{@const { title, german, description } = runTypes[type]}
+						<Card.Root
+							class={type === 'daily'
+								? 'in-[.has-intensive]:hidden'
+								: 'hidden in-[.has-intensive]:flex'}
+						>
+							<Card.Content class="flex flex-row flex-wrap items-center gap-x-5 gap-y-4">
+								<Skeleton class="size-12 shrink-0 rounded-full" />
+								<div class="min-w-48 flex-1">
+									<p class="text-lg font-medium">
+										{title}
+										{#if type !== 'daily'}<GermanTerm term={german} />{/if}
+									</p>
+									<p class="text-muted-foreground">{description}</p>
+								</div>
+								{#if index < 2}
+									<Skeleton class="h-9 w-16" />
+								{:else}
+									<p class="invisible flex min-h-9 items-center">Comes after the one before</p>
+								{/if}
+							</Card.Content>
+						</Card.Root>
+					{/each}
+				</div>
 			{:else if !shown.length}
-				<Card.Root {@attach rememberHeight('runs')}>
-					<Card.Content>
-						<p>
-							Runs ask about the courses of the day.
-							<a href={resolve('/')} class="font-medium text-primary underline underline-offset-4">
-								Bookmark a course
-							</a>
-							to get started.
-						</p>
-					</Card.Content>
-				</Card.Root>
+				{@render empty()}
 			{:else}
-				<div class="space-y-4" {@attach rememberHeight('runs')}>
+				<div class="grid gap-4" {@attach rememberRows('runs')}>
 					{#each types as type (type)}
 						{@const { title, german, description } = runTypes[type]}
 						{@const result = runs.result(today, type)}
@@ -192,7 +233,7 @@
 									<p class="text-muted-foreground">{description}</p>
 								</div>
 								{#if result}
-									<p class="font-medium tabular-nums">
+									<p class="flex min-h-9 items-center font-medium tabular-nums">
 										{result.correct} of {runLength} correct in {formatDuration(result.time)}
 									</p>
 								{:else if type === next}
@@ -201,7 +242,9 @@
 										Start
 									</Button>
 								{:else}
-									<p class="text-muted-foreground">Comes after the one before</p>
+									<p class="flex min-h-9 items-center text-muted-foreground">
+										Comes after the one before
+									</p>
 								{/if}
 							</Card.Content>
 						</Card.Root>

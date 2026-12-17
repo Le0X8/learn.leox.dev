@@ -45,8 +45,8 @@
 	class="**:data-[slot=carousel-content]:-mx-1 **:data-[slot=carousel-content]:p-1"
 >
 	<!-- As tall as the buttons, which only show up if there is something to scroll. -->
-	<div class="mb-3 flex min-h-9 items-center justify-between gap-4">
-		<h2 {id} class="text-2xl font-semibold tracking-tight">{title}</h2>
+	<div class="mb-3 flex min-h-9 items-center justify-between gap-2">
+		<h2 {id} class="text-2xl font-semibold tracking-tight max-[22rem]:text-xl">{title}</h2>
 		{#if canScroll.back || canScroll.forward}
 			<div class="flex gap-2">
 				<Button
