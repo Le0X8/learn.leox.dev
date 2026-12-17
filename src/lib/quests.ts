@@ -99,8 +99,6 @@ export interface TopicSummary {
 export interface QuestTool {
 	tool: ToolSlug;
 	topics: readonly TopicSummary[];
-	/** Time tracking is on. */
-	timed: boolean;
 	/** Missing if it was never used. */
 	lastUsed?: number;
 }
@@ -219,7 +217,8 @@ function candidatesFor(
 		case 'dust':
 			return toolsWhere(({ lastUsed }) => lastUsed !== undefined && today - lastUsed >= dustyAfter);
 		case 'quick':
-			return toolsWhere(({ timed }) => timed);
+			// Being fast takes some knowledge.
+			return toolsWhere(({ topics }) => topics.some(({ tier }) => isGood(tier)));
 		case 'polish':
 			return some(({ tier, practicedToday }) => tier === 'mastered' && !practicedToday);
 		case 'amends':
@@ -323,7 +322,7 @@ export interface ExerciseEvent {
 	kind: string;
 	difficulty: Difficulty;
 	correct: boolean;
-	/** Correct within the target time. False without time tracking. */
+	/** Correct within the target time. False if the time doesn't matter. */
 	quick: boolean;
 	/** After the exercise. */
 	topic: Topic;

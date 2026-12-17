@@ -45,7 +45,6 @@ import {
 import { isOverclocked, runLength, runStars, runTypes, type RunResult } from './runs';
 import { runs } from './runs.svelte';
 import { schedule } from './schedule.svelte';
-import { timeTracking } from './time-tracking.svelte';
 import { levels } from './trainer/exercise';
 import type { TopicState } from './trainer/state.svelte';
 
@@ -151,7 +150,7 @@ export const quests = {
 				.map(({ tool, summarize }) => {
 					const { topics, days } = summarize();
 					const lastUsed = parseDay(Object.keys(days).at(-1) ?? '');
-					return { tool, topics, lastUsed, timed: timeTracking.isOn(tool) };
+					return { tool, topics, lastUsed };
 				});
 			const previous = kept.length ? [] : storedQuests.current.items.map(({ type }) => type);
 			const items = pickQuests(candidates, today, previous, Math.random, kept);

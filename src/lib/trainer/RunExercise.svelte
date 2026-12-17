@@ -5,7 +5,6 @@
 <script lang="ts" generics="Kind extends string, Visual">
 	import { untrack } from 'svelte';
 	import { celebrate } from '#lib/components/celebrate.js';
-	import { timeTracking } from '#lib/time-tracking.svelte.js';
 	import ExerciseCard from './ExerciseCard.svelte';
 	import type { TrainerProps } from './props';
 	import { recordAnswer } from './record-answer';
@@ -26,9 +25,7 @@
 	});
 
 	function recordResult(correct: boolean, time: number) {
-		const { target } = run;
-		const tracked = timeTracking.isOn(trainer.definition.slug);
-		celebrate(recordAnswer(trainer, exercise, correct, time, tracked, target));
+		celebrate(recordAnswer(trainer, exercise, correct, time, true, run.target));
 		run.onanswer(correct, time);
 	}
 </script>

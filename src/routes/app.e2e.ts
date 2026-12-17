@@ -211,12 +211,13 @@ test('time tracking is off by default and records correct first attempts', async
 	await expect(answer).toBeVisible();
 	await expect(timer).toBeHidden();
 
-	// Times are recorded without the switch too, but nothing counts as slow.
+	// There may have been pauses, so this time isn't saved.
 	const recent = page.getByRole('region', { name: 'Recently used' });
 	await page.clock.runFor(60_000);
 	await solve();
 	await page.getByRole('link', { name: 'All courses' }).click();
-	await expect(recent).toContainText('1 correct, 0 failed, median time 1:00');
+	await expect(recent).toContainText('1 correct, 0 failed');
+	await expect(recent).not.toContainText(/median time/i);
 	await page.goto('/rvs/cidr-trainer');
 	await page.getByRole('switch', { name: 'Track time' }).click();
 
@@ -231,8 +232,41 @@ test('time tracking is off by default and records correct first attempts', async
 	await expect(page.getByText('Solved in 0:08.')).toBeVisible();
 
 	await page.getByRole('link', { name: 'All courses' }).click();
-	await expect(recent).toContainText(/Median time\s*0:42/);
-	await expect(recent).toContainText('2 correct, 1 slow, 0 failed, median time 0:42');
+	await expect(recent).toContainText(/Median time\s*0:25/);
+	await expect(recent).toContainText('2 correct, 1 slow, 0 failed, median time 0:25');
+
+	// Without the switch, the saved times are still shown, but there are no new ones.
+	await page.goto('/rvs/cidr-trainer');
+	await page.getByRole('switch', { name: 'Track time' }).click();
+	await page.clock.runFor(90_000);
+	await solve();
+	await page.getByRole('link', { name: 'All courses' }).click();
+	await expect(recent).toContainText('3 correct, 1 slow, 0 failed, median time 0:25');
+});
+
+test('the quest about speed brings its own timer', async ({ page }) => {
+	await bookmarkRvs(page);
+	await page.goto('/');
+	await expect(page.getByRole('list', { name: 'Quests' }).getByRole('listitem')).toHaveCount(6);
+	await page.evaluate((known) => {
+		const stored = JSON.parse(localStorage.getItem('zzl:quests')!) as { items: unknown[] };
+		stored.items[0] = { type: 'quick', tool: 'cidr-trainer', count: 14, done: false };
+		localStorage.setItem('zzl:quests', JSON.stringify(stored));
+		localStorage.setItem(
+			'zzl:cidr-trainer:settings',
+			JSON.stringify({ difficulty: 'easy', kinds: ['mask-to-prefix'], known })
+		);
+	}, allCidrKinds);
+	await page.goto('/rvs/cidr-trainer?quest=1');
+	await expect(page.getByRole('switch', { name: 'Track time' })).not.toBeChecked();
+	const timer = page.getByRole('timer');
+	await expect(timer).toBeVisible();
+	const mask = await page.getByText(/^255\.\d+\.\d+\.0$/).innerText();
+	await page.getByLabel(/Prefix length/).fill(`/${mask.split('255').length * 8 - 8}`);
+	await page.getByLabel(/Prefix length/).press('Enter');
+	await expect(page.getByText('Quest done: Beat the clock')).toBeVisible();
+	await page.getByRole('button', { name: 'Next exercise' }).click();
+	await expect(timer).toBeHidden();
 });
 
 test('unknown paths show an error', async ({ page }) => {

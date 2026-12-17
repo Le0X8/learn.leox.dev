@@ -30,8 +30,7 @@ const topic = (kind: string, changes: Partial<TopicSummary> = {}): TopicSummary 
 });
 const tool = (slug: QuestTool['tool'], ...topics: TopicSummary[]): QuestTool => ({
 	tool: slug,
-	topics,
-	timed: false
+	topics
 });
 
 /** Everything that can come up. */
@@ -86,7 +85,6 @@ describe('picking', () => {
 					topic('new'),
 					topic('tried', { difficulty: 'medium', tier: 'progress', weak: true })
 				),
-				timed: true,
 				lastUsed: today - 7
 			},
 			{
@@ -118,7 +116,7 @@ describe('picking', () => {
 		expect(of('toolRow')).toEqual(['http-quiz', 'port-trainer', 'tcp-trainer']);
 		expect(of('climb')).toEqual(['cidr-trainer']);
 		expect(of('dust')).toEqual(['cidr-trainer']);
-		expect(of('quick')).toEqual(['cidr-trainer']);
+		expect(of('quick')).toEqual(['http-quiz', 'port-trainer', 'tcp-trainer']);
 	});
 
 	const beginner = [

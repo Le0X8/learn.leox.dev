@@ -69,7 +69,7 @@ export const achievementGroups = {
 		flawless: { title: 'Clean sheet', goal: 'flawless sets', levels: [10, 50, 200, 500, 1000] },
 		quick: {
 			title: 'Speedrunner',
-			goal: 'answers within the target time, in runs or with “Track time” on',
+			goal: 'answers within the target time, whenever there is a timer',
 			levels: [25, 200, 750, 2000, 5000]
 		},
 		fixed: {

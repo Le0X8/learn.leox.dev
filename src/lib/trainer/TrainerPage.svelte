@@ -87,12 +87,23 @@
 
 	const nextExercise = () => trainer.nextExercise(quest?.done ? undefined : questTopic?.kind);
 
+	/** This quest is about time, so it needs the timer even if the switch is off. */
+	const needsTimer = () => quest?.type === 'quick' && !quest.done;
+
 	let exercise = $state.raw(untrack(nextExercise));
+	/** Decided per exercise, so that the timer stays until the end of the last one of the quest. */
+	let timedByQuest = $state(untrack(needsTimer));
+	let timed = $derived(trackTime || (timedByQuest && questNumber > 0));
+
+	function showNext() {
+		exercise = nextExercise();
+		timedByQuest = needsTimer();
+	}
 	let times = $derived(progress.times[settings.difficulty]);
 	let summary = $derived(trainer.summarize());
 
 	function recordResult(correct: boolean, time: number) {
-		celebrate(recordAnswer(trainer, exercise, correct, time, trackTime));
+		celebrate(recordAnswer(trainer, exercise, correct, time, timed));
 		if (page.params.course) recordVisit(definition.slug, page.params.course);
 	}
 
@@ -132,10 +143,10 @@
 				{hintLabel}
 				{visual}
 				{customField}
-				{trackTime}
+				trackTime={timed}
 				medianTime={median(progress.times[exercise.difficulty][exercise.kind])}
 				onresult={recordResult}
-				onnext={() => (exercise = nextExercise())}
+				onnext={showNext}
 			/>
 		{/key}
 

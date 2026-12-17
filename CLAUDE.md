@@ -105,9 +105,10 @@ a base path.
   A tool only counts as used once an exercise is finished (right or wrong), not when it is opened: `TrainerPage.svelte` calls
   `recordVisit` (runs don't), and a tool without `Trainer` has to do it itself.
 - `src/lib/time-tracking.svelte.ts`: per-tool "Track time" switch, rendered by the tool page for every tool and
-  passed to it as `trackTime`. Tools measure with `Stopwatch` (pauses while the tab is hidden). Times of correct first attempts
-  are always recorded, so that the line in `DailyChart` never goes missing (the user missed it). The switch only decides
-  whether the timer (`ElapsedTime`) is shown and correct answers over the tool's target time (per exercise kind, scaled by
+  passed to it as `trackTime`. Tools measure with `Stopwatch` (pauses while the tab is hidden). Without the
+  switch, no time is recorded, as the user then practices with pauses, such as on the bus. Exceptions are modes that are about
+  time: runs and the quest `quick`, which bring their own timer. Recorded times of correct first attempts are always shown in
+  `DailyChart`, even if the switch is off. Correct answers over the tool's target time (per exercise kind, scaled by
   difficulty) have the outcome `slow`; they still count as successes for ratings and streaks.
 - `src/lib/backup.ts`: export/import of all `zzl:` localStorage keys (footer on every page). New `Persisted`
   values are included automatically, so their `parse` must tolerate old or invalid data.

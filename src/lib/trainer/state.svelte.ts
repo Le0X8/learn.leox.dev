@@ -56,7 +56,7 @@ interface Progress<Kind extends string> {
 	scores: Record<Kind, Counts>;
 	/** Per difficulty: knowing a topic on easy says little about hard. As of the last attempt. */
 	topics: Record<Difficulty, Record<Kind, Topic>>;
-	/** Durations of recent correct first attempts. */
+	/** Durations of recent correct first attempts, if their time mattered. */
 	times: Record<Difficulty, Record<Kind, readonly number[]>>;
 	days: Days;
 }
@@ -160,14 +160,11 @@ export class TrainerState<Kind extends string, Visual> {
 			questionIndex = 0
 		}: Pick<Exercise, 'difficulty' | 'questionIndex'> & { kind: Kind },
 		correct: boolean,
-		/** Milliseconds */
-		time?: number,
-		/** Answers over the target time are slow. Only for users who want that. */
-		judgeTime = false
+		/** Milliseconds, if the time matters. */
+		time?: number
 	) {
 		const { streak, scores, topics, times, days } = this.progress;
-		const slow =
-			judgeTime && time !== undefined && time > targetTime(this.definition, { kind, difficulty });
+		const slow = time !== undefined && time > targetTime(this.definition, { kind, difficulty });
 		const outcome: Outcome = !correct ? 'failed' : slow ? 'slow' : 'correct';
 		const { topic, set } = this.topic(kind, difficulty);
 		this.#progress.current = {

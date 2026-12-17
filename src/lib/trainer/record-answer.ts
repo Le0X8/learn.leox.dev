@@ -10,22 +10,22 @@ export function recordAnswer<Kind extends string, Visual>(
 	correct: boolean,
 	/** Milliseconds */
 	time: number,
-	/** The user wants to see times of this tool. */
-	trackTime: boolean,
-	/** Runs always have a target time, others only if times are tracked. */
-	target = trackTime ? targetTime(trainer.definition, exercise) : undefined
+	/** The time matters. Otherwise it isn't saved, as there may have been pauses. */
+	timed: boolean,
+	/** Runs may have another one. */
+	target = targetTime(trainer.definition, exercise)
 ): Reward[] {
 	const { definition } = trainer;
 	const { kind, difficulty } = exercise;
 	const before = trainer.topic(kind, difficulty);
-	trainer.record(exercise, correct, time, trackTime);
+	trainer.record(exercise, correct, timed ? time : undefined);
 	return finishExercise(
 		{
 			tool: definition.slug as ToolSlug,
 			kind,
 			difficulty,
 			correct,
-			quick: correct && target !== undefined && time <= target,
+			quick: correct && timed && time <= target,
 			speed: time / targetTime(definition, exercise)
 		},
 		definition.kinds[kind],
