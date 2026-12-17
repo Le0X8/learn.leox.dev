@@ -1,4 +1,4 @@
-/** Small syntax highlighter for the code in exercises: C and HTTP messages. */
+/** Small syntax highlighter for the code in exercises: C, VHDL and HTTP messages. */
 
 export type TokenType =
 	'comment' | 'string' | 'constant' | 'keyword' | 'type' | 'function' | 'plain';
@@ -35,9 +35,26 @@ const http = new RegExp(
 	'gm'
 );
 
+const vhdlKeywords =
+	'library|use|entity|is|port|generic|map|in|out|inout|architecture|of|signal|variable|constant|type|subtype|array|range|to|downto|begin|end|process|if|then|elsif|else|case|when|others|for|loop|generate|wait|until|after|transport|inertial|reject|component|package|body|assert|report|severity|and|or|nand|nor|xor|xnor|not';
+
+const vhdl = new RegExp(
+	[
+		String.raw`(?<comment>--.*)`,
+		String.raw`(?<string>"[^"]*"|'.')`,
+		String.raw`(?<constant>\b\d+(?: ?[np]s)?\b)`,
+		String.raw`(?<type>\b(?:std_logic(?:_vector)?|bit(?:_vector)?|integer|natural|positive|boolean|time)\b)`,
+		String.raw`(?<keyword>\b(?:${vhdlKeywords})\b|[<:=]=|=>|[=<>&])`,
+		String.raw`(?<function>\b(?:rising_edge|falling_edge|to_integer|unsigned)\b)`
+	].join('|'),
+	'g'
+);
+
 /** Other text, such as the entry of a table, stays plain. */
 function grammarOf(code: string): RegExp | undefined {
 	if (/^(?:[A-Z]+ \S+ )?HTTP\/\d/.test(code)) return http;
+	if (/\b(?:entity|architecture|signal|process|port map|std_logic\w*)\b|^\s*\w+ <= .*;/m.test(code))
+		return vhdl;
 	return /[;{]/.test(code) ? c : undefined;
 }
 

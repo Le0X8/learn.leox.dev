@@ -23,7 +23,7 @@ function repetitions(review: Review, goal: number): number {
  * that new topics are spread evenly over the learning days; those mastered early have to be repeated.
  */
 export function suggestPace(
-	topics: readonly Remaining[],
+	topics: readonly Omit<Remaining, 'forSolid'>[],
 	learningDays: readonly number[],
 	goal: number,
 	/** Attempts that were already made today, if it is a learning day. Keeps the goal of the day stable. */

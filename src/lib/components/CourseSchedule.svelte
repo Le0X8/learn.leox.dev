@@ -6,7 +6,7 @@
 <script lang="ts">
 	import BookmarkIcon from '@lucide/svelte/icons/bookmark';
 	import XIcon from '@lucide/svelte/icons/x';
-	import type { Course } from '#lib/catalog/index.js';
+	import { examName, type Course } from '#lib/catalog/index.js';
 	import DateInput from '#lib/components/DateInput.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import GermanTerm from '#lib/components/GermanTerm.svelte';
@@ -24,16 +24,20 @@
 
 	const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
+	let name = $derived(examName(course));
+	let training = $derived(course.presentation?.trainingDays ?? intensiveDays);
+
 	let bookmarked = $derived(favorites.has(course.slug));
 	let learningDays = $derived(schedule.learningDays(course.slug));
 	let exam = $derived(schedule.exam(course.slug));
 
 	let examNote = $derived.by(() => {
 		const day = exam && parseDay(exam);
-		if (!day) return 'Replaces the learning days with intensive training in the two weeks before.';
+		if (!day)
+			return `Replaces the learning days with intensive training in the ${training === intensiveDays ? 'two weeks' : `${training} days`} before.`;
 		const today = currentDay();
-		if (day < today) return 'This exam is over. Enter the next date when you know it.';
-		const start = day - intensiveDays;
+		if (day < today) return `This ${name} is over. Enter the next date when you know it.`;
+		const start = day - training;
 		return start > today
 			? `Intensive training starts on ${formatLongDay(start)}.`
 			: 'Intensive training is on. Exams close to each other take turns.';
@@ -56,7 +60,7 @@
 				]}
 			>
 				<p class="text-muted-foreground">
-					Bookmark this course to plan learning days and its exam, and to see it on the home page.
+					Bookmark this course to plan learning days and its {name}, and to see it on the home page.
 				</p>
 				<Button variant="outline" onclick={() => favorites.toggle(course.slug)}>
 					<BookmarkIcon /> Bookmark {course.short}
@@ -99,7 +103,11 @@
 
 			<Field.Field class={['gap-2', !saved.ready && 'hidden in-[.is-bookmarked]:flex']}>
 				<Field.Label for="exam-date" class="gap-1">
-					Exam date <GermanTerm term="Klausurtermin" />
+					{#if course.presentation}
+						Presentation date <GermanTerm term="Präsentationstermin" />
+					{:else}
+						Exam date <GermanTerm term="Klausurtermin" />
+					{/if}
 				</Field.Label>
 				{#if saved.ready}
 					<div class="flex gap-2">
@@ -113,8 +121,8 @@
 							<Button
 								variant="ghost"
 								size="icon"
-								aria-label="Remove exam date"
-								title="Remove exam date"
+								aria-label="Remove {name} date"
+								title="Remove {name} date"
 								onclick={() => schedule.setExam(course.slug, undefined)}
 							>
 								<XIcon />

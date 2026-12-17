@@ -12,6 +12,8 @@ const maxBlock = 3;
 export interface Exam {
 	course: string;
 	day: number;
+	/** Days of training before it, if not `intensiveDays`. */
+	training?: number;
 }
 
 export interface Schedule {
@@ -29,6 +31,8 @@ export interface DayPlan {
 	/** Courses with an exam on this day. */
 	exams: readonly string[];
 }
+
+export const trainingDays = ({ training }: Pick<Exam, 'training'>) => training ?? intensiveDays;
 
 const msPerDay = 86_400_000;
 
@@ -95,6 +99,7 @@ function blockLengths(length: number): number[] {
  * Courses by day, from two weeks before the first exam to the last one.
  *
  * - The day of an exam and the day before belong to its course. Exams on consecutive days share them.
+ * - A training of up to 3 days is a single block that belongs to its course, too.
  * - The other days are split into blocks of 2 to 3 days, so that all courses with an exam in the next
  *   two weeks take turns and get about the same number of days.
  * - Only the dates matter, not today's date: the plan doesn't change while you follow it.
@@ -110,16 +115,24 @@ export function planExams(exams: readonly Exam[]): Map<number, string[]> {
 		assign(day - 1, course);
 		assign(day, course);
 	}
+	for (const exam of sorted) {
+		const training = trainingDays(exam);
+		if (training > maxBlock) continue;
+		// Backwards, until another exam is in the way.
+		for (let day = exam.day - 2; day >= exam.day - training && !plan.has(day); day--)
+			assign(day, exam.course);
+	}
 
 	const trainedOn = (day: number) =>
 		sorted
-			.filter((exam) => day <= exam.day && day >= exam.day - intensiveDays)
+			.filter((exam) => day <= exam.day && day >= exam.day - trainingDays(exam))
 			.map(({ course }) => course);
 
 	/** Runs of days that don't belong to an exam yet. Each one ends right before an exam's two days. */
 	const gaps: { start: number; end: number }[] = [];
 	const last = sorted.at(-1)?.day ?? 0;
-	for (let day = (sorted[0]?.day ?? 1) - intensiveDays; day <= last; day++) {
+	const first = Math.min(...sorted.map((exam) => exam.day - trainingDays(exam)));
+	for (let day = first; day <= last; day++) {
 		if (plan.has(day) || !trainedOn(day).length) continue;
 		const open = gaps.at(-1);
 		if (open?.end === day) open.end++;

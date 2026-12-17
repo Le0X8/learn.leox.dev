@@ -109,6 +109,16 @@ describe('planExams', () => {
 				}
 	});
 
+	it('reserves a short training as a single block', () => {
+		const short = { course: 'P', day: 100, training: 3 };
+		expect(draw(planExams([short]))).toBe('PPPP');
+		// In the middle of the training for another exam
+		const plan = planExams([short, { course: 'A', day: 106 }]);
+		expect(draw(plan)).toBe('AAAAAPPPPAAAAAA');
+		// Never takes the two days of another exam
+		expect(draw(planExams([short, { course: 'A', day: 98 }]))).toMatch(/AAPP$/);
+	});
+
 	it('gives every course a fair share', () => {
 		const plan = planExams(exams({ A: 100, B: 102, C: 105 }));
 		const shares = ['A', 'B', 'C'].map(

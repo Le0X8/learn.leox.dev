@@ -1,11 +1,15 @@
 import type { Component } from 'svelte';
+import BotIcon from '@lucide/svelte/icons/bot';
 import BugIcon from '@lucide/svelte/icons/bug';
 import GhostIcon from '@lucide/svelte/icons/ghost';
+import RabbitIcon from '@lucide/svelte/icons/rabbit';
 import RatIcon from '@lucide/svelte/icons/rat';
 import SkullIcon from '@lucide/svelte/icons/skull';
 import SnailIcon from '@lucide/svelte/icons/snail';
+import TurtleIcon from '@lucide/svelte/icons/turtle';
 import VenetianMaskIcon from '@lucide/svelte/icons/venetian-mask';
 import WormIcon from '@lucide/svelte/icons/worm';
+import ZapIcon from '@lucide/svelte/icons/zap';
 import type { ToolSlug } from './tools';
 
 export interface ToolGroup {
@@ -25,6 +29,11 @@ export interface Course {
 	/** Official (German) module title. */
 	title: string;
 	titleEn: string;
+	/**
+	 * Graded by a presentation instead of a written exam: `trainingDays` are reserved for it instead of
+	 * two weeks, it is enough if every topic is solid, and there are no mock exams.
+	 */
+	presentation?: { trainingDays: number };
 	/** Thematic subdirectories, in display order. */
 	groups: ToolGroup[];
 }
@@ -93,6 +102,39 @@ export const courses: Course[] = [
 				title: 'Netzwerkprogrammierung',
 				tools: ['c-memory', 'socket-quiz'],
 				boss: { name: 'The Segfault', icon: SkullIcon }
+			}
+		]
+	},
+	{
+		slug: 'hapra',
+		short: 'HaPra',
+		title: 'Hardwarepraktikum',
+		titleEn: 'Hardware Lab',
+		presentation: { trainingDays: 3 },
+		groups: [
+			{
+				slug: 'vhdl',
+				title: 'VHDL und Signale',
+				tools: ['vhdl-quiz', 'signal-values'],
+				boss: { name: 'The Short Circuit', icon: ZapIcon }
+			},
+			{
+				slug: 'combinational',
+				title: 'Schaltnetze',
+				tools: ['logic-circuits', 'adders'],
+				boss: { name: 'The Ripple-Carry Turtle', icon: TurtleIcon }
+			},
+			{
+				slug: 'sequential',
+				title: 'Schaltwerke',
+				tools: ['flip-flops', 'state-machines'],
+				boss: { name: 'The Runaway Automaton', icon: BotIcon }
+			},
+			{
+				slug: 'arithmetic-and-memory',
+				title: 'Multiplizierer und Speicher',
+				tools: ['multipliers', 'memory-trainer'],
+				boss: { name: 'The Multiplying Rabbit', icon: RabbitIcon }
 			}
 		]
 	}

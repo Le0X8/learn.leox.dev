@@ -3,6 +3,7 @@
 	Details of a week, as parts of a card: the pace for the exams, what was learned, and what is about to fade.
 -->
 <script lang="ts">
+	import { examName } from '#lib/catalog/index.js';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
 	import { tierStyles } from '#lib/components/tiers.js';
@@ -86,9 +87,9 @@
 			<div class="min-w-0">
 				<h3 class="text-base font-medium">
 					{#if daysLeft === 0}
-						The {course.short} exam is today, good luck!
+						The {course.short} {examName(course)} is today, good luck!
 					{:else if !pace}
-						{course.short}: no learning days left before the exam
+						{course.short}: no learning days left before the {examName(course)}
 					{:else if state === 'ahead'}
 						You are on pace for {course.short}
 					{:else if state === 'unreachable'}
@@ -102,7 +103,8 @@
 				{#if pace && daysLeft > 0}
 					<p class="mt-1 max-w-prose font-serif text-lg leading-snug text-muted-foreground">
 						{daysLeft}
-						{daysLeft === 1 ? 'day' : 'days'} until the exam. From now on, it takes about
+						{daysLeft === 1 ? 'day' : 'days'} until the {examName(course)}. From now on, it takes
+						about
 						{pace.exercises} exercises per learning day{state === 'unknown'
 							? '.'
 							: `, and you averaged ${average}.`}

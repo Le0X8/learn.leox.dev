@@ -8,7 +8,7 @@
 	import GermanTerm from '#lib/components/GermanTerm.svelte';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
-	import type { Course } from '#lib/catalog/index.js';
+	import { examName, type Course } from '#lib/catalog/index.js';
 	import type { CourseProgress } from '#lib/course-progress.js';
 	import { examPace } from '#lib/daily.svelte.js';
 	import { daysForMastery } from '#lib/mastery.js';
@@ -20,6 +20,8 @@
 	let { course, progress }: { course: Course; progress?: CourseProgress } = $props();
 
 	let today = $state(currentDay());
+	let name = $derived(examName(course));
+	let goal = $derived(course.presentation ? 'solid' : 'mastered');
 	let plan = $derived(examPace(course.slug, progress, today));
 
 	const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
@@ -42,7 +44,7 @@
 			style="grid-template-rows: var(--countdown-rows)"
 		>
 			<!-- Invisible text wraps like the one it stands for. -->
-			{#each [['days until the exam', 'Mon, 08.02.2027'], ['learning days left', 'including today']] as [label, note] (label)}
+			{#each [[`days until the ${name}`, 'Mon, 08.02.2027'], ['learning days left', 'including today']] as [label, note] (label)}
 				<div>
 					<Skeleton class="h-12 w-20" />
 					<div class="mt-2 w-fit animate-pulse rounded-md bg-muted">
@@ -56,8 +58,8 @@
 				<div class="mt-1 animate-pulse rounded-md bg-muted *:invisible">
 					<p class="text-xl font-semibold">2 topics per learning day</p>
 					<p class="mt-1">
-						At least 40 exercises a day, with repetitions. This way, everything is mastered the day
-						before the exam.
+						At least 40 exercises a day, with repetitions. This way, everything is {goal} the day before
+						the {name}.
 					</p>
 					<p class="mt-1">Today: 10 of 40 exercises done</p>
 				</div>
@@ -73,7 +75,7 @@
 		>
 			{@render countdown(
 				daysLeft,
-				`${daysLeft === 1 ? 'day' : 'days'} until the exam`,
+				`${daysLeft === 1 ? 'day' : 'days'} until the ${name}`,
 				`${formatDay(exam, { weekday: 'short' })}, ${toGermanDate(schedule.exam(course.slug)!)}`
 			)}
 			{@render countdown(
@@ -92,19 +94,19 @@
 						{#if pace.topics}
 							{plural(pace.topics, 'topic')} per learning day
 						{:else}
-							Everything is mastered
+							Everything is {goal}
 						{/if}
 					</p>
 					<p class="mt-1 text-muted-foreground">
 						{#if pace.exercises}
 							At least {plural(pace.exercises, 'exercise')} a day, with repetitions.
 							{#if pace.reachable}
-								This way, everything is mastered the day before the exam.
+								This way, everything is {goal} the day before the {name}.
 							{:else}
 								Mastering a topic takes {daysForMastery} days, so aim for solid.
 							{/if}
 						{:else}
-							Nothing has to be repeated before the exam.
+							Nothing has to be repeated before the {name}.
 						{/if}
 					</p>
 					{#if isLearningDay && pace.exercises}

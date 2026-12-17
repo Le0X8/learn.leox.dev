@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { courses, coursesLinking, courseTools, findCourse, findLinkedTool, tools } from './index';
 import type { ToolSlug } from './index';
@@ -34,4 +35,12 @@ it('leaves the addresses of other pages alone', () => {
 	// Within every course
 	expect(slugs).not.toContain('exam');
 	expect(slugs).not.toContain('boss');
+});
+
+it('tells app.html how long the training for presentations is', async () => {
+	const html = await readFile('src/app.html', 'utf8');
+	const entries = courses.flatMap(({ slug, presentation }) =>
+		presentation ? [`${slug}: ${presentation.trainingDays}`] : []
+	);
+	expect(html).toContain(`const trainingDays = { ${entries.join(', ')} };`);
 });

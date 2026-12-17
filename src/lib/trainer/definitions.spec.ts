@@ -27,6 +27,14 @@ import { routerTrainer } from '#lib/tools/router-trainer/exercises.js';
 import { internetRoutingQuiz } from '#lib/tools/internet-routing/exercises.js';
 import { errorDetectionTrainer } from '#lib/tools/error-detection/exercises.js';
 import { linkLayerQuiz } from '#lib/tools/link-layer-quiz/exercises.js';
+import { vhdlQuiz } from '#lib/tools/vhdl-quiz/exercises.js';
+import { signalValuesTrainer } from '#lib/tools/signal-values/exercises.js';
+import { logicCircuitsTrainer } from '#lib/tools/logic-circuits/exercises.js';
+import { addersTrainer } from '#lib/tools/adders/exercises.js';
+import { flipFlopsTrainer } from '#lib/tools/flip-flops/exercises.js';
+import { stateMachinesTrainer } from '#lib/tools/state-machines/exercises.js';
+import { multipliersTrainer } from '#lib/tools/multipliers/exercises.js';
+import { memoryTrainer } from '#lib/tools/memory-trainer/exercises.js';
 import { check, fieldsOf, levels, targetTime, type TrainerDefinition } from './exercise';
 import { samples } from './testing';
 
@@ -58,7 +66,15 @@ const definitions = [
 	routerTrainer,
 	internetRoutingQuiz,
 	errorDetectionTrainer,
-	linkLayerQuiz
+	linkLayerQuiz,
+	vhdlQuiz,
+	signalValuesTrainer,
+	logicCircuitsTrainer,
+	addersTrainer,
+	flipFlopsTrainer,
+	stateMachinesTrainer,
+	multipliersTrainer,
+	memoryTrainer
 ] as unknown as TrainerDefinition[];
 
 describe.each(definitions)('$slug', (definition) => {

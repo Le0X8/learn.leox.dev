@@ -1813,3 +1813,27 @@ test('code in exercises is colored', async ({ page }) => {
 	await expect(code).toContainText('char name');
 	await expect(code.getByText('char', { exact: true })).toHaveCSS('color', 'rgb(97, 175, 239)');
 });
+
+test('a course can end with a presentation instead of an exam', async ({ page }) => {
+	await page.clock.setFixedTime(new Date(2027, 0, 10, 12));
+	await page.addInitScript(() => {
+		localStorage.setItem('zzl:favorite-courses', '["hapra"]');
+		localStorage.setItem(
+			'zzl:schedule',
+			JSON.stringify({ learningDays: {}, exams: { hapra: '2027-01-20' } })
+		);
+	});
+	await page.goto('/');
+	await expect(page.getByText('Presentation in 10 days').first()).toBeVisible();
+
+	await page.goto('/hapra');
+	await expect(page.getByText('Presentation date')).toBeVisible();
+	await expect(page.getByRole('link', { name: /mock exam/i })).toBeHidden();
+	expect((await page.request.get('/hapra/exam')).status()).toBe(404);
+
+	// Three days before, the training begins.
+	await page.clock.setFixedTime(new Date(2027, 0, 17, 12));
+	await page.goto('/');
+	await expect(page.locator('html')).toHaveClass(/has-intensive/);
+	await expect(page.getByText('Presentation in 3 days').first()).toBeVisible();
+});

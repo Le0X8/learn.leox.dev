@@ -219,7 +219,7 @@ a base path.
 - Outcome colors (user's choice): `correct` lime-600, `slow` yellow-600, `failed` red-600, for graph fills and
   icons, not for text. Use `bg-slow-striped` next to `bg-correct`: the two hues look alike when color-blind.
 - Checked answers are highlighted as a whole in `correct` or `failed`, not in teal (the user's request). Teal only means selected.
-- Code is shown with `CodeBlock.svelte`, in the colors of One Monokai (the user's choice). `highlight.ts` knows C and HTTP.
+- Code is shown with `CodeBlock.svelte`, in the colors of One Monokai (the user's choice). `highlight.ts` knows C, VHDL and HTTP.
 - Icons inside circles use `{@attach centerIcon}`, as many Lucide icons are slightly off-center.
 - A difficulty next to a topic is a `DifficultyBadge` (colored icon and name), never text in brackets. Its colors `easy`,
   `medium` and `hard` differ from the outcome colors on purpose.
@@ -232,11 +232,17 @@ a base path.
 
 ## Courses
 
-| Slug  | Short | Module                             |
-| ----- | ----- | ---------------------------------- |
-| `rvs` | RvS   | Rechnernetze und verteilte Systeme |
+| Slug    | Short | Module                             |
+| ------- | ----- | ---------------------------------- |
+| `rvs`   | RvS   | Rechnernetze und verteilte Systeme |
+| `hapra` | HaPra | Hardwarepraktikum                  |
 
 RvS groups follow the network layers, with the German layer name as title, plus topics that span the layers.
+
+HaPra has no written exam: it ends with a short talk about the last task (`presentation` in `courses.ts`). Such a course
+gets only `trainingDays` (3) reserved days before the date instead of two weeks, the goal is "solid" instead of "mastered"
+(`untilSolid`), there is no mock exam, and texts say "presentation" (`examName`). `app.html` has its own copy of the
+training days (`trainingDays`), kept in sync by `catalog.spec.ts`. Timing diagrams use `trainer/Waveform.svelte`.
 
 ## Learning materials (past exams, exercise sheets)
 
@@ -260,3 +266,4 @@ The user puts them in the project root. PDFs are gitignored; never commit or pub
 | RvS exam, winter 2025/26                                              | Covered and deleted: TCP, subnetting, Hamming, distance vector, DNS (trainers); security, C sockets (quizzes)                                                                                                                                                                                                                                                                                                                                                                                                            |
 | RvS exercise sheets 1–7 with solutions, winter 2026/27                | Covered and deleted: delays, ports, checksum, TCP segments and traces, congestion control, Dijkstra and forwarding tables, fragmentation, Hamming overhead (trainers); basics, HTTP, DNS, rdt, IPv6/DHCP/NAT, C memory, TCP sockets (quizzes)                                                                                                                                                                                                                                                                            |
 | RvS lecture slides, chapters 1–4 and chapter 5 part 1, winter 2026/27 | Covered and deleted: CRC and parity, Hamming distance, bursts, sliding windows, TCP handshake, RTT and flow control, longest prefix matching, flow tables, Bellman-Ford, IPv6 notation, end-to-end delay, throughput, fairness (trainers); services and protocols, Internet structure and security, e-mail, P2P, streaming, caches and cookies, DNS records, ICMP, tunnels, routers, OSPF, BGP, SDN, SNMP, QUIC, link layer tasks (quizzes). Still missing: chapter 5 part 2 (the rest of the link layer) and later ones |
+| HaPra exercise sheets 1–8 and graded submissions 2–7, winter 2026/27  | Covered and deleted: drivers and delays, gates, multiplexers, encoders, adders, flip-flops, shift registers, detectors, counters, multipliers, RAM timing (trainers); VHDL, simulation, kinds of memory (quizzes). The submissions added the course’s VHDL style (quiz) and p = A ⊕ B as an alternative. The last task (a processor) comes in January                                                                                                                                                                    |

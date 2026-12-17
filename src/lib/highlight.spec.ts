@@ -51,3 +51,14 @@ it('never changes the text, and leaves other text plain', () => {
 	).toBe(code);
 	expect(colored('inside 10.1.2.3:99')).toEqual([]);
 });
+
+it('colors VHDL', () => {
+	expect(colored("y <= '1' after 4 ns; -- slow")).toEqual([
+		'keyword <=',
+		"string '1'",
+		'keyword after',
+		'constant 4 ns',
+		'comment -- slow'
+	]);
+	expect(colored('signal n : std_logic;')).toEqual(['keyword signal', 'type std_logic']);
+});

@@ -8,7 +8,7 @@
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import GraduationCapIcon from '@lucide/svelte/icons/graduation-cap';
 	import SnowflakeIcon from '@lucide/svelte/icons/snowflake';
-	import { courses as allCourses } from '#lib/catalog/index.js';
+	import { capitalizedExam, courses as allCourses } from '#lib/catalog/index.js';
 	import DailyCard from '#lib/components/DailyCard.svelte';
 	import RandomToolButton from '#lib/components/RandomToolButton.svelte';
 	import ReviewButton from '#lib/components/ReviewButton.svelte';
@@ -61,8 +61,9 @@
 		const exam = schedule.current.exams.find(({ course }) => course === slug);
 		const left = exam ? exam.day - today : -1;
 		if (left < 0) return undefined;
-		if (left === 0) return 'Exam today, good luck!';
-		return left === 1 ? 'Exam tomorrow' : `Exam in ${left} days`;
+		const name = capitalizedExam(slug);
+		if (left === 0) return `${name} today, good luck!`;
+		return left === 1 ? `${name} tomorrow` : `${name} in ${left} days`;
 	}
 
 	function reason(slug: string) {
@@ -72,7 +73,7 @@
 			const why = weak ? 'you struggle with this the most' : 'this has the most left to master';
 			return `Nothing planned: ${why}`;
 		}
-		if (plan.intensive) return exam ?? 'Exam training';
+		if (plan.intensive) return exam ?? `${capitalizedExam(slug)} training`;
 		return ['Learning day', exam].filter(Boolean).join(' · ');
 	}
 </script>

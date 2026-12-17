@@ -25,6 +25,14 @@ import RouterIcon from '@lucide/svelte/icons/router';
 import MapIcon from '@lucide/svelte/icons/map';
 import ScanSearchIcon from '@lucide/svelte/icons/scan-search';
 import LinkIcon from '@lucide/svelte/icons/link';
+import BracesIcon from '@lucide/svelte/icons/braces';
+import ActivityIcon from '@lucide/svelte/icons/activity';
+import CircuitBoardIcon from '@lucide/svelte/icons/circuit-board';
+import PlusIcon from '@lucide/svelte/icons/plus';
+import ToggleLeftIcon from '@lucide/svelte/icons/toggle-left';
+import WorkflowIcon from '@lucide/svelte/icons/workflow';
+import AsteriskIcon from '@lucide/svelte/icons/asterisk';
+import Grid3x3Icon from '@lucide/svelte/icons/grid-3x3';
 import type { Component } from 'svelte';
 import type { PracticeSummary } from '../practice';
 import type { TrainerState } from '../trainer/state.svelte';
@@ -256,6 +264,63 @@ export const tools = {
 		description: 'Frames, adapters, shared media and reliable links.',
 		load: () => import('../tools/link-layer-quiz/LinkLayerQuiz.svelte'),
 		loadProgress: () => import('../tools/link-layer-quiz/progress.svelte')
+	},
+	'vhdl-quiz': {
+		title: 'VHDL quiz',
+		icon: BracesIcon,
+		description: 'Multiple choice: entities, processes, reading code, testbenches and simulation.',
+		load: () => import('../tools/vhdl-quiz/VhdlQuiz.svelte'),
+		loadProgress: () => import('../tools/vhdl-quiz/progress.svelte')
+	},
+	'signal-values': {
+		title: 'Signal values & delays',
+		icon: ActivityIcon,
+		description: 'Combine values of std_logic, and find out which pulses get through a delay.',
+		load: () => import('../tools/signal-values/SignalValues.svelte'),
+		loadProgress: () => import('../tools/signal-values/progress.svelte')
+	},
+	'logic-circuits': {
+		title: 'Gates, multiplexers & encoders',
+		icon: CircuitBoardIcon,
+		description: 'Evaluate gates in VHDL, select inputs and encode them with priorities.',
+		load: () => import('../tools/logic-circuits/LogicCircuits.svelte'),
+		loadProgress: () => import('../tools/logic-circuits/progress.svelte')
+	},
+	adders: {
+		title: 'Adders',
+		icon: PlusIcon,
+		description: 'Follow the carries through ripple-carry and carry-lookahead adders.',
+		load: () => import('../tools/adders/Adders.svelte'),
+		loadProgress: () => import('../tools/adders/progress.svelte')
+	},
+	'flip-flops': {
+		title: 'Latches & flip-flops',
+		icon: ToggleLeftIcon,
+		description: 'Set, reset and toggle, and read timing diagrams of latches and flip-flops.',
+		load: () => import('../tools/flip-flops/FlipFlops.svelte'),
+		loadProgress: () => import('../tools/flip-flops/progress.svelte')
+	},
+	'state-machines': {
+		title: 'Registers & state machines',
+		icon: WorkflowIcon,
+		description: 'Shift registers, pattern detectors, counters, Moore and Mealy machines.',
+		load: () => import('../tools/state-machines/StateMachines.svelte'),
+		loadProgress: () => import('../tools/state-machines/progress.svelte')
+	},
+	multipliers: {
+		title: 'Multipliers',
+		icon: AsteriskIcon,
+		description: 'Add up partial products, and multiply step by step with add and shift.',
+		load: () => import('../tools/multipliers/Multipliers.svelte'),
+		loadProgress: () => import('../tools/multipliers/progress.svelte')
+	},
+	'memory-trainer': {
+		title: 'Memory',
+		icon: Grid3x3Icon,
+		description:
+			'Check the timing of write accesses, describe RAM in VHDL and compare kinds of memory.',
+		load: () => import('../tools/memory-trainer/MemoryTrainer.svelte'),
+		loadProgress: () => import('../tools/memory-trainer/progress.svelte')
 	}
 } satisfies Record<string, Tool>;
 

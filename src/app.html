@@ -36,10 +36,13 @@
 				if (bookmarks.some((slug) => exams[slug] >= today || learningDays[slug]?.length))
 					root.classList.add('has-schedule');
 				// Three runs a day while training for an exam, see planner.ts.
+				const trainingDays = { hapra: 3 };
 				const daysLeft = bookmarks.map(
 					(slug) => (Date.parse(exams[slug]) - Date.parse(today)) / 864e5
 				);
-				if (daysLeft.some((days) => days > 0 && days <= 14) && !daysLeft.includes(0))
+				const isTraining = (slug, index) =>
+					daysLeft[index] > 0 && daysLeft[index] <= (trainingDays[slug] ?? 14);
+				if (bookmarks.some(isTraining) && !daysLeft.includes(0))
 					root.classList.add('has-intensive');
 			}
 			if (Array.isArray(recent) && recent.length) {

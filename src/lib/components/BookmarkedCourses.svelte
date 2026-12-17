@@ -3,6 +3,7 @@
 	The bookmarked courses with their progress, as a slider of low cards.
 -->
 <script lang="ts">
+	import { capitalizedExam } from '#lib/catalog/index.js';
 	import { resolve } from '$app/paths';
 	import CardSlider from '#lib/components/CardSlider.svelte';
 	import { tierStyles } from '#lib/components/tiers.js';
@@ -18,8 +19,9 @@
 	function examNote(slug: string) {
 		const exam = schedule.current.exams.find(({ course }) => course === slug)?.day;
 		if (exam === undefined || exam < today) return undefined;
-		if (exam === today) return 'Exam today';
-		return exam - today === 1 ? 'Exam tomorrow' : `Exam in ${exam - today} days`;
+		const name = capitalizedExam(slug);
+		if (exam === today) return `${name} today`;
+		return exam - today === 1 ? `${name} tomorrow` : `${name} in ${exam - today} days`;
 	}
 </script>
 

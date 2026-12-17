@@ -43,8 +43,10 @@ export const schedule = {
 			weekdays: Array.from({ length: 7 }, (_, weekday) =>
 				courses.map(({ slug }) => slug).filter((slug) => learningDays[slug]?.includes(weekday))
 			),
-			exams: courses.flatMap(({ slug }) =>
-				exams[slug] ? [{ course: slug, day: parseDay(exams[slug])! }] : []
+			exams: courses.flatMap(({ slug, presentation }) =>
+				exams[slug]
+					? [{ course: slug, day: parseDay(exams[slug])!, training: presentation?.trainingDays }]
+					: []
 			)
 		};
 	},

@@ -275,8 +275,8 @@
 				ring glows until midnight.
 			</li>
 			<li>
-				In the two weeks before an exam, there are three runs per day, each one harder than the one
-				before.
+				In the last days before an exam (two weeks for a written one), there are three runs per day,
+				each one harder than the one before.
 			</li>
 		</ul>
 	{/if}

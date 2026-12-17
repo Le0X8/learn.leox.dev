@@ -11,6 +11,13 @@ export function findCourse(slug: string): Course | undefined {
 	return courses.find((course) => course.slug === slug);
 }
 
+/** What the grade depends on. */
+export const examName = (course: Course | undefined) =>
+	course?.presentation ? 'presentation' : 'exam';
+
+export const capitalizedExam = (slug: string) =>
+	examName(findCourse(slug)) === 'presentation' ? 'Presentation' : 'Exam';
+
 export function courseTools(course: Course): ToolSlug[] {
 	return course.groups.flatMap((group) => group.tools);
 }

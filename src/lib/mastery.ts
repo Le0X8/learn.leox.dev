@@ -192,15 +192,26 @@ export interface Remaining {
 	/** Days with a flawless set. */
 	days: number;
 	review?: Review;
+	/** Answers until it is only solid, which may happen on a single day. */
+	forSolid: number;
 }
+
+/** The same, if every topic only has to be solid. */
+export const untilSolid = (topics: readonly Remaining[]): Remaining[] =>
+	topics.map((topic) => ({
+		...topic,
+		answers: topic.forSolid,
+		days: topic.forSolid ? 1 : 0
+	}));
 
 export function remaining(topic: Topic, set: QuestionSet, today: number): Remaining {
 	const { review } = topic;
-	if (tierOf(topic, set) === 'mastered') return { answers: 0, days: 0, review };
+	if (tierOf(topic, set) === 'mastered') return { answers: 0, days: 0, review, forSolid: 0 };
 	const days = daysForMastery - topic.flawlessDays.length;
 	const run = topic.flawlessDays.includes(today) ? 0 : runToday(topic, today).length;
 	const rounds = roundsForSolid * set.questions - roundsDone(topic, set);
-	return { answers: Math.max(days * set.size - run, rounds, recoveryAnswers(topic)), days, review };
+	const forSolid = Math.max(rounds, recoveryAnswers(topic));
+	return { answers: Math.max(days * set.size - run, forSolid), days, review, forSolid };
 }
 
 /** Tolerates invalid data. Older versions only stored the recent attempts, not which question they were for. */

@@ -36,16 +36,16 @@
 		<p class="mt-1 text-muted-foreground">{course.titleEn}</p>
 	</div>
 	<div class="flex shrink-0 gap-2">
-		<Button
-			href={resolve('/[course]/exam', { course: course.slug })}
-			variant="outline"
-			class="max-sm:size-9 max-sm:px-0"
-			aria-label="Mock exam"
-			title="Mock exam"
-		>
-			<ClipboardPenIcon />
-			<span class="max-sm:hidden">Mock exam</span>
-		</Button>
+		{#if !course.presentation}<Button
+				href={resolve('/[course]/exam', { course: course.slug })}
+				variant="outline"
+				class="max-sm:size-9 max-sm:px-0"
+				aria-label="Mock exam"
+				title="Mock exam"
+			>
+				<ClipboardPenIcon />
+				<span class="max-sm:hidden">Mock exam</span>
+			</Button>{/if}
 		<RandomToolButton tools={openTools} />
 		<BookmarkButton {course} />
 	</div>

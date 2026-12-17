@@ -8,6 +8,7 @@ import {
 	parseTopic,
 	randomSet,
 	remaining,
+	untilSolid,
 	tierOf,
 	weight,
 	type QuestionSet,
@@ -137,6 +138,12 @@ it('counts what is left until a topic is mastered', () => {
 	expect(remaining(answer(newTopic, quiz, 0, true, 1), quiz, 1)).toMatchObject({ answers: 11 });
 	expect(remaining(setsOn(quiz, 1, 1, 1), quiz, 1)).toMatchObject({ answers: 8, days: 2 });
 	expect(remaining(setsOn(quiz, 1, 2, 3), quiz, 3)).toMatchObject({ answers: 0, days: 0 });
+	// Solid is possible within a day, and solid topics are done.
+	const left = [newTopic, setsOn(quiz, 1, 2, 3)].map((topic) => remaining(topic, quiz, 3));
+	expect(untilSolid(left)).toMatchObject([
+		{ answers: 12, days: 1 },
+		{ answers: 0, days: 0 }
+	]);
 });
 
 it('reads data of older versions and drops invalid data', () => {

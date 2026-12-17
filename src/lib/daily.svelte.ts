@@ -29,7 +29,7 @@ import { examStars, gradeOf, hasPassed, type ExamResult } from './exam';
 import { favorites } from './favorites.svelte';
 import { daysPerFreeze, goalFor } from './habit';
 import { habit } from './habit.svelte';
-import { isWeak, tiers, type Tier } from './mastery';
+import { isWeak, tiers, untilSolid, type Tier } from './mastery';
 import { suggestPace } from './pacing';
 import { Persisted } from './persisted.svelte';
 import { currentDay, currentHour, parseDay, planDays } from './planner';
@@ -63,13 +63,23 @@ export function examPace(course: string, progress: CourseProgress | undefined, t
 		.map(({ day }) => day);
 	const isLearningDay = learningDays[0] === today;
 	const attempts = progress && isLearningDay ? lastDays(progress.days, 1)[0] : noAttempts;
+	const forSolid = findCourse(course)?.presentation !== undefined;
 	return {
 		exam,
 		daysLeft: exam - today,
 		learningDays,
 		isLearningDay,
 		attempts,
-		pace: progress && suggestPace(progress.remaining, learningDays, exam - 1, attempts)
+		/** Presentations don't need more than solid topics. */
+		forSolid,
+		pace:
+			progress &&
+			suggestPace(
+				forSolid ? untilSolid(progress.remaining) : progress.remaining,
+				learningDays,
+				exam - 1,
+				attempts
+			)
 	};
 }
 
