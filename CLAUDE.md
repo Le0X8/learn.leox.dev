@@ -17,7 +17,7 @@ preferences here, not details that are obvious from the code.
 
 - `pnpm dev`, `pnpm build`
 - `pnpm check` (types), `pnpm lint`, `pnpm format`
-- `pnpm test:unit --run`, `pnpm test:e2e`
+- `pnpm test:unit --run`, `pnpm test:e2e` (much faster with `pnpm exec playwright test --fully-parallel --workers=5`)
 
 ## Deployment
 
@@ -36,6 +36,11 @@ a base path.
   `Exercise`, `Field`, `AnswerFormat`), `formats.ts` common answer formats, `state.svelte.ts` the saved settings and
   progress (`TrainerState`), `Trainer.svelte` what tools render, `TrainerPage.svelte` the whole page. A tool only supplies generators and, if needed,
   snippets (`visual` for figure/hint/solution, `customField` for own inputs such as the DNS diagram).
+- `src/lib/finance/`: shared base of the IuF tools. `math.ts` has the formulas, `numbers.ts` fields for decimal numbers, `visual.ts` and
+  `FinanceTrainer.svelte` the hints with formulas and the charts (`FinanceChart.svelte`).
+  - `euroField`, `rateField` and `numberField` accept results that are slightly off from rounding (set `scale` if intermediate results are
+    large), German and English notation, and calculations such as `500 * 1.03^4`. `mistakes` explains typical wrong results.
+  - `RichText` shows `K_{0}` and `q^{2}` as sub- and superscripts.
 - `src/lib/persisted.svelte.ts`: `Persisted`, reactive localStorage value. Use it for all saved state,
   with keys like `<tool-slug>:settings`. Progress belongs to the tool, not to the course it was opened from.
 - `src/lib/practice.ts`: shared pieces of adaptive practice (recent attempts, review intervals, `pickArea`) and statistics.
@@ -173,7 +178,8 @@ a base path.
 - **Tool**: create `src/lib/tools/<slug>/`, register it in `tools.ts`, link it from at least one course group
   in `courses.ts` (enforced by `catalog.spec.ts`). The page renders title and `<h1>`; the tool does not.
 - **Exercise tool**: export a `TrainerDefinition` from `exercises.ts`, create the `TrainerState` in
-  `progress.svelte.ts`, render `<Trainer>`, and add the definition to `trainer/definitions.spec.ts`.
+  `progress.svelte.ts`, render `<Trainer>`, and add the definition to the `trainer/definitions-*.spec.ts` of its course.
+  They all call `checkDefinitions` (`check-definitions.ts`) and are separate files so that they run at the same time.
 - **Exercise kind in an existing tool**: new kinds are enabled automatically for existing users. Only tools whose
   settings predate the stored `known` list need `kindsAddedLater` (CIDR trainer).
 - After adding topics, update `app.e2e.ts`: the number of topics and the pace, and the `known` lists of tools with new kinds.
@@ -181,7 +187,7 @@ a base path.
   and difficulty. One correct and three plausible wrong options; the correct one must not stand out by its length.
   Questions with numbers should be functions with random values. A wrong answer ends the question, without a retry.
   Include real multiple choice questions (`correct: [...]` instead of `answer`) as well, mainly on medium and hard, since
-  the user wants them for being harder: at least one per topic and difficulty, also on easy (checked by `definitions.spec.ts`).
+  the user wants them for being harder: at least one per topic and difficulty, also on easy (checked by `checkDefinitions`).
   They have checkboxes, single choice has radio buttons, and a line above the options says which one it is. Vary the number of correct options, and make sure that each
   option is clearly true or false. All of them have to be right to count.
 - **Matching questions**: `classify` (one item, pick its category) and `statements` (several statements, two categories) in
@@ -237,6 +243,7 @@ a base path.
 | ------- | ----- | ---------------------------------- |
 | `rvs`   | RvS   | Rechnernetze und verteilte Systeme |
 | `hapra` | HaPra | Hardwarepraktikum                  |
+| `iuf`   | IuF   | Investition und Finanzierung       |
 
 RvS groups follow the network layers, with the German layer name as title, plus topics that span the layers.
 
@@ -244,6 +251,9 @@ HaPra has no written exam: it ends with a short talk about the last task (`prese
 gets only `trainingDays` (3) reserved days before the date instead of two weeks, the goal is "solid" instead of "mastered"
 (`untilSolid`), there is no mock exam, and texts say "presentation" (`examName`). `app.html` has its own copy of the
 training days (`trainingDays`), kept in sync by `catalog.spec.ts`. Timing diagrams use `trainer/Waveform.svelte`.
+
+IuF ends with a written exam: 90 minutes, single choice, with a non-programmable calculator. Lecture and exercises are relevant. The
+lecture rounds intermediate results to three decimals, which the tolerance of the number fields allows.
 
 ## Learning materials (past exams, exercise sheets)
 
@@ -262,9 +272,10 @@ The user puts them in the project root. PDFs are gitignored; never commit or pub
 6. Once every task is covered and checked, delete the PDF and anything extracted from it, without asking again. Only the
    table below remains, so note there what was covered.
 
-| Material                                                              | Status                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| RvS exam, winter 2025/26                                              | Covered and deleted: TCP, subnetting, Hamming, distance vector, DNS (trainers); security, C sockets (quizzes)                                                                                                                                                                                                                                                                                                                                                                                                            |
-| RvS exercise sheets 1–7 with solutions, winter 2026/27                | Covered and deleted: delays, ports, checksum, TCP segments and traces, congestion control, Dijkstra and forwarding tables, fragmentation, Hamming overhead (trainers); basics, HTTP, DNS, rdt, IPv6/DHCP/NAT, C memory, TCP sockets (quizzes)                                                                                                                                                                                                                                                                            |
-| RvS lecture slides, chapters 1–4 and chapter 5 part 1, winter 2026/27 | Covered and deleted: CRC and parity, Hamming distance, bursts, sliding windows, TCP handshake, RTT and flow control, longest prefix matching, flow tables, Bellman-Ford, IPv6 notation, end-to-end delay, throughput, fairness (trainers); services and protocols, Internet structure and security, e-mail, P2P, streaming, caches and cookies, DNS records, ICMP, tunnels, routers, OSPF, BGP, SDN, SNMP, QUIC, link layer tasks (quizzes). Still missing: chapter 5 part 2 (the rest of the link layer) and later ones |
-| HaPra exercise sheets 1–8 and graded submissions 2–7, winter 2026/27  | Covered and deleted: drivers and delays, gates, multiplexers, encoders, adders, flip-flops, shift registers, detectors, counters, multipliers, RAM timing (trainers); VHDL, simulation, kinds of memory (quizzes). The submissions added the course’s VHDL style (quiz) and p = A ⊕ B as an alternative. The last task (a processor) comes in January                                                                                                                                                                    |
+| Material                                                                                              | Status                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| RvS exam, winter 2025/26                                                                              | Covered and deleted: TCP, subnetting, Hamming, distance vector, DNS (trainers); security, C sockets (quizzes)                                                                                                                                                                                                                                                                                                                                                                                                            |
+| RvS exercise sheets 1–7 with solutions, winter 2026/27                                                | Covered and deleted: delays, ports, checksum, TCP segments and traces, congestion control, Dijkstra and forwarding tables, fragmentation, Hamming overhead (trainers); basics, HTTP, DNS, rdt, IPv6/DHCP/NAT, C memory, TCP sockets (quizzes)                                                                                                                                                                                                                                                                            |
+| RvS lecture slides, chapters 1–4 and chapter 5 part 1, winter 2026/27                                 | Covered and deleted: CRC and parity, Hamming distance, bursts, sliding windows, TCP handshake, RTT and flow control, longest prefix matching, flow tables, Bellman-Ford, IPv6 notation, end-to-end delay, throughput, fairness (trainers); services and protocols, Internet structure and security, e-mail, P2P, streaming, caches and cookies, DNS records, ICMP, tunnels, routers, OSPF, BGP, SDN, SNMP, QUIC, link layer tasks (quizzes). Still missing: chapter 5 part 2 (the rest of the link layer) and later ones |
+| HaPra exercise sheets 1–8 and graded submissions 2–7, winter 2026/27                                  | Covered and deleted: drivers and delays, gates, multiplexers, encoders, adders, flip-flops, shift registers, detectors, counters, multipliers, RAM timing (trainers); VHDL, simulation, kinds of memory (quizzes). The submissions added the course’s VHDL style (quiz) and p = A ⊕ B as an alternative. The last task (a processor) comes in January                                                                                                                                                                    |
+| IuF exercise sheets 1–12, solutions 1–9, tutorials 1–9, case study and lecture slides, winter 2026/27 | Covered and deleted: interest, annuities, loans, static methods, net present value and internal rate, payback, budgets, taxes, forms of financing, shares, order books, capital increases, depreciation, bonds, yield curve, return statistics, decisions under risk, portfolios and CAPM (trainers); behavioral finance and terms (quizzes). The solutions to sheets 10–12 weren’t published yet                                                                                                                        |

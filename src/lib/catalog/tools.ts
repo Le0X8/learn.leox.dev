@@ -33,6 +33,21 @@ import ToggleLeftIcon from '@lucide/svelte/icons/toggle-left';
 import WorkflowIcon from '@lucide/svelte/icons/workflow';
 import AsteriskIcon from '@lucide/svelte/icons/asterisk';
 import Grid3x3Icon from '@lucide/svelte/icons/grid-3x3';
+import PercentIcon from '@lucide/svelte/icons/percent';
+import CalendarClockIcon from '@lucide/svelte/icons/calendar-clock';
+import HandCoinsIcon from '@lucide/svelte/icons/hand-coins';
+import ScaleIcon from '@lucide/svelte/icons/scale';
+import TrendingUpIcon from '@lucide/svelte/icons/trending-up';
+import TargetIcon from '@lucide/svelte/icons/target';
+import LandmarkIcon from '@lucide/svelte/icons/landmark';
+import ChartCandlestickIcon from '@lucide/svelte/icons/chart-candlestick';
+import LayersIcon from '@lucide/svelte/icons/layers';
+import ScrollTextIcon from '@lucide/svelte/icons/scroll-text';
+import ChartSplineIcon from '@lucide/svelte/icons/chart-spline';
+import ChartNoAxesCombinedIcon from '@lucide/svelte/icons/chart-no-axes-combined';
+import UmbrellaIcon from '@lucide/svelte/icons/umbrella';
+import ChartPieIcon from '@lucide/svelte/icons/chart-pie';
+import BrainIcon from '@lucide/svelte/icons/brain';
 import type { Component } from 'svelte';
 import type { PracticeSummary } from '../practice';
 import type { TrainerState } from '../trainer/state.svelte';
@@ -321,6 +336,115 @@ export const tools = {
 			'Check the timing of write accesses, describe RAM in VHDL and compare kinds of memory.',
 		load: () => import('../tools/memory-trainer/MemoryTrainer.svelte'),
 		loadProgress: () => import('../tools/memory-trainer/progress.svelte')
+	},
+	'interest-trainer': {
+		title: 'Interest',
+		icon: PercentIcon,
+		description:
+			'Simple, compound and continuous interest, effective rates, and counting interest days.',
+		load: () => import('../tools/interest-trainer/InterestTrainer.svelte'),
+		loadProgress: () => import('../tools/interest-trainer/progress.svelte')
+	},
+	'annuity-trainer': {
+		title: 'Annuities',
+		icon: CalendarClockIcon,
+		description:
+			'Present and final values of regular payments, perpetuities, and how long money lasts.',
+		load: () => import('../tools/annuity-trainer/AnnuityTrainer.svelte'),
+		loadProgress: () => import('../tools/annuity-trainer/progress.svelte')
+	},
+	'loan-trainer': {
+		title: 'Loan repayment',
+		icon: HandCoinsIcon,
+		description:
+			'Fill in repayment plans, and calculate annuities, remaining debt and effective rates.',
+		load: () => import('../tools/loan-trainer/LoanTrainer.svelte'),
+		loadProgress: () => import('../tools/loan-trainer/progress.svelte')
+	},
+	'static-investment': {
+		title: 'Static investment methods',
+		icon: ScaleIcon,
+		description: 'Compare costs, profits, profitability and payback times of an average year.',
+		load: () => import('../tools/static-investment/StaticInvestment.svelte'),
+		loadProgress: () => import('../tools/static-investment/progress.svelte')
+	},
+	'npv-trainer': {
+		title: 'Net present value & internal rate',
+		icon: TrendingUpIcon,
+		description: 'Discount payments, compare projects, and read net present value curves.',
+		load: () => import('../tools/npv-trainer/NpvTrainer.svelte'),
+		loadProgress: () => import('../tools/npv-trainer/progress.svelte')
+	},
+	'investment-decisions': {
+		title: 'Investment decisions',
+		icon: TargetIcon,
+		description: 'Annuities, dynamic payback, limited budgets, taxes and critical values.',
+		load: () => import('../tools/investment-decisions/InvestmentDecisions.svelte'),
+		loadProgress: () => import('../tools/investment-decisions/progress.svelte')
+	},
+	'financing-forms': {
+		title: 'Forms of financing',
+		icon: LandmarkIcon,
+		description:
+			'Internal and external sources, equity and debt, and their effect on the balance sheet.',
+		load: () => import('../tools/financing-forms/FinancingForms.svelte'),
+		loadProgress: () => import('../tools/financing-forms/progress.svelte')
+	},
+	'stock-trainer': {
+		title: 'Shares',
+		icon: ChartCandlestickIcon,
+		description: 'Dividends, preference shares, going public, order books and auction prices.',
+		load: () => import('../tools/stock-trainer/StockTrainer.svelte'),
+		loadProgress: () => import('../tools/stock-trainer/progress.svelte')
+	},
+	'capital-increase': {
+		title: 'Capital increases & depreciation',
+		icon: LayersIcon,
+		description: 'Subscription rights, mixed prices, and machines bought from depreciation.',
+		load: () => import('../tools/capital-increase/CapitalIncrease.svelte'),
+		loadProgress: () => import('../tools/capital-increase/progress.svelte')
+	},
+	'bond-trainer': {
+		title: 'Bonds',
+		icon: ScrollTextIcon,
+		description: 'Prices, yields, accrued interest and duration.',
+		load: () => import('../tools/bond-trainer/BondTrainer.svelte'),
+		loadProgress: () => import('../tools/bond-trainer/progress.svelte')
+	},
+	'term-structure': {
+		title: 'Yield curve',
+		icon: ChartSplineIcon,
+		description: 'Spot and forward rates, bootstrapping, and prices with a rate for each term.',
+		load: () => import('../tools/term-structure/TermStructure.svelte'),
+		loadProgress: () => import('../tools/term-structure/progress.svelte')
+	},
+	'return-statistics': {
+		title: 'Return statistics',
+		icon: ChartNoAxesCombinedIcon,
+		description: 'Average and log returns, volatility, normal distributions and Bayes’ theorem.',
+		load: () => import('../tools/return-statistics/ReturnStatistics.svelte'),
+		loadProgress: () => import('../tools/return-statistics/progress.svelte')
+	},
+	'risk-decisions': {
+		title: 'Decisions under risk',
+		icon: UmbrellaIcon,
+		description: 'Expected utility, certainty equivalents, insurance and attitudes to risk.',
+		load: () => import('../tools/risk-decisions/RiskDecisions.svelte'),
+		loadProgress: () => import('../tools/risk-decisions/progress.svelte')
+	},
+	'portfolio-trainer': {
+		title: 'Portfolios & CAPM',
+		icon: ChartPieIcon,
+		description: 'Return and risk of portfolios, diversification, beta and expected returns.',
+		load: () => import('../tools/portfolio-trainer/PortfolioTrainer.svelte'),
+		loadProgress: () => import('../tools/portfolio-trainer/progress.svelte')
+	},
+	'behavioral-finance': {
+		title: 'Behavioral finance',
+		icon: BrainIcon,
+		description: 'Multiple choice: efficient markets, prospect theory, biases and heuristics.',
+		load: () => import('../tools/behavioral-finance/BehavioralFinance.svelte'),
+		loadProgress: () => import('../tools/behavioral-finance/progress.svelte')
 	}
 } satisfies Record<string, Tool>;
 

@@ -16,12 +16,17 @@ const allCidrKinds = [
 	'aggregate'
 ];
 
+/** Clicks before that are lost, as the prerendered page has no scripts yet. */
+const interactive = (page: Page) =>
+	expect(page.locator('main [data-slot=skeleton]')).toHaveCount(0);
+
 test('courses can be bookmarked for quick access', async ({ page }) => {
 	await page.goto('/');
 	const favorites = page.getByRole('navigation', { name: 'Bookmarked courses' });
 	await expect(page.getByRole('link', { name: /rvs\// })).toBeVisible();
 	await expect(favorites).toBeHidden();
 
+	await interactive(page);
 	await page.getByRole('button', { name: 'Bookmark RvS' }).click();
 	await page.reload();
 	await favorites.getByRole('link', { name: 'RvS' }).click();
@@ -179,6 +184,7 @@ test('color mode can be light, dark or follow the system', async ({ page }) => {
 		await page.getByRole('menuitemradio', { name }).click();
 	};
 	await expect(html).not.toHaveClass(/dark/);
+	await interactive(page);
 
 	await choose('Dark');
 	await expect(html).toHaveClass(/dark/);
@@ -608,49 +614,52 @@ test('pages are prerendered and keep their layout while loading', async ({ page,
 	expect(problems).toEqual([]);
 });
 
-test('nothing moves when skeletons are replaced', async ({ page }) => {
-	test.slow();
-	await page.addInitScript(() => {
-		const exam = new Date(Date.now() + 8 * 864e5).toLocaleDateString('sv');
-		localStorage.setItem('zzl:favorite-courses', '["rvs"]');
-		localStorage.setItem(
-			'zzl:schedule',
-			JSON.stringify({ learningDays: { rvs: [0, 2, 4] }, exams: { rvs: exam } })
-		);
-	});
-	/** Where all visible texts, buttons and cards are. */
-	const positions = () =>
-		page.evaluate(async () => {
-			await document.fonts.ready;
-			const found: { name: string; x: number; y: number }[] = [];
-			const add = (name: string, { x, y, width }: DOMRect) => {
-				if (width) found.push({ name, x, y: y + scrollY });
-			};
-			const visible = (element: Element) => element.checkVisibility({ visibilityProperty: true });
-			const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-			while (texts.nextNode()) {
-				const text = texts.currentNode;
-				const name = text.textContent?.trim();
-				if (!name || !text.parentElement || !visible(text.parentElement)) continue;
-				const range = document.createRange();
-				range.selectNodeContents(text);
-				add(name, range.getBoundingClientRect());
-			}
-			for (const element of document.querySelectorAll(
-				'[data-slot=card], [data-slot=button], main hr, footer'
-			))
-				if (visible(element)) add(`<${element.tagName}>`, element.getBoundingClientRect());
-			return found;
+for (const width of [375, 768, 1280])
+	test(`nothing moves when skeletons are replaced at ${width}px`, async ({ page }) => {
+		test.slow();
+		await page.addInitScript(() => {
+			const exam = new Date(Date.now() + 8 * 864e5).toLocaleDateString('sv');
+			localStorage.setItem('zzl:favorite-courses', '["rvs"]');
+			localStorage.setItem(
+				'zzl:schedule',
+				JSON.stringify({ learningDays: { rvs: [0, 2, 4] }, exams: { rvs: exam } })
+			);
 		});
-	const scripts = /\/_app\/.*\.js/;
+		/** Where all visible texts, buttons and cards are. */
+		const positions = () =>
+			page.evaluate(async () => {
+				await document.fonts.ready;
+				const found: { name: string; x: number; y: number }[] = [];
+				const add = (name: string, { x, y, width }: DOMRect) => {
+					if (width) found.push({ name, x, y: y + scrollY });
+				};
+				const visible = (element: Element) => element.checkVisibility({ visibilityProperty: true });
+				const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+				while (texts.nextNode()) {
+					const text = texts.currentNode;
+					const name = text.textContent?.trim();
+					if (!name || !text.parentElement || !visible(text.parentElement)) continue;
+					const range = document.createRange();
+					range.selectNodeContents(text);
+					add(name, range.getBoundingClientRect());
+				}
+				for (const element of document.querySelectorAll(
+					'[data-slot=card], [data-slot=button], main hr, footer'
+				))
+					if (visible(element)) add(`<${element.tagName}>`, element.getBoundingClientRect());
+				return found;
+			});
+		const scripts = /\/_app\/.*\.js/;
 
-	for (const width of [375, 768, 1280]) {
 		await page.setViewportSize({ width, height: 900 });
 		for (const path of [
 			'/',
 			'/rvs',
 			'/rvs/network-basics',
 			'/rvs/cidr-trainer',
+			'/iuf',
+			'/iuf/loan-trainer',
+			'/iuf/npv-trainer',
 			'/rvs/exam',
 			'/rvs/boss',
 			'/achievements',
@@ -683,8 +692,7 @@ test('nothing moves when skeletons are replaced', async ({ page }) => {
 				expect(moved, `${path} at ${width}px`).toEqual([]);
 			}).toPass({ timeout: 15_000 });
 		}
-	}
-});
+	});
 
 test('an exercise without an answer comes back after a reload', async ({ page }) => {
 	await page.goto('/rvs/network-basics');
@@ -1754,6 +1762,7 @@ test('the home page has bookmarked courses, and the last achievements at the end
 	await page.clock.setFixedTime(new Date(2027, 0, 6, 10));
 	await page.goto('/');
 	await expect(page.getByRole('region', { name: 'Bookmarked' })).toBeHidden();
+	await interactive(page);
 	await page.getByRole('button', { name: 'Bookmark RvS' }).click();
 	const day = Date.UTC(2027, 0, 5) / 864e5;
 	await page.evaluate((day) => {
@@ -1836,4 +1845,42 @@ test('a course can end with a presentation instead of an exam', async ({ page })
 	await page.goto('/');
 	await expect(page.locator('html')).toHaveClass(/has-intensive/);
 	await expect(page.getByText('Presentation in 3 days').first()).toBeVisible();
+});
+
+test('number answers can be calculations, and typical mistakes are explained', async ({ page }) => {
+	await page.addInitScript(() =>
+		localStorage.setItem(
+			'zzl:interest-trainer:settings',
+			JSON.stringify({
+				difficulty: 'easy',
+				kinds: ['simple'],
+				known: [
+					'simple',
+					'compound',
+					'duration',
+					'effective',
+					'equivalent',
+					'day-count',
+					'mixed',
+					'basics'
+				]
+			})
+		)
+	);
+	await page.goto('/iuf/interest-trainer');
+	const form = page.locator('form');
+	const question = await form.getByText(/earn simple interest/).innerText();
+	const [, capital, rate, months] = question
+		.match(/€([\d,]+) earn .* of ([\d.]+)% .* after (\d+) months/)!
+		.map((text) => Number(text.replaceAll(',', '')));
+
+	// Only the interest, without the capital, typed the German way
+	const answer = page.getByLabel(/Final value/);
+	await answer.fill(`${(capital * months * rate) / 100}`.replace('.', ','));
+	await answer.press('Enter');
+	await expect(form.getByText('That is only the interest, without the capital.')).toBeVisible();
+
+	await answer.fill(`${capital} * (1 + ${months} * ${rate}%)`);
+	await answer.press('Enter');
+	await expect(form.getByText('Correct', { exact: true })).toBeVisible();
 });

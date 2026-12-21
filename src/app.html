@@ -28,7 +28,7 @@
 				const course = location.pathname.split('/')[1];
 				if (bookmarks.includes(course)) root.classList.add('is-bookmarked');
 				// Courses are sorted by their short names, see courses.ts.
-				const courseOrder = ['hapra', 'rvs'];
+				const courseOrder = ['hapra', 'iuf', 'rvs'];
 				const first = courseOrder.find((slug) => bookmarks.includes(slug));
 				if (first) root.style.setProperty(`--first-${first}`, 'block');
 				const { exams = {}, learningDays = {} } = read('schedule') ?? {};

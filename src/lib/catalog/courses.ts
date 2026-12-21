@@ -10,6 +10,10 @@ import TurtleIcon from '@lucide/svelte/icons/turtle';
 import VenetianMaskIcon from '@lucide/svelte/icons/venetian-mask';
 import WormIcon from '@lucide/svelte/icons/worm';
 import ZapIcon from '@lucide/svelte/icons/zap';
+import SquirrelIcon from '@lucide/svelte/icons/squirrel';
+import AnchorIcon from '@lucide/svelte/icons/anchor';
+import FishIcon from '@lucide/svelte/icons/fish';
+import BirdIcon from '@lucide/svelte/icons/bird';
 import type { ToolSlug } from './tools';
 
 export interface ToolGroup {
@@ -137,6 +141,44 @@ export const courses: Course[] = (
 					title: 'Multiplizierer und Speicher',
 					tools: ['multipliers', 'memory-trainer'],
 					boss: { name: 'The Multiplying Rabbit', icon: RabbitIcon }
+				}
+			]
+		},
+		{
+			slug: 'iuf',
+			short: 'IuF',
+			title: 'Investition und Finanzierung',
+			titleEn: 'Investment and Financing',
+			groups: [
+				{
+					slug: 'financial-mathematics',
+					title: 'Finanzmathematik',
+					tools: ['interest-trainer', 'annuity-trainer', 'loan-trainer'],
+					boss: { name: 'The Hoarding Squirrel', icon: SquirrelIcon }
+				},
+				{
+					slug: 'investment',
+					title: 'Investitionsrechnung',
+					tools: ['static-investment', 'npv-trainer', 'investment-decisions'],
+					boss: { name: 'The Sunk Cost', icon: AnchorIcon }
+				},
+				{
+					slug: 'financing',
+					title: 'Finanzierung',
+					tools: ['financing-forms', 'stock-trainer', 'capital-increase', 'bond-trainer'],
+					boss: { name: 'The Loan Shark', icon: FishIcon }
+				},
+				{
+					slug: 'capital-markets',
+					title: 'Kapitalmarkt und Risiko',
+					tools: [
+						'term-structure',
+						'return-statistics',
+						'risk-decisions',
+						'portfolio-trainer',
+						'behavioral-finance'
+					],
+					boss: { name: 'The Black Swan', icon: BirdIcon }
 				}
 			]
 		}
